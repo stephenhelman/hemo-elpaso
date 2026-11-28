@@ -6,7 +6,7 @@ import { calendarDateIn } from "../src/content/legal/status";
 import { FEATURES, FEATURE_KEYS, canEnable, lockText, resolveStates, type FeatureDef, type FeatureKey } from "../src/lib/features/registry";
 import { toggleFeature } from "../src/lib/features/change";
 
-const POLICY_KEYS = ["recordings", "live_captions", "family_portal", "verification", "sms", "newsletter", "stories", "assistance", "live_interaction", "community", "donations", "volunteers", "address_autocomplete", "site_announcements", "phone_system", "phone_dialer"];
+const POLICY_KEYS = ["recordings", "live_captions", "family_portal", "verification", "sms", "newsletter", "stories", "assistance", "live_interaction", "community", "donations", "volunteers", "address_autocomplete", "site_announcements", "phone_system", "phone_dialer", "analytics_events"];
 const actor = { id: "a", name: "Admin" };
 const withFeature = (patch: Partial<FeatureDef>): Record<FeatureKey, FeatureDef> => ({ ...FEATURES, sms: { ...FEATURES.sms, ...patch } });
 
@@ -26,6 +26,12 @@ test("only the family page, address suggestions, site announcements and the phon
   assert.deepEqual(canEnable("phone_system", 2), { ok: false, reason: "needs_policy", version: 3 }, "no phone menu or voicemail under policy v2");
   assert.equal(canEnable("family_portal", 1).ok, false, "still needs the policy that covers it");
   assert.ok(!(FEATURE_KEYS as readonly string[]).includes("family_social_signin"), "retired key");
+});
+
+test("counting actions is a toggle of its own, covered by policy v3", () => {
+  assert.equal(FEATURES.analytics_events.coveredByPolicy, 3);
+  assert.deepEqual(canEnable("analytics_events", 2, { ...FEATURES, analytics_events: { ...FEATURES.analytics_events, implemented: true } }), { ok: false, reason: "needs_policy", version: 3 });
+  assert.equal(resolveStates([], 3).analytics_events.enabled, false, "off until an admin turns it on");
 });
 
 test("on only if implemented AND the live policy covers it", () => {
