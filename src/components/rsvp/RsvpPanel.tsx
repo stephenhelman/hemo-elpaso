@@ -7,7 +7,6 @@ import { CheckCircle, Loader2, XCircle } from "lucide-react";
 import { useLanguage } from "@/context/LanguageContext";
 import { rsvpPageTranslation } from "@/translation/rsvpPage";
 import { withPhone } from "@/lib/site";
-import { trackEvent } from "@/lib/analytics";
 import AttendeeChecklist, { attendeesValid, type AttendeeOption, type AttendeeState } from "@/components/household/AttendeeChecklist";
 
 export type RsvpPanelProps =
@@ -74,7 +73,6 @@ export default function RsvpPanel(props: RsvpPanelProps) {
       if (!res.ok) { setMsg(errText(data.error)); return; }
       if (response === "no") { setState(props.confirmed ? "cancelled" : props.openRequest ? "declined" : "declined"); setMsg(props.openRequest ? t.withdrawn : null); return; }
       if (data.state === "requested") { setState("requested"); setMsg(props.reviewing ? t.requestedDoneReview : t.requestedDone); router.refresh(); return; }
-      if (!props.confirmed) trackEvent({ name: "rsvp_submitted", source: "invite" }); // first confirmation only
       if (data.checkInToken) { router.replace(`/rsvp/${data.checkInToken}`); return; }
       setMsg(t.saved); router.refresh();
     } catch { setMsg(t.genericError); } finally { setBusy(null); }
