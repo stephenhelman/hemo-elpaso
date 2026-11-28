@@ -316,6 +316,30 @@ test("production build: Voicemail is for the President (and Vice President) only
   }
 });
 
+test("production build: a new event needs a valid web address; a refused one saves nothing", async () => {
+  const create = (slug: unknown, cookie = president) =>
+    fetch(`${BASE}/api/admin/events`, {
+      method: "POST", headers: { cookie, "content-type": "application/json" }, redirect: "manual",
+      body: JSON.stringify({ slug, titleEn: `Slug ${tag}`, eventDate: new Date(Date.now() + 864e5).toISOString(), location: "x", status: "draft" }),
+    });
+  const good = `${tag}-slug-check`;
+  try {
+    for (const bad of [undefined, "", "Spring Dinner", `${tag}_x`, `${tag}-Dinner`, `${tag}/x`, `${tag}-${"a".repeat(80)}`, `${tag}-niño`, 42]) {
+      const res = await create(bad);
+      assert.equal(res.status, 400, `${String(bad)}: ${res.status}\n${serverLog.slice(-1500)}`);
+      assert.match((await res.json()).error, /web address/);
+    }
+    assert.equal(await prisma.event.count({ where: { titleEn: `Slug ${tag}` } }), 0);
+    const res = await create(good);
+    assert.equal(res.status, 201, `${res.status}\n${serverLog.slice(-1500)}`);
+    assert.equal((await res.json()).slug, good);
+  } finally {
+    const made = await prisma.event.findMany({ where: { titleEn: `Slug ${tag}` }, select: { id: true } });
+    await prisma.auditLog.deleteMany({ where: { resourceId: { in: made.map((e) => e.id) } } });
+    await prisma.event.deleteMany({ where: { id: { in: made.map((e) => e.id) } } });
+  }
+});
+
 // ── storage ──
 async function photoEvent() {
   const event = await prisma.event.create({ data: { slug: `${tag}-photos-${randomUUID().slice(0, 8)}`, titleEn: `Photos ${tag}`, titleEs: "Fotos", eventDate: new Date(Date.now() - 864e5), location: "x", createdBy: "check", status: "draft" } });

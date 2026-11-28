@@ -14,6 +14,7 @@ import BilingualInput from "@/components/form/BilingualInput";
 import PlacesAutocompleteInput from "@/components/form/PlacesAutocompleteInput";
 import SponsorPicker, { type SponsorOption } from "@/components/admin/SponsorPicker";
 import VirtualSettings from "@/components/admin/VirtualSettings";
+import { EVENT_SLUG_ERROR, EVENT_SLUG_HINT, EVENT_SLUG_MAX, slugFromTitle } from "@/lib/events/slug";
 
 const categoryOptions = [
   { value: "EDUCATION", label: "Educational Seminar" },
@@ -74,20 +75,6 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
 
   const updateFormData = (data: Partial<typeof formData>) => {
     setFormData((prev) => ({ ...prev, ...data }));
-  };
-
-  const generateSlug = (title: string) => {
-    return title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/(^-|-$)/g, "");
-  };
-
-  const handleTitleChange = (titleEn: string) => {
-    updateFormData({
-      titleEn,
-      slug: generateSlug(titleEn),
-    });
   };
 
   /** Refuse a file that cannot be a flyer when it is picked, before the event is created. */
@@ -199,7 +186,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
               updateFormData({
                 titleEn: v.en,
                 titleEs: v.es,
-                slug: generateSlug(v.en),
+                slug: slugFromTitle(v.en),
               })
             }
             required
@@ -213,7 +200,14 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
               onChange={(e) => updateFormData({ slug: e.target.value })}
               className={inputClass}
               placeholder="spring-educational-dinner-2026"
+              maxLength={EVENT_SLUG_MAX}
+              pattern="[a-z0-9\-]+"
+              title={EVENT_SLUG_ERROR}
+              aria-describedby="event-slug-hint"
             />
+            <p id="event-slug-hint" className="text-xs text-neutral-600 mt-1 font-medium">
+              {EVENT_SLUG_HINT}
+            </p>
             <p className="text-xs text-neutral-500 mt-1">
               URL: {siteHost()}/events/{formData.slug || "your-event-slug"}
             </p>
