@@ -37,7 +37,10 @@ export async function getApprovedPhotos(eventId: string): Promise<PublicPhoto[]>
   });
 }
 
-/** eventId -> cover image URL, for events that have an approved photo. The chosen cover wins; otherwise the first approved photo. */
+/**
+ * eventId -> cover image URL (the 400px thumbnail; the full image only for a photo that has none), for events that have
+ * an approved photo. The chosen cover wins; otherwise the first approved photo. Covers are shown as cards.
+ */
 export async function getCoverUrls(eventIds: string[]): Promise<Record<string, string>> {
   if (eventIds.length === 0) return {};
   const [events, photos] = await Promise.all([
@@ -45,16 +48,17 @@ export async function getCoverUrls(eventIds: string[]): Promise<Record<string, s
     prisma.eventPhoto.findMany({
       where: { eventId: { in: eventIds }, approved: true },
       orderBy: [{ sortOrder: "asc" }, { uploadedAt: "asc" }],
-      select: { id: true, eventId: true, url: true },
+      select: { id: true, eventId: true, url: true, thumbUrl: true },
     }),
   ]);
   const coverId = new Map(events.map((e) => [e.id, e.coverPhotoId]));
-  const byEvent = new Map<string, { id: string; url: string }[]>();
+  const byEvent = new Map<string, { id: string; url: string; thumbUrl: string | null }[]>();
   for (const p of photos) byEvent.set(p.eventId, [...(byEvent.get(p.eventId) ?? []), p]);
   const out: Record<string, string> = {};
   byEvent.forEach((group, eventId) => {
     // Only approved rows were read, so a chosen cover that was unapproved or deleted is simply not found here.
-    out[eventId] = (group.find((p) => p.id === coverId.get(eventId)) ?? group[0]).url;
+    const cover = group.find((p) => p.id === coverId.get(eventId)) ?? group[0];
+    out[eventId] = cover.thumbUrl ?? cover.url;
   });
   return out;
 }

@@ -1,5 +1,9 @@
 import { SITE_TIMEZONE } from "@/lib/site";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { recapMetadata } from "@/lib/seo/metadata";
+import { publicEventSelect } from "@/lib/events/public-select";
+import { getDefaultShareImage } from "@/sanity/data";
 import { prisma } from "@/lib/db";
 import { getLocaleCookie } from "@/lib/locale";
 import type { Lang } from "@/types";
@@ -15,6 +19,15 @@ interface Props {
 // Rendered per request: the page reads the visitor's locale cookie and live RSVP counts, and events
 // are created after deploy. (generateStaticParams made new slugs fail with DYNAMIC_SERVER_USAGE.)
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const event = await prisma.event.findUnique({ where: { slug: params.slug }, select: publicEventSelect });
+  // The same condition as the page below, which answers 404 otherwise.
+  if (!event || event.status === "draft") return {};
+  if (!event.recapPublishedAt && (await getApprovedPhotos(event.id)).length === 0) return {};
+  const lang = (await getLocaleCookie()) === "es" ? "es" : "en";
+  return recapMetadata(event, lang, await getDefaultShareImage());
+}
 
 export default async function EventRecapPublicPage({ params }: Props) {
   const locale = (await getLocaleCookie()) as Lang;

@@ -439,6 +439,71 @@ test("production build: with no storage settings, pages work and only storage ac
   }
 });
 
+// ── search ──
+test("production build: each public page names itself; events added after the build are in the sitemap", async () => {
+  const day = 864e5;
+  const add = (name: string, data: Record<string, unknown>) =>
+    prisma.event.create({
+      data: { slug: `${tag}-seo-${name}`, titleEn: `Seo ${name} </script><script>x</script>`, titleEs: `Seo ${name}`, eventDate: new Date(Date.now() + 9 * day), location: "Hall", createdBy: "check", status: "published", ...data },
+    });
+  const made = [
+    await add("next", { flyerEnUrl: `${STORAGE_ENV.R2_PUBLIC_URL}/flyers/seo.jpg` }),
+    await add("past", { status: "completed", eventDate: new Date(Date.now() - 9 * day), recapPublishedAt: new Date() }),
+    await add("draft", { status: "draft" }),
+  ];
+  const [next, past, draft] = made;
+  const main = `${STORAGE_ENV.R2_PUBLIC_URL}/photos/seo-main.webp`, thumb = `${STORAGE_ENV.R2_PUBLIC_URL}/photos/seo-thumb.webp`;
+  await prisma.eventPhoto.create({ data: { eventId: past.id, key: "photos/seo-main.webp", thumbKey: "photos/seo-thumb.webp", url: main, thumbUrl: thumb, approved: true, uploadedBy: "check" } });
+  try {
+    const page = async (path: string) => {
+      const res = await fetch(`${BASE}${path}`, { redirect: "manual" });
+      const html = await res.text();
+      const tagValue = (re: RegExp) => re.exec(html)?.[1];
+      const pathOf = (u: string | undefined) => (u ? new URL(u).pathname : undefined);
+      return {
+        status: res.status, html,
+        title: tagValue(/<title>([^<]*)<\/title>/),
+        canonical: pathOf(tagValue(/<link rel="canonical" href="([^"]+)"/)),
+        ogUrl: pathOf(tagValue(/<meta property="og:url" content="([^"]+)"/)),
+        ogImage: tagValue(/<meta property="og:image" content="([^"]+)"/),
+        robots: tagValue(/<meta name="robots" content="([^"]+)"/),
+      };
+    };
+    for (const path of ["/", "/about", "/events", "/gallery", "/resources", "/scholarships", "/get-involved", "/contact", "/register-info", "/legal", "/privacy", "/terms", "/children", `/events/${next.slug}`, `/events/${past.slug}/recap`]) {
+      const p = await page(path);
+      assert.equal(p.status, 200, `${path}\n${serverLog.slice(-1500)}`);
+      assert.deepEqual([p.canonical, p.ogUrl], [path, path], path);
+      assert.ok(p.ogImage?.startsWith("http"), `${path}: share image`);
+    }
+    const ev = await page(`/events/${next.slug}`);
+    assert.match(ev.title!, /^Seo next .*\| Hemophilia Outreach of El Paso$/);
+    assert.equal(ev.ogImage, next.flyerEnUrl);
+    assert.ok(!ev.html.includes("<script>x</script>"), "the title cannot start a script");
+    const blocks = Array.from(ev.html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g), (m) => JSON.parse(m[1]));
+    assert.equal(blocks.find((b) => b["@type"] === "Event")?.name, next.titleEn);
+    assert.ok(blocks.some((b) => b["@type"] === "NGO"));
+    const recap = await page(`/events/${past.slug}/recap`);
+    assert.match(recap.title!, /^Recap: /);
+    assert.equal((await page(`/events/${draft.slug}`)).status, 404);
+    assert.match((await page("/unsubscribe")).robots!, /noindex/);
+    assert.match((await page("/")).html, /<h1[\s>]/);
+
+    const gallery = await page("/gallery");
+    assert.ok(gallery.html.includes(thumb) && !gallery.html.includes(main), "covers are thumbnails");
+
+    const robotsTxt = await (await fetch(`${BASE}/robots.txt`)).text();
+    for (const line of ["Allow: /api/sanity-image/", "Allow: /api/events", "Disallow: /api/*"]) assert.ok(robotsTxt.includes(line), line);
+    const xml = await (await fetch(`${BASE}/sitemap.xml`)).text();
+    const paths = Array.from(xml.matchAll(/<loc>([^<]+)<\/loc>/g), (m) => new URL(m[1]).pathname);
+    for (const p of [`/events/${next.slug}`, `/events/${past.slug}`, `/events/${past.slug}/recap`, "/gallery", "/privacy"]) assert.ok(paths.includes(p), `sitemap lacks ${p}`);
+    assert.ok(!paths.includes(`/events/${draft.slug}`) && !paths.includes(`/events/${next.slug}/recap`));
+    assert.ok(xml.includes(next.updatedAt.toISOString()), "the event's real change date");
+    assert.ok(!/changefreq|priority/.test(xml));
+  } finally {
+    await prisma.event.deleteMany({ where: { id: { in: made.map((e) => e.id) } } });
+  }
+});
+
 // ── static: a server module may only render a client component, never call or read a client module's other exports ──
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) ? [p] : []; });
 const isClient = (src: string) => /^\s*(?:(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)\s*)*["']use client["']/.test(src);

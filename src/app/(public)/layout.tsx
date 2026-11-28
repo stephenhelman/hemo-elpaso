@@ -78,7 +78,6 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       type: "website",
       locale: locale === "es" ? "es_MX" : "en_US",
-      url: `${site}`,
       siteName:
         locale === "es"
           ? "Hemophilia Outreach of El Paso"
@@ -93,14 +92,6 @@ export async function generateMetadata(): Promise<Metadata> {
       title: c.ogTitle,
       description: c.ogDescription,
       ...(og ? { images: [og] } : {}),
-    },
-
-    alternates: {
-      canonical: `${site}`,
-      languages: {
-        "en-US": `${site}`,
-        "es-MX": `${site}`,
-      },
     },
 
     robots: {

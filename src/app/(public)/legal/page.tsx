@@ -7,6 +7,8 @@ import { terms } from "@/content/legal/terms";
 import { children } from "@/content/legal/children";
 import { formatLegalDate } from "@/components/legal/LegalDocument";
 import type { Lang } from "@/types";
+import { defaultImage, pageMetadata } from "@/lib/seo/metadata";
+import { getDefaultShareImage } from "@/sanity/data";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +19,8 @@ const T = {
 
 export async function generateMetadata(): Promise<Metadata> {
   const locale = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
-  return { title: T[locale].title, alternates: { canonical: "/legal" } };
+  const { title, intro } = T[locale];
+  return pageMetadata({ lang: locale, path: "/legal", title, description: intro, image: defaultImage(await getDefaultShareImage(), title) });
 }
 
 export default async function LegalIndex() {

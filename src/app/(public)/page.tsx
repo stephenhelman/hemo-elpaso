@@ -1,19 +1,24 @@
 import type { Metadata } from "next";
-import { getHomePage } from "@/sanity/data";
+import { getDefaultShareImage, getHomePage } from "@/sanity/data";
 import { getLocaleCookie } from "@/lib/locale";
 import { pick } from "@/sanity/helpers/pick";
+import { defaultImage, pageMetadata } from "@/lib/seo/metadata";
+import { homeDescription, homeTitle } from "@/lib/seo/home";
 import PageSections from "@/components/sanity/PageSections";
 
-/** Home-page title/description from Sanity when set (the site-wide values in the layout are the fallback). */
+/** Home-page title and description from Sanity when set, otherwise the ones in lib/seo/home.ts. */
 export async function generateMetadata(): Promise<Metadata> {
   const page = await getHomePage();
   const lang = ((await getLocaleCookie()) as string) === "es" ? "es" : "en";
-  const title = pick(page.seo?.title, lang);
-  const description = pick(page.seo?.description, lang);
-  return {
-    ...(title ? { title: { absolute: title } } : {}),
-    ...(description ? { description } : {}),
-  };
+  const title = homeTitle(pick(page.seo?.title, lang), lang);
+  return pageMetadata({
+    lang,
+    path: "/",
+    title,
+    absoluteTitle: true,
+    description: homeDescription(pick(page.seo?.description, lang), lang),
+    image: defaultImage(page.seo?.ogImage ?? (await getDefaultShareImage()), title),
+  });
 }
 
 /**

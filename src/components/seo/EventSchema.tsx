@@ -1,4 +1,5 @@
 import { siteUrl } from "@/lib/site";
+import JsonLd from "./JsonLd";
 interface EventSchemaProps {
   event: {
     titleEn: string;
@@ -50,10 +51,5 @@ export default function EventSchema({ event, locale }: EventSchemaProps) {
     },
   };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
-    />
-  );
+  return <JsonLd data={schema} />;
 }

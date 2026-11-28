@@ -1202,6 +1202,22 @@ EN is the source. Needs a native-speaker read. Written in usted. `LEGAL_EFFECTIV
 | hostedBy | Conference hosted by {organizer} | Conferencia organizada por {organizer} |
 | registrationOpen | Registration is open: {conference} | Inscripciones abiertas: {conference} |
 
+## Search titles and share text (fix/seo-quick-wins)
+
+Shown in search results and link previews, not on the pages themselves.
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| home title (`src/lib/seo/home.ts`) | Hemophilia & Bleeding Disorder Support in El Paso \| HOEP | Apoyo para hemofilia y trastornos hemorrágicos en El Paso \| HOEP |
+| recap title prefix (`src/lib/seo/metadata.ts`) | Recap: / Photos: | Resumen: / Fotos: |
+| recap description, no written text | Recap and photos from {event}, {date}, with Hemophilia Outreach of El Paso. | Resumen y fotos de {event}, {date}, con Hemophilia Outreach of El Paso. |
+| photos-only description | Photos from {event}, {date}, with Hemophilia Outreach of El Paso. | Fotos de {event}, {date}, con Hemophilia Outreach of El Paso. |
+| unsubscribe page title | Unsubscribe | Cancelar suscripción |
+| privacy description | How Hemophilia Outreach of El Paso collects, uses, protects and deletes your information, and the choices you have. | Cómo Hemophilia Outreach of El Paso recopila, usa, protege y borra su información, y las opciones que usted tiene. |
+| terms description | The rules for using the Hemophilia Outreach of El Paso website and its forms. | Las reglas para usar el sitio web de Hemophilia Outreach of El Paso y sus formularios. |
+| children description | How Hemophilia Outreach of El Paso handles information about children, and the age rules for this site. | Cómo Hemophilia Outreach of El Paso maneja la información de los niños y las reglas de edad de este sitio. |
+| Get Involved share description | …Become a volunteer or sponsor our events to make a meaningful impact in our community. | …Conviértase en voluntario o patrocine nuestros eventos para tener un impacto significativo en nuestra comunidad. |
+
 ## Phone line and Phone settings (feat/phone-ivr)
 
 New spoken and on-screen text. Spanish is a draft: please review it, the spoken lines first.

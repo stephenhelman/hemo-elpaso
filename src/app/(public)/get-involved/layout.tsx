@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
         "Join the Hemophilia Outreach of El Paso (HOEP) community as a volunteer, sponsor, or supporter. Make a difference in the lives of families affected by bleeding disorders. Explore ways to volunteer and sponsor.",
       ogTitle: "Get Involved with HOEP - Volunteer & Sponsor",
       ogDescription:
-        "Support families with bleeding disorders in El Paso. Become a volunteer, sponsor our events, or donate to make a meaningful impact in our community.",
+        "Support families with bleeding disorders in El Paso. Become a volunteer or sponsor our events to make a meaningful impact in our community.",
     },
     es: {
       title: "Involúcrese",
@@ -24,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
         "Únase a la comunidad de la Hemophilia Outreach of El Paso (HOEP) como voluntario, patrocinador o colaborador. Haga una diferencia en las vidas de familias afectadas por trastornos hemorrágicos. Explore formas de ser voluntario y patrocinar.",
       ogTitle: "Involúcrese con HOEP - Voluntariado y Patrocinio",
       ogDescription:
-        "Apoye a familias con trastornos hemorrágicos en El Paso. Conviértase en voluntario, patrocine nuestros eventos o done para tener un impacto significativo en nuestra comunidad.",
+        "Apoye a familias con trastornos hemorrágicos en El Paso. Conviértase en voluntario o patrocine nuestros eventos para tener un impacto significativo en nuestra comunidad.",
     },
   };
 
@@ -61,10 +61,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
     alternates: {
       canonical: `${site}/get-involved`,
-      languages: {
-        "en-US": `${site}/get-involved`,
-        "es-MX": `${site}/get-involved`,
-      },
     },
 
     robots: {
