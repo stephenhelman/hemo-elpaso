@@ -1,53 +1,86 @@
 # Analytics (Vercel Web Analytics)
 
-Page-view counts for the **public** site only, with everything that could identify a person removed in the browser before it is sent.
+Page-view counts for a **fixed list of public pages**. Everything else is dropped in the browser before it is sent.
+All the rules are in `src/lib/analytics.ts`; `npm run check:analytics` (part of `check:all`) enforces them.
 
-## What is collected
+## Which pages are reported
 
-- **Page views** of public pages (`/`, `/about`, `/events`, `/events/<slug>`, `/resources`, `/scholarships`, `/get-involved`, `/contact`, `/register-info`, `/rsvp/[token]`, `/unsubscribe`). Vercel adds its standard anonymous context (country, device, browser, OS, referrer). Per Vercel's documentation it uses no cookies and no cross-site tracking; please re-read their current privacy page before you tell members that, since that is their statement, not ours.
-- **Custom events (off by default, see below):** exactly three, with fixed names and properties:
+`/`, `/about`, `/events`, `/events/<name>`, `/events/<name>/recap`, `/gallery`, `/resources`, `/scholarships`,
+`/get-involved`, `/contact`, `/register-info`, `/legal`, `/privacy`, `/terms`, `/children`.
+
+An address is reported as **origin + path only**: every query string (including `?lang=`) and `#hash` is removed.
+`<name>` must be lowercase letters, numbers and hyphens, 80 characters at most; an event with any other web address is
+not counted.
+
+**Never reported:** `/portal` (including `/portal/confirm-email/<token>`), `/confirm/<token>`, `/rsvp/<token>`,
+`/unsubscribe`, `/no-household`, `/access-denied`, `/admin/*`, `/api/*`, "not found" addresses, and any page that is
+not on the list. A new page is excluded until someone adds it, and the check fails until the new page is listed in one
+of the two groups.
+
+Vercel adds its own context to what is sent: country, device, browser, operating system, the route pattern, and the
+referring address when a visitor arrives from another site. These rules do not control those. Per Vercel's
+documentation it uses no cookies; re-read their current privacy page before telling members that, since it is their
+statement, not ours.
+
+## Custom events (off by default)
+
+Sent only when the build has `NEXT_PUBLIC_ANALYTICS_CUSTOM_EVENTS=true`, only from a page on the list, and only with a
+name, property keys and values from `ANALYTICS_EVENTS` (checked at run time, at most two properties).
 
 | Event | Property | Fired when |
 | --- | --- | --- |
 | `register_info_submitted` | none | the "Register for Information" form is accepted |
-| `rsvp_submitted` | `source` = `invite` or `public` | an invitation link is answered "yes" for the first time (`invite`), or the public RSVP form on an event page is accepted (`public`) |
-| `language_switched` | `to` = `en` or `es` | a visitor clicks the EN/ES switch on a public page |
+| `rsvp_submitted` | `source` = `invite` or `public` | the RSVP window on an event page accepts a signed-in person's answer (sent as `invite`, also when the result is a request to attend). Nothing sends `public` today |
+| `language_switched` | `to` = `en` or `es` | a visitor uses the EN/ES switch on a listed page |
 
-No other properties, ever: no event name, no event id, no names, emails, party sizes, diagnoses or anything typed into a form. The allow-list is the `AnalyticsEvent` type in `src/lib/analytics.ts`; nothing else can be sent without changing that file.
+Invitation links (`/rsvp/<token>`) send nothing; the database already records those answers. The next change replaces
+this table with the events planned in `SEO_ANALYTICS_AUDIT.md`.
 
-## What is redacted (and where)
+No other properties: no names, emails, party sizes, diagnoses, event ids or anything typed into a form.
 
-Every page view and event passes through `sanitizeAnalyticsEvent` (`src/lib/analytics.ts`, wired as `beforeSend` in `src/components/analytics/SiteAnalytics.tsx`) **in the browser, before it leaves**.
+**Do not set the variable until privacy policy v3, with the paragraph about counting actions, is approved.**
+Custom events need a Vercel Pro or Enterprise plan; each one is billed like a page view.
 
-| Input | Reported as |
-| --- | --- |
-| `/admin/*` (including `/admin/studio`) and `/api/*` | **dropped** (nothing is sent) |
-| `/rsvp/<token>` (with or without `?lang=`) | `/rsvp/[token]` (keeps `?lang=en\|es` only) |
-| `/unsubscribe…` (any query string) | `/unsubscribe` (no query at all) |
-| any other URL | path only, plus `?lang=en\|es` if present; every other query parameter and the `#hash` are dropped |
-| anything still containing `@`, `%40` or the word `token` | **dropped** |
+## How the rules are applied
 
-Also: the Analytics component is mounted only in the public layout. The admin layout (a separate root layout) does not load the script at all, so `/admin/*` pages never even start it; the rule above is a second layer. `/rsvp/<token>` pages already send `Referrer-Policy: no-referrer`, so the token cannot leak through a referrer to the next page either.
+- `<SiteAnalytics />` is mounted in the public layout only. That layout also serves the family page and the personal
+  links, so the page list is what keeps them out. The admin layout does not load the script.
+- `beforeSend` (`sanitizeAnalyticsEvent`) runs on every page view and event: page list first, then, for events, the
+  name and data when Vercel's script passes them.
+- `trackEvent` applies the flag, the page list and the event list before calling Vercel.
+- Only `src/lib/analytics.ts` and `SiteAnalytics.tsx` may import `@vercel/analytics`. The server `track()`
+  (`@vercel/analytics/server`) is banned: it forwards the visitor's cookie and IP headers and skips `beforeSend`.
 
-## How I checked it (2026-11-14)
+## Corrected: personal links were reported (fixed in `fix/analytics-token-urls`)
 
-- **Unit cases** for the URL rules (16 inputs: tokens, emails in query strings and in paths, admin, api, unsubscribe, `lang`, hash, invalid URL): all pass.
-- **Real browser, real analytics script (development build):** Vercel's debug script runs your `beforeSend` and logs `{before, after}` without sending anything in development. Results:
-  - `/rsvp/AbCdEf0123456789tok?lang=es` → `/rsvp/[token]?lang=es`
-  - `/unsubscribe?token=x` → `/unsubscribe`
-  - `/events?lang=en&q=maria` → `/events?lang=en`
-- **`/admin/studio`:** the admin layout does not include the analytics component, the script loader exists only in the public layout's JavaScript, and the sanitizer drops the URL anyway. I could not open `/admin/studio` in a browser here (it needs a board login), so that part is verified by code and build output, not by watching the page.
-- **Not verified:** the *production* script's behaviour (it only exists on Vercel; the same `beforeSend` contract applies). After the first deploy, open the Network tab on `/unsubscribe?token=x` and confirm the request to `/_vercel/insights/view` carries `dl=…/unsubscribe` with no query.
+Earlier versions of this document said tokens were removed. That was true only for `/rsvp` and `/unsubscribe`.
+`/confirm/<token>`, `/portal/confirm-email/<token>` and `/portal` were reported with their real address.
 
-## Custom events and your plan
+After the fix is deployed:
 
-Vercel documents custom events as **available on Pro and Enterprise plans only** (<https://vercel.com/docs/analytics/custom-events>). I cannot see which plan you are on, so they ship **disabled**: the code calls them only when the build has `NEXT_PUBLIC_ANALYTICS_CUSTOM_EVENTS=true`. On Hobby, leave it unset: page views work, events are simply not sent. If you are on Pro: add that variable in Vercel (Production and Preview) and redeploy.
+1. In Vercel → Analytics → Pages, look for addresses starting `/confirm/` or `/portal/` to see whether any were
+   recorded. Ask Vercel support whether recorded addresses can be removed.
+2. Optionally stop the links issued before the deploy from working. Run it against production with the production
+   `DATABASE_URL` in your shell for that command only; without `--expire` it only lists (ids and dates):
 
-## How to turn it on in the Vercel dashboard
+   ```
+   npm run links:expire-old -- --before <time the fix went live, e.g. 2026-12-01T18:00:00-07:00>
+   npm run links:expire-old -- --before <same time> --expire
+   ```
 
-1. Vercel → your project → **Analytics** tab → **Enable** (Web Analytics).
-2. Redeploy (or push). The script is served from `/_vercel/insights/…` on your own domain.
-3. Visit a few public pages; data appears in the Analytics tab within a minute or two.
-4. (Pro only) add `NEXT_PUBLIC_ANALYTICS_CUSTOM_EVENTS=true`, redeploy, and the three events show up in the **Events** panel.
+   An expired confirmation link leaves the pending adult's details and their 30-day deletion date as they were. Send a
+   new link from the household's admin page before that date.
 
-To switch analytics off: remove `<SiteAnalytics />` from `src/app/(public)/layout.tsx`, or disable Web Analytics in the dashboard.
+## How to check it
+
+- `npm run check:analytics`: the page list, every public page classified, query strings, token addresses, the event
+  list, `trackEvent` with a stand-in for the browser, and the import ban.
+- **Not verified in a browser for this change.** After deploying, open the Network tab on `/events?lang=es&q=x` and
+  confirm the request to `/_vercel/insights/view` carries the address with no query, and that opening a `/rsvp/…`,
+  `/confirm/…` or `/portal` page sends no such request.
+
+## Turning analytics on or off
+
+Vercel → your project → **Analytics** → Enable, then redeploy. The script is served from `/_vercel/insights/…` on your
+own domain. To switch it off: remove `<SiteAnalytics />` from `src/app/(public)/layout.tsx`, or disable Web Analytics
+in the dashboard.
