@@ -2,7 +2,8 @@
  * What the announcement card shows in the browser. PURE and client-safe.
  *
  * Dismissals live on the visitor's device only (localStorage) and hold announcement keys, nothing about a person.
- * Nothing here is ever sent to HOEP or anyone else (privacy policy, "Site announcements").
+ * A dismissal is never sent to HOEP or anyone else (privacy policy, "Site announcements"). A click on an announcement's
+ * link may be counted, by what it points at (`trackKey`, lib/analytics.ts), while counting actions is switched on.
  */
 import type { Localized } from "@/sanity/helpers/pick";
 
@@ -10,6 +11,8 @@ import type { Localized } from "@/sanity/helpers/pick";
 export interface PublicAnnouncement {
   /** Stable id used to remember a dismissal. */
   key: string;
+  /** "event:<name>" or "conference:<name>": what a click is counted as. Absent for pages and outside links. */
+  trackKey?: string;
   title: Localized;
   text?: Localized;
   buttonLabel?: Localized;

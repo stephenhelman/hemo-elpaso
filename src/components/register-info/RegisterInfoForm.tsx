@@ -71,6 +71,7 @@ export default function RegisterInfoForm({
   const [error, setError] = useState<string | null>(null);
 
   const widgetRef = useRef<HTMLDivElement>(null);
+  const started = useRef(false);
   const widgetId = useRef<string | null>(null);
 
   const renderWidget = () => {
@@ -126,7 +127,7 @@ export default function RegisterInfoForm({
         }),
       });
       if (res.ok) {
-        trackEvent({ name: "register_info_submitted" });
+        trackEvent({ name: "registration_submitted", lang: locale });
         setDone(true);
         return;
       }
@@ -165,6 +166,12 @@ export default function RegisterInfoForm({
   return (
     <form
       onSubmit={submit}
+      onChange={() => {
+        // The first field the visitor changes, once. Only the page's language is sent, never what was entered.
+        if (started.current) return;
+        started.current = true;
+        trackEvent({ name: "registration_started", lang: locale });
+      }}
       className="bg-white rounded-2xl border border-neutral-200 p-6 sm:p-8 space-y-6"
     >
       {turnstileSiteKey && (

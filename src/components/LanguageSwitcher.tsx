@@ -12,7 +12,7 @@ export default function LanguageSwitcher() {
   const toggleLanguage = () => {
     // Sets the cookie synchronously and updates client pages via context...
     const next = locale === "en" ? "es" : "en";
-    trackEvent({ name: "language_switched", to: next });
+    trackEvent({ name: "language_switched", from: locale, to: next });
     setLocale(next);
     // ...and re-renders server components. The current page stays on screen
     // until the new render arrives; scroll position is preserved.

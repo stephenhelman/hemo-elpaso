@@ -545,7 +545,7 @@ const NOTICES = { recorded: false, captions: false };
 /** SSR escapes apostrophes and ampersands; compare against the plain text. */
 const unescapeHtml = (h: string) => h.replace(/&#x27;/g, "'").replace(/&amp;/g, "&").replace(/&quot;/g, '"');
 const modal = (view: EventRsvpView, locale: "en" | "es", full = false) =>
-  unescapeHtml(renderToString(createElement(RsvpModal, { view, locale, eventId: "ev-1", turnstileSiteKey: null, notices: NOTICES, full, defaultOpen: true })));
+  unescapeHtml(renderToString(createElement(RsvpModal, { view, locale, eventId: "ev-1", eventSlug: "winter-2026", turnstileSiteKey: null, notices: NOTICES, full, defaultOpen: true })));
 
 test("the modal renders every flow in both languages, as an accessible dialog", () => {
   const views: [string, EventRsvpView][] = [
@@ -581,7 +581,7 @@ test("the modal renders every flow in both languages, as an accessible dialog", 
     assert.ok(modal({ kind: "member", firstName: "A", options: [], path: "request", reviewing: false }, locale, true).includes(t.full), `${locale}: full-event note`);
   }
   // closed: only the button, no dialog
-  const closed = renderToString(createElement(RsvpModal, { view: { kind: "anon", byInvitation: false }, locale: "en", eventId: "e", turnstileSiteKey: null, notices: NOTICES, full: false }));
+  const closed = renderToString(createElement(RsvpModal, { view: { kind: "anon", byInvitation: false }, locale: "en", eventId: "e", eventSlug: "e", turnstileSiteKey: null, notices: NOTICES, full: false }));
   assert.ok(closed.includes("RSVP now") && !closed.includes('role="dialog"'));
 });
 

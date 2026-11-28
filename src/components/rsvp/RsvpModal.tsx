@@ -27,9 +27,9 @@ type Step = "choices" | "email" | "sent" | "form" | "result";
  *  signed out -> three choices: register (event remembered), enter the registered email (emailed link), register for a phone call
  */
 export default function RsvpModal({
-  view, locale, eventId, turnstileSiteKey, notices, full, variant = "card", defaultOpen = false,
+  view, locale, eventId, eventSlug, turnstileSiteKey, notices, full, variant = "card", defaultOpen = false,
 }: {
-  view: EventRsvpView; locale: Lang; eventId: string; turnstileSiteKey: string | null;
+  view: EventRsvpView; locale: Lang; eventId: string; /** The event's public web-address name (analytics). */ eventSlug: string; turnstileSiteKey: string | null;
   notices: { recorded: boolean; captions: boolean }; full: boolean; variant?: "card" | "inline"; /** Renders the dialog already open (tests, deep links). */ defaultOpen?: boolean;
 }) {
   const t = rsvpModalTranslation[locale];
@@ -75,7 +75,7 @@ export default function RsvpModal({
       const res = await fetch("/api/rsvp/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, selection: sel, source: "modal" }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
-        trackEvent({ name: "rsvp_submitted", source: "invite" });
+        trackEvent({ name: "rsvp_submitted", event: eventSlug, type: data.outcome === "rsvp" ? "rsvp" : "request" });
         setResult(data.outcome === "rsvp" ? t.doneRsvp : view.kind === "member" && view.reviewing ? t.doneRequestReview : t.doneRequest);
         setStep("result");
         return;
@@ -100,7 +100,7 @@ export default function RsvpModal({
     try {
       const res = await fetch("/api/rsvp/request-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, email, website, turnstileToken: token }) });
       const data = await res.json().catch(() => ({}));
-      if (res.ok) { setStep("sent"); return; } // the same answer for every household
+      if (res.ok) { trackEvent({ name: "rsvp_submitted", event: eventSlug, type: "link_sent" }); setStep("sent"); return; } // the same answer for every household
       setMsg(data.error === "email" ? t.badEmail : data.error === "captcha" ? t.captcha : data.error === "rate_limited" ? t.rateLimited : t.error);
       setResetKey((k) => k + 1);
     } catch { setMsg(t.error); } finally { setBusy(false); }
@@ -211,7 +211,7 @@ export default function RsvpModal({
 
   return (
     <>
-      <button ref={opener} type="button" onClick={() => setOpen(true)} aria-haspopup="dialog"
+      <button ref={opener} type="button" onClick={() => { setOpen(true); trackEvent({ name: "rsvp_opened", event: eventSlug }); }} aria-haspopup="dialog"
         className={variant === "card" ? "block w-full text-center px-6 py-3 rounded-full bg-primary text-white font-semibold hover:bg-primary-600 transition-colors" : btn}>
         {t.open}
       </button>

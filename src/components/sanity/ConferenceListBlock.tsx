@@ -5,6 +5,7 @@ import { ArrowRight, Calendar, ClipboardList, ExternalLink, MapPin, Plane } from
 import Section from "@/components/layout/Section";
 import HoepCard from "@/components/ui/HoepCard";
 import { conferenceTranslation } from "@/translation/conferences";
+import { trackEvent } from "@/lib/analytics";
 import { pick } from "@/sanity/helpers/pick";
 import { formatDateKey, formatDateSpan, instant, isDateKey, safeHttpsUrl, travelLink } from "@/sanity/helpers/conferences";
 import { siteDateKey } from "@/lib/datetime";
@@ -34,12 +35,13 @@ export default function ConferenceListBlock({ block, locale, anchorId }: { block
   );
 }
 
-function ExternalButton({ href, label, newTab, primary }: { href: string; label: string; newTab: string; primary?: boolean }) {
+function ExternalButton({ href, label, newTab, primary, onClick }: { href: string; label: string; newTab: string; primary?: boolean; onClick?: () => void }) {
   return (
     <a
       href={href}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onClick}
       className={`inline-flex items-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-full border transition-colors ${
         primary
           ? "bg-primary text-white border-primary hover:bg-primary-600"
@@ -132,7 +134,12 @@ function ConferenceCard({ c, locale }: { c: ConferenceItem; locale: Lang }) {
 
         {(website || register) && (
           <div className="flex flex-wrap gap-3 mt-auto pt-5">
-            {register && <ExternalButton href={register} label={t.register} newTab={t.newTab} primary />}
+            {register && (
+              <ExternalButton
+                href={register} label={t.register} newTab={t.newTab} primary
+                onClick={() => trackEvent({ name: "conference_register_clicked", conference: c.slug ?? "" })}
+              />
+            )}
             {website && <ExternalButton href={website} label={t.website} newTab={t.newTab} />}
           </div>
         )}

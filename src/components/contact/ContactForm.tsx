@@ -6,6 +6,7 @@ import { Send, CheckCircle, AlertCircle } from "lucide-react";
 import HoepCard from "@/components/ui/HoepCard";
 import LegalLinks from "@/components/legal/LegalLinks";
 import { contactFormTranslation } from "@/translation/contactPage";
+import { trackEvent } from "@/lib/analytics";
 import { Lang } from "@/types";
 
 interface Props {
@@ -82,6 +83,7 @@ export default function ContactForm({ locale, heading, sub, turnstileSiteKey = n
       const data = await res.json();
 
       if (res.ok) {
+        trackEvent({ name: "contact_submitted", lang: locale }); // never the reason or anything typed
         setSubmitted(true);
       } else {
         (window as any).turnstile?.reset(widgetId.current ?? undefined);
