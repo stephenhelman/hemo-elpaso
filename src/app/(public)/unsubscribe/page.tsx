@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { CheckCircle, AlertCircle } from "lucide-react";
 import { contactEmail } from "@/lib/site";
@@ -33,6 +34,11 @@ const t = {
       `Algo salió mal. Escríbenos a ${email} para que te quitemos de nuestra lista de correo.`,
   },
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const es = (await getLocaleCookie()) === "es";
+  return { title: es ? "Cancelar suscripción" : "Unsubscribe", robots: { index: false, follow: false } };
+}
 
 export default async function UnsubscribePage({
   searchParams,

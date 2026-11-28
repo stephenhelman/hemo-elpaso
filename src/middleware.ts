@@ -102,7 +102,13 @@ export const config = {
     "/api/admin/:path*",
     "/portal/:path*",
     "/api/portal/:path*",
-    // ?lang= from email links
+    // ?lang= from email links and shared links to public pages
+    "/",
+    "/about",
+    "/resources",
+    "/scholarships",
+    "/get-involved",
+    "/gallery",
     "/rsvp/:path*",
     "/confirm/:path*",
     "/unsubscribe",

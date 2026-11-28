@@ -61,10 +61,6 @@ export async function generateMetadata(): Promise<Metadata> {
 
     alternates: {
       canonical: `${site}/about`,
-      languages: {
-        "en-US": `${site}/about`,
-        "es-MX": `${site}/about`,
-      },
     },
 
     robots: {

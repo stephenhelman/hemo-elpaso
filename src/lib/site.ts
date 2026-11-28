@@ -69,6 +69,9 @@ export const SITE_PHONE = {
   schema: "+1-915-539-7353",
 } as const;
 
+/** IRS employer identification number, as listed by public charity registries. Used in structured data. */
+export const ORG_EIN = "74-2689878";
+
 /** The only correct Facebook URL. */
 export const FACEBOOK_URL = "https://www.facebook.com/groups/4HOEP";
 export const FACEBOOK_LABEL = {

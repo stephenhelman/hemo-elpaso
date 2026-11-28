@@ -26,6 +26,7 @@ import { aboutSections, ABOUT_IDS } from "../src/sanity/aboutSource";
 import { getInvolvedSections } from "../src/sanity/getInvolvedSource";
 import { contactPageFields } from "../src/sanity/contactSource";
 import { homeSections } from "../src/sanity/homeSource";
+import { HOME_TITLE } from "../src/lib/seo/home";
 import { projectId, dataset, apiVersion } from "../src/sanity/env";
 
 const WRITE = process.argv.includes("--write");
@@ -222,7 +223,7 @@ docs.push(
     _id: "homePage",
     _type: "homePage",
     seo: {
-      title: { en: "Hemophilia Outreach of El Paso", es: "Hemophilia Outreach of El Paso" },
+      title: { ...HOME_TITLE },
       description: {
         en: "Supporting individuals and families affected by bleeding disorders in the El Paso community since 1993. Educational events, financial assistance, and community support for hemophilia and bleeding disorders.",
         es: "Apoyando a individuos y familias afectadas por trastornos hemorrágicos en la comunidad de El Paso desde 1993. Eventos educativos, asistencia financiera y apoyo comunitario para hemofilia y trastornos hemorrágicos.",

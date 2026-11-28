@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { Camera, Calendar } from "lucide-react";
 import { getLocaleCookie } from "@/lib/locale";
 import { getGalleryEvents } from "@/lib/photos/public";
+import { defaultImage, pageMetadata } from "@/lib/seo/metadata";
+import { getDefaultShareImage } from "@/sanity/data";
 import type { Lang } from "@/types";
 
 // Per request: approvals and uploads happen without a deploy, and the language comes from a cookie.
@@ -31,8 +33,9 @@ const T = {
 };
 
 export async function generateMetadata(): Promise<Metadata> {
-  const t = T[(await getLocaleCookie()) as Lang] ?? T.en;
-  return { title: t.title, description: t.meta, alternates: { canonical: "/gallery" } };
+  const lang = (await getLocaleCookie()) === "es" ? "es" : "en";
+  const t = T[lang];
+  return pageMetadata({ lang, path: "/gallery", title: t.title, description: t.meta, image: defaultImage(await getDefaultShareImage(), t.title) });
 }
 
 export default async function GalleryPage() {

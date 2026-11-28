@@ -73,19 +73,23 @@ export default function HeroFull({ block, locale }: { block: Hero; locale: Lang 
 
       <div className="relative z-10 container-max px-4 sm:px-6 lg:px-8 py-24">
         <div className="max-w-3xl">
-          {eyebrow && (
-            <motion.div {...anim(0)} className="flex items-center gap-2 mb-6">
-              <div className="w-8 h-0.5 bg-primary-400" />
-              <span className="text-primary-400 text-sm font-semibold tracking-widest uppercase">{eyebrow}</span>
-            </motion.div>
-          )}
+          {/* One H1: the eyebrow (the organization name) then the headline, so the page's main heading says who and
+              where. The two keep the look and entrance they had as separate elements. */}
+          <h1>
+            {eyebrow && (
+              <motion.span {...anim(0)} className="flex items-center gap-2 mb-6">
+                <span aria-hidden="true" className="w-8 h-0.5 bg-primary-400" />
+                <span className="font-sans text-primary-400 text-sm font-semibold tracking-widest uppercase">{eyebrow}</span>{" "}
+              </motion.span>
+            )}
 
-          <motion.h1
-            {...anim(0.15)}
-            className="font-display text-4xl sm:text-4xl md:text-4xl lg:text-5xl  xl:text-5xl font-bold text-white leading-[1.4] tracking-tight mb-6"
-          >
-            <WordSpans field={block.heading} locale={locale} />
-          </motion.h1>
+            <motion.span
+              {...anim(0.15)}
+              className="block font-display text-4xl sm:text-4xl md:text-4xl lg:text-5xl  xl:text-5xl font-bold text-white leading-[1.4] tracking-tight mb-6"
+            >
+              <WordSpans field={block.heading} locale={locale} />
+            </motion.span>
+          </h1>
 
           {sub && (
             <motion.p {...anim(0.3)} className="text-lg text-neutral-300 leading-relaxed mb-10 max-w-xl">

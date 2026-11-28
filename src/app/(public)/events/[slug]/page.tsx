@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { eventMetadata } from "@/lib/seo/metadata";
+import { getDefaultShareImage } from "@/sanity/data";
 import { getLocaleCookie } from "@/lib/locale";
 
 import { prisma } from "@/lib/db";
@@ -21,6 +24,13 @@ interface Props {
 // Rendered per request: the page reads the visitor's locale cookie and live RSVP counts, and events
 // are created after deploy. (generateStaticParams made new slugs fail with DYNAMIC_SERVER_USAGE.)
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
+  const event = await prisma.event.findUnique({ where: { slug: params.slug }, select: publicEventSelect });
+  if (!event || event.status === "draft") return {}; // the page answers 404
+  const lang = (await getLocaleCookie()) === "es" ? "es" : "en";
+  return eventMetadata(event, lang, await getDefaultShareImage());
+}
 
 export default async function EventPage({ params, searchParams }: Props) {
   const referrer = searchParams.from;

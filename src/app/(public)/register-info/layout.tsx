@@ -1,17 +1,23 @@
 import { getLocaleCookie } from "@/lib/locale";
 import type { Metadata } from "next";
-import type { Lang } from "@/types";
 import { registrationOpen } from "@/lib/registration";
+import { defaultImage, pageMetadata } from "@/lib/seo/metadata";
+import { getDefaultShareImage } from "@/sanity/data";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const locale = (await getLocaleCookie()) as Lang;
-  const es = locale === "es";
+  const lang = (await getLocaleCookie()) === "es" ? "es" : "en";
+  const c = lang === "es"
+    ? {
+        title: "Regístrate para Recibir Información",
+        description: "Regístrate para recibir información sobre eventos y servicios de Hemophilia Outreach of El Paso.",
+      }
+    : {
+        title: "Register for Information",
+        description: "Register to receive information about Hemophilia Outreach of El Paso events and services.",
+      };
   return {
-    robots: registrationOpen() ? undefined : { index: false, follow: false },
-    title: es ? "Regístrate para Recibir Información" : "Register for Information",
-    description: es
-      ? "Regístrate para recibir información sobre eventos y servicios de Hemophilia Outreach of El Paso."
-      : "Register to receive information about Hemophilia Outreach of El Paso events and services.",
+    ...pageMetadata({ lang, path: "/register-info", ...c, image: defaultImage(await getDefaultShareImage(), c.title) }),
+    ...(registrationOpen() ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
