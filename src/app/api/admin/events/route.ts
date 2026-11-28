@@ -8,6 +8,7 @@ import { requirePermission } from "@/lib/permissions";
 import { AuditAction } from "@prisma/client";
 import { generateInvitations } from "@/lib/invitations/generate";
 import { eventTextFields } from "@/lib/events/text-fields";
+import { EVENT_SLUG_ERROR, isValidEventSlug } from "@/lib/events/slug";
 import { cleanAgeGroups } from "@/lib/households/constants";
 
 export async function GET() {
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest) {
   if (error) return error;
 
   const body = await req.json();
+  // The only place an event's web address is written: editing an event never changes it.
+  if (!isValidEventSlug(body.slug)) return NextResponse.json({ error: EVENT_SLUG_ERROR }, { status: 400 });
   if (body.endDate && new Date(body.endDate) <= new Date(body.eventDate)) {
     return NextResponse.json({ error: "The end must be after the start" }, { status: 400 });
   }

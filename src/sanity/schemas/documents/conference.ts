@@ -29,7 +29,7 @@ export const conference = defineType({
       title: "Web address name",
       type: "slug",
       group: "details",
-      description: "Used in the link /resources#conference-<this>. Do not change it after publishing: shared links would stop working.",
+      description: "Used in the link /resources#conference-<this>. No names or conditions in the web address. Do not change it after publishing: shared links would stop working.",
       options: { source: "name.en", maxLength: 80 },
       validation: (r) =>
         r.required().custom((v: any) => !v?.current || CONFERENCE_SLUG.test(v.current) || "Lowercase letters, numbers and single hyphens only."),
