@@ -13,7 +13,7 @@ export const maxDuration = 60;
 /**
  * Step 2 of an upload: process one original that the browser has put in uploads/tmp/ (see ./presign).
  * Validates the bytes (not the extension), auto-rotates, strips ALL metadata (EXIF, GPS, XMP, IPTC, ICC), writes a
- * 1920px and a 400px webp into the pending (unapproved) area, creates the EventPhoto row as UNAPPROVED and deletes the
+ * 1920px and an 800px webp into the pending (unapproved) area, creates the EventPhoto row as UNAPPROVED and deletes the
  * original. The work is in src/lib/photos/ingest.ts.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

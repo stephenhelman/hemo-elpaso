@@ -9,7 +9,7 @@ export type IngestResult =
 
 /**
  * Turn one browser-uploaded original (uploads/tmp/...) into an UNAPPROVED gallery photo:
- * validate the bytes, auto-rotate, strip all metadata, write 1920px + 400px webp into the pending area, insert the row.
+ * validate the bytes, auto-rotate, strip all metadata, write 1920px + 800px webp into the pending area, insert the row.
  * The original is deleted on every path, success or failure.
  */
 export async function ingestTmpUpload(eventId: string, tmpKey: string, uploadedBy: string): Promise<IngestResult> {

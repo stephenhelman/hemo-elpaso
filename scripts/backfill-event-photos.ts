@@ -5,7 +5,7 @@
  *   npm run photos:backfill -- --apply   # does it
  *
  * For each row without a thumbnail it downloads the stored image, runs it through the SAME pipeline as new uploads
- * (strip ALL metadata, re-encode to 1920px webp, make a 400px webp thumbnail, record width/height), writes the files under
+ * (strip ALL metadata, re-encode to 1920px webp, make an 800px webp thumbnail, record width/height), writes the files under
  * a fresh random key and repoints the row. Unapproved rows go to photos-pending/, approved rows to photos/, so old
  * guessable keys (photos/<event>/<timestamp>-<filename>.webp) stop being valid. Old objects are deleted afterwards.
  *
