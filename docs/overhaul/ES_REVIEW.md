@@ -1392,3 +1392,12 @@ The policy wording below is what /privacy shows. The new spoken line "closed" is
 | toggle: phone_dialer | Board calls from the website | Llamadas de la junta desde el sitio web |
 | Settings → Phone: off | The phone line is switched off (Feature toggles). Calls skip the menu and go to the fallback number; nothing is recorded. | La línea telefónica está desactivada (Funciones activables). Las llamadas no pasan por el menú y van al número de respaldo; no se graba nada. |
 | Settings → Phone: no fallback | No fallback number is set: while the line is off, callers only hear a notice. | No hay número de respaldo: mientras la línea esté desactivada, quien llama solo escucha un aviso. |
+
+## Privacy Policy v3: counting actions on public pages (chore/policy-analytics-events)
+
+Added after "When you visit the website" (`src/content/legal/privacy.ts`, `docs/legal/POLICY_V3_DRAFT.md`). Written in
+usted, like the rest of the policy.
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| second paragraph | We also count a few actions on public pages, such as sending a form, downloading a flyer or tapping our phone number. These counts use no cookies, never include your name, contact details, health information or anything you type, and are not collected on your family page or on personal links. | También contamos algunas acciones en las páginas públicas, como enviar un formulario, descargar un volante o tocar nuestro número de teléfono. Estos conteos no usan cookies, nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba, y no se recogen en su página familiar ni en enlaces personales. |
