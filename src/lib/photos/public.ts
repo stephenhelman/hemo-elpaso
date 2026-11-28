@@ -38,7 +38,7 @@ export async function getApprovedPhotos(eventId: string): Promise<PublicPhoto[]>
 }
 
 /**
- * eventId -> cover image URL (the 400px thumbnail; the full image only for a photo that has none), for events that have
+ * eventId -> cover image URL (the thumbnail; the full image only for a photo that has none), for events that have
  * an approved photo. The chosen cover wins; otherwise the first approved photo. Covers are shown as cards.
  */
 export async function getCoverUrls(eventIds: string[]): Promise<Record<string, string>> {

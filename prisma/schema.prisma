@@ -753,7 +753,7 @@ model EventPhoto {
   caption   String? // English
   captionEs String? // Spanish; the English caption is shown when this is empty
 
-  thumbUrl  String? // 400px webp
+  thumbUrl  String? // webp thumbnail (800px long side; 400px for older uploads)
   thumbKey  String?
   width     Int? // of the 1920px image
   height    Int?

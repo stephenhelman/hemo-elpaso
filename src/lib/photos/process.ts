@@ -1,7 +1,8 @@
 import sharp from "sharp";
 
 export const FULL_WIDTH = 1920;
-export const THUMB_WIDTH = 400;
+/** Long side of the thumbnail. Event covers are cards about 400px wide, so 800 stays sharp on high-density screens. */
+export const THUMB_WIDTH = 800;
 
 export type ImageKind = "jpeg" | "png" | "webp";
 
@@ -19,7 +20,7 @@ export function sniffImage(buf: Buffer): ImageKind | null {
 export type Processed = { main: Buffer; thumb: Buffer; width: number; height: number };
 
 /**
- * Original -> 1920px webp + 400px webp thumbnail.
+ * Original -> 1920px webp + 800px webp thumbnail (THUMB_WIDTH). Photos uploaded before 800 keep their 400px thumbnail.
  *  - `.rotate()` with no argument applies the EXIF orientation to the pixels, so the stored file is upright.
  *  - Metadata is NOT carried over (no withMetadata/keepExif/keepIccProfile): EXIF, GPS, XMP, IPTC, ICC and comments are gone.
  *    Colours are converted to sRGB first. The output is checked below and the function throws if any metadata survived.

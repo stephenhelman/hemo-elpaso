@@ -19,6 +19,7 @@ import { presignPut, headR2, deleteManyFromR2 } from "../src/lib/r2";
 import { newTmpKey } from "../src/lib/photos/keys";
 import { ingestTmpUpload } from "../src/lib/photos/ingest";
 import { moveToVisibility, deletePhotoObjects } from "../src/lib/photos/service";
+import { THUMB_WIDTH } from "../src/lib/photos/process";
 import { adminImagePath, adminPhoto } from "../src/lib/photos/admin-view";
 import { ADMIN_IMAGE_TTL_SECONDS, adminImageUrl } from "../src/lib/photos/download";
 import { r2Config } from "../src/lib/r2-config";
@@ -108,7 +109,7 @@ async function main() {
       return { res, buf, signed: new URL(signed) };
     };
     const main1 = await get(p.key, "stored-1920.webp");
-    const thumb1 = await get(p.thumbKey!, "stored-400.webp");
+    const thumb1 = await get(p.thumbKey!, "stored-thumb.webp");
     check("pending files: readable with a presigned address", main1.res.ok && thumb1.res.ok, `${main1.res.status}/${thumb1.res.status}`);
     // the storage API addresses the bucket as a subdomain of the account's endpoint
     check("the address is the storage API's, not the public domain", main1.signed.host.endsWith(new URL(r2Config().endpoint).host) && !main1.signed.href.startsWith(r2Config().publicUrl), main1.signed.host.split(".").slice(1).join("."));
@@ -116,11 +117,11 @@ async function main() {
     const unsigned = await status(`${main1.signed.origin}${main1.signed.pathname}`);
     check("without its signature the address is refused", unsigned >= 400 && unsigned < 500, `HTTP ${unsigned}`);
     if (!main1.res.ok || !thumb1.res.ok) return;
-    for (const [n, b] of [["1920", main1.buf], ["400", thumb1.buf]] as const) {
+    for (const [n, b] of [["1920", main1.buf], [String(THUMB_WIDTH), thumb1.buf]] as const) {
       const m = await sharp(b).metadata();
       check(`${n}px webp: format webp, no EXIF/ICC/XMP/IPTC`, m.format === "webp" && !m.exif && !m.icc && !m.xmp && !m.iptc, `${m.width}x${m.height}`);
     }
-    check("thumbnail is 400px on the long side", Math.max((await sharp(thumb1.buf).metadata()).width ?? 0, (await sharp(thumb1.buf).metadata()).height ?? 0) === 400);
+    check(`thumbnail is ${THUMB_WIDTH}px on the long side`, Math.max((await sharp(thumb1.buf).metadata()).width ?? 0, (await sharp(thumb1.buf).metadata()).height ?? 0) === THUMB_WIDTH);
 
     // 4. approval moves the files to a NEW public key; the pending objects are gone
     const approvedRow = await moveToVisibility({ id: p.id, eventId: event.id, key: p.key, thumbKey: p.thumbKey }, "public");
