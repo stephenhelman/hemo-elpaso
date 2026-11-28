@@ -50,6 +50,23 @@ test("phone paragraphs, vendor and retention rows: both languages, bound to thei
   assert.match(of("en", /^\*\*Text messages\.\*\*/).text, /sign-in codes/, "the texting paragraph waits for the texting phase");
 });
 
+test("counting actions: one paragraph in each language, right after website visits, in the draft too", () => {
+  const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
+  const cases = [
+    ["en", /^\*\*When you visit the website:\*\*/, /^We also count a few actions on public pages/, [/use no cookies/, /never include your name, contact details, health information or anything you type/, /not collected on your family page or on personal links/]],
+    ["es", /^\*\*Cuando visita el sitio web:\*\*/, /^También contamos algunas acciones en las páginas públicas/, [/no usan cookies/, /nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba/, /no se recogen en su página familiar ni en enlaces personales/]],
+  ] as const;
+  for (const [lang, before, head, want] of cases) {
+    const own = units.filter((u) => u.doc === "privacy" && u.lang === lang);
+    const at = own.findIndex((u) => head.test(u.text));
+    assert.ok(at > 0 && own.filter((u) => head.test(u.text)).length === 1, lang);
+    assert.match(own[at - 1].text, before);
+    assert.deepEqual(own[at].features, [], "applies whatever the feature switches say");
+    for (const re of want) assert.match(own[at].text, re);
+    assert.ok(draft.includes(own[at].text), `${lang}: the draft and the page say the same`);
+  }
+});
+
 test("every {STATUS:key} names a real feature; every feature has a privacy section; EN and ES bind the same features", () => {
   for (const [n, d] of Object.entries(docs)) assert.deepEqual(unknownStatusTokens(n, d), [], n);
   const used = (lang: "en" | "es") => new Set(units.filter((u) => u.doc === "privacy" && u.lang === lang).flatMap((u) => u.features));
