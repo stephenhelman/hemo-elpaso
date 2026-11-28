@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FileText, Download, X, ExternalLink } from "lucide-react";
 import { pickFlyer } from "@/lib/flyers";
+import { trackEvent } from "@/lib/analytics";
 
 interface Props {
   flyerEnUrl?: string | null;
@@ -10,6 +11,8 @@ interface Props {
   flyerEnAlt?: string | null;
   flyerEsAlt?: string | null;
   lang: "en" | "es";
+  /** The event's public web-address name (analytics). */
+  eventSlug: string;
 }
 
 type FlyerLang = "en" | "es";
@@ -89,7 +92,7 @@ function useBodyScrollLock(active: boolean) {
   }, [active]);
 }
 
-export default function FlyerPreview({ flyerEnUrl, flyerEsUrl, flyerEnAlt, flyerEsAlt, lang }: Props) {
+export default function FlyerPreview({ flyerEnUrl, flyerEsUrl, flyerEnAlt, flyerEsAlt, lang, eventSlug }: Props) {
   const [open, setOpen] = useState(false);
   const [current, setCurrent] = useState<FlyerLang>("en");
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -132,6 +135,7 @@ export default function FlyerPreview({ flyerEnUrl, flyerEsUrl, flyerEnAlt, flyer
   /** Cross-origin `download` attributes are ignored, so fetch the file and save the blob; fall back to a new tab. */
   const download = async (target: string | null = url, language: FlyerLang = current) => {
     if (!target) return;
+    trackEvent({ name: "flyer_downloaded", event: eventSlug, lang: language }); // the download buttons only, not "Full size"
     const name = `flyer-${language}${isPdf(target) ? ".pdf" : ""}`;
     try {
       const res = await fetch(target);

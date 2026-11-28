@@ -1,6 +1,6 @@
 import { getDefaultShareImage, getSiteSettings } from "@/sanity/data";
 import { getLocaleCookie } from "../../lib/locale";
-import { siteUrl } from "@/lib/site";
+import { SITE_PHONE, siteUrl } from "@/lib/site";
 import { registrationOpen } from "@/lib/registration";
 import { isFeatureEnabled } from "@/lib/features";
 import { getLiveAnnouncements } from "@/lib/announcements/service";
@@ -143,7 +143,10 @@ export default async function RootLayout({
             footerSponsors: settings.footerSponsors ?? [],
           }}
         >{children}</SiteLayout>
-        <SiteAnalytics />
+        <SiteAnalytics
+          customEvents={await isFeatureEnabled("analytics_events")}
+          ownPhones={[SITE_PHONE.e164, settings.phone.e164]}
+        />
       </body>
     </html>
   );

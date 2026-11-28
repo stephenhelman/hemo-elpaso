@@ -7,6 +7,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, ExternalLink, Megaphone, Pause, 
 import { useLanguage } from "@/context/LanguageContext";
 import { pick } from "@/sanity/helpers/pick";
 import { announcementTranslation } from "@/translation/announcements";
+import { trackEvent } from "@/lib/analytics";
 import {
   DISMISSED_STORAGE_KEY, addDismissed, parseDismissed, visibleAnnouncements, type PublicAnnouncement,
 } from "@/lib/announcements/display";
@@ -108,6 +109,10 @@ export default function AnnouncementCard({ announcements }: { announcements: Pub
   const label = pick(current.buttonLabel, locale) || t.learnMore;
   const linkClass = "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:text-primary-600";
 
+  const countClick = () => {
+    if (current.trackKey) trackEvent({ name: "announcement_clicked", key: current.trackKey });
+  };
+
   const dismiss = () => {
     const next = addDismissed(dismissed ?? [], current.key);
     setDismissed(next);
@@ -143,13 +148,13 @@ export default function AnnouncementCard({ announcements }: { announcements: Pub
               <p className="font-display text-sm font-bold leading-snug text-neutral-900">{title}</p>
               {text && <p className="mt-1 line-clamp-3 text-sm text-neutral-600">{text}</p>}
               {current.external ? (
-                <a href={current.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
+                <a href={current.href} target="_blank" rel="noopener noreferrer" className={linkClass} onClick={countClick}>
                   {label}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="sr-only">{t.newTab}</span>
                 </a>
               ) : (
-                <Link href={current.href} className={linkClass}>
+                <Link href={current.href} className={linkClass} onClick={countClick}>
                   {label}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>

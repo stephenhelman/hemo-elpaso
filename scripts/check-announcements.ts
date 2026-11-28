@@ -134,6 +134,7 @@ test("automatic: from the opening time until registration closes", () => {
   const [a] = build(d);
   assert.deepEqual(a, {
     key: "conference:c1:2027-03-01",
+    trackKey: "conference:annual",
     title: { en: "Registration is open: Annual Meeting", es: "Inscripciones abiertas: Reunión Anual" },
     text: undefined, organizer: "Example Org", href: "/resources#conference-annual", external: false, endsAt: iso("2027-07-01T06:00:00Z"),
   });
@@ -214,8 +215,22 @@ test("order: lower number first, then whatever ends soonest; nothing extra leave
     conferences: [conf()],
   });
   assert.deepEqual(keys(list), ["top", "soon", "conference:c1:2027-03-01", "late"]);
-  const allowed = ["key", "title", "text", "buttonLabel", "organizer", "href", "external", "endsAt"];
+  const allowed = ["key", "trackKey", "title", "text", "buttonLabel", "organizer", "href", "external", "endsAt"];
   for (const a of list) assert.deepEqual(Object.keys(a).filter((k) => !allowed.includes(k)), []);
+});
+
+test("what a click is counted as: the event or conference by its web address; nothing for pages or outside links", () => {
+  const counted = (d: Parameters<typeof build>[0], opts: Parameters<typeof build>[1] = {}) => build(d, opts).map((a) => a.trackKey);
+  assert.deepEqual(counted({ conferences: [conf()] }), ["conference:annual"], "never the document id or the opening date");
+  assert.deepEqual(counted({ announcements: [aboutConference("written")], conferences: [conf()] }), ["conference:annual"]);
+  const picnic = ann("e", { kind: "event", eventSlug: "picnic" });
+  const row = { slug: "picnic", status: "published", allowUninvitedRequests: true, eventDate: new Date("2027-04-01T18:00:00Z"), endDate: null };
+  assert.deepEqual(counted({ announcements: [picnic] }, { events: [row] }), ["event:picnic"]);
+  const uncounted: NonNullable<AnnouncementData["target"]>[] = [{ kind: "page", page: "/about" }, { kind: "external", url: "https://example.org/a" }];
+  for (const target of uncounted) {
+    const [a] = build({ announcements: [ann("x", target)] });
+    assert.ok(a && !("trackKey" in a), String(target.kind));
+  }
 });
 
 // ── In the browser ───────────────────────────────────────────────────────────
@@ -319,7 +334,13 @@ test("card: pause control, pause on hover and focus, no auto-advance with reduce
   assert.ok(card.includes('rel="noopener noreferrer"'));
   assert.equal((card.match(/localStorage\.(getItem|setItem)/g) ?? []).length, 2);
   assert.ok(card.includes("JSON.stringify(next)"));
-  assert.ok(!/fetch\(|trackEvent|sendBeacon/.test(card), "dismissals are never sent anywhere");
+  // Dismissals are never sent anywhere. A click on the link may be counted, and that is the only thing that may be.
+  assert.ok(!/fetch\(|sendBeacon/.test(card));
+  const from = card.indexOf("const dismiss = () => {");
+  const dismiss = card.slice(from, card.indexOf("return (", from));
+  assert.ok(dismiss.includes("localStorage.setItem") && !/track|fetch|sendBeacon|countClick/.test(dismiss), "dismissals are never sent anywhere");
+  assert.deepEqual(card.match(/trackEvent\(\{[^}]*\}\)/g), ['trackEvent({ name: "announcement_clicked", key: current.trackKey })']);
+  assert.equal((card.match(/onClick=\{countClick\}/g) ?? []).length, 2, "the two link forms");
 });
 
 test("Studio: every announcement text field carries the health warning", () => {

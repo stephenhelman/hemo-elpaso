@@ -56,7 +56,7 @@ export const referencedEventSlugs = (data: AnnouncementsData): string[] =>
     ),
   );
 
-interface Resolved { href: string; external: boolean; organizer?: string; until?: number; conferenceId?: string }
+interface Resolved { href: string; external: boolean; organizer?: string; until?: number; conferenceId?: string; trackKey?: string }
 interface Context { events: Map<string, number>; hasConferenceSection: boolean; registrationOpen: boolean; now: Date }
 
 const dayStart = (key: string) => siteDayRangeUtc(key).start.getTime();
@@ -74,14 +74,14 @@ function resolveTarget(target: AnnouncementData["target"], ctx: Context): Resolv
     case "event": {
       const slug = target.eventSlug?.trim();
       const until = slug ? ctx.events.get(slug) : undefined;
-      return until == null ? null : { href: `/events/${encodeURIComponent(slug!)}`, external: false, until };
+      return until == null ? null : { href: `/events/${encodeURIComponent(slug!)}`, external: false, until, trackKey: `event:${slug}` };
     }
     case "conference": {
       const c = target.conference;
       // The card on /resources must exist, and the announcement must be able to name the organizer.
       if (!ctx.hasConferenceSection || !c || c.active !== true || !c.organizer || !c.slug || !CONFERENCE_SLUG.test(c.slug)) return null;
       if (!isDateKey(c.endDate) || !conferenceIsUpcoming(c.endDate, ctx.now)) return null;
-      return { href: `/resources#${conferenceAnchor(c.slug)}`, external: false, organizer: c.organizer, until: dayEnd(c.endDate), conferenceId: c._id };
+      return { href: `/resources#${conferenceAnchor(c.slug)}`, external: false, organizer: c.organizer, until: dayEnd(c.endDate), conferenceId: c._id, trackKey: `conference:${c.slug}` };
     }
     case "external": {
       const url = safeHttpsUrl(target.url);
@@ -109,6 +109,7 @@ function written(data: AnnouncementsData, ctx: Context): Ranked[] {
     return [{
       key: a._id, title: a.title, text: a.text ?? undefined, buttonLabel: a.buttonLabel ?? undefined, organizer: target.organizer,
       href: target.href, external: target.external, endsAt: new Date(until).toISOString(),
+      ...(target.trackKey ? { trackKey: target.trackKey } : {}),
       order: a.order ?? DEFAULT_ORDER, conferenceId: target.conferenceId,
     }];
   });
@@ -129,6 +130,7 @@ function automatic(data: AnnouncementsData, ctx: Context): Ranked[] {
     return [{
       // The opening DAY is part of the key: a new registration period is announced again; fixing the hour is not.
       key: `conference:${c._id}:${siteDateKey(opens)}`,
+      trackKey: `conference:${c.slug}`,
       title: hasEnglish(c.announcementTitle)
         ? c.announcementTitle
         : { en: en.registrationOpen(name.en!), es: es.registrationOpen(name.es?.trim() || name.en!) },

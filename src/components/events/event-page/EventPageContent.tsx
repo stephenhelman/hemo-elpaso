@@ -168,6 +168,7 @@ export function EventPageContent({
           </div>
 
           <FlyerPreview
+            eventSlug={event.slug}
             flyerEnUrl={event.flyerEnUrl}
             flyerEsUrl={event.flyerEsUrl}
             flyerEnAlt={event.flyerEnAlt}
@@ -183,7 +184,7 @@ export function EventPageContent({
                   <p className="font-display font-bold text-neutral-900 mb-3">
                     {locale === "es" ? "Reserva tu lugar" : "Reserve your spot"}
                   </p>
-                  <RsvpModal view={rsvpView} locale={locale} eventId={eventId} turnstileSiteKey={turnstileSiteKey} notices={notices} full={registration === "full"} />
+                  <RsvpModal view={rsvpView} locale={locale} eventId={eventId} eventSlug={event.slug} turnstileSiteKey={turnstileSiteKey} notices={notices} full={registration === "full"} />
                 </>
               ) : registration === "closed" ? (
                 <p className="text-neutral-700 text-sm font-semibold">

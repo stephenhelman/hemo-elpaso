@@ -16,9 +16,9 @@ test("registry keys are exactly the policy's Feature status toggle keys", () => 
   for (const k of FEATURE_KEYS) assert.ok(draft.includes("`" + k + "`"), k);
 });
 
-test("only the family page, address suggestions, site announcements and the phone line are built; everything else is locked until its code ships", () => {
+test("only the family page, address suggestions, site announcements, the phone line and counting actions are built; everything else is locked until its code ships", () => {
   for (const k of FEATURE_KEYS) {
-    const built = k === "family_portal" || k === "address_autocomplete" || k === "site_announcements" || k === "phone_system";
+    const built = k === "family_portal" || k === "address_autocomplete" || k === "site_announcements" || k === "phone_system" || k === "analytics_events";
     assert.equal(FEATURES[k].implemented, built, k);
     if (built) assert.deepEqual(canEnable(k, 3), { ok: true });
     else assert.deepEqual(canEnable(k, 99), { ok: false, reason: "not_built" });
@@ -30,7 +30,8 @@ test("only the family page, address suggestions, site announcements and the phon
 
 test("counting actions is a toggle of its own, covered by policy v3", () => {
   assert.equal(FEATURES.analytics_events.coveredByPolicy, 3);
-  assert.deepEqual(canEnable("analytics_events", 2, { ...FEATURES, analytics_events: { ...FEATURES.analytics_events, implemented: true } }), { ok: false, reason: "needs_policy", version: 3 });
+  assert.deepEqual(canEnable("analytics_events", 2), { ok: false, reason: "needs_policy", version: 3 });
+  assert.deepEqual(canEnable("analytics_events", 3), { ok: true });
   assert.equal(resolveStates([], 3).analytics_events.enabled, false, "off until an admin turns it on");
 });
 
