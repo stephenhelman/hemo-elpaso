@@ -9,7 +9,8 @@
  */
 export const PLEDGE_VERSION = "1";
 
-export interface PledgeText { title: string; intro: string; promises: string[]; agree: string }
+/** `retention` is HOEP's statement to the signer, shown after the promises. */
+export interface PledgeText { title: string; intro: string; promises: string[]; retention: string; agree: string }
 
 export const PLEDGE_TEXT: Record<"en" | "es", PledgeText> = {
   en: {
@@ -23,6 +24,7 @@ export const PLEDGE_TEXT: Record<"en" | "es", PledgeText> = {
       "To tell the President or Vice President right away if someone who shouldn’t have may have heard or seen private information.",
       "To keep these promises after I leave the board.",
     ],
+    retention: "HOEP keeps this signed pledge permanently, including after you leave the board.",
     agree: "I have read this pledge and I agree to it.",
   },
   es: {
@@ -36,6 +38,7 @@ export const PLEDGE_TEXT: Record<"en" | "es", PledgeText> = {
       "Avisar de inmediato a la presidencia o la vicepresidencia si alguien que no debía pudo haber oído o visto información privada.",
       "Cumplir estos compromisos aun después de dejar la junta.",
     ],
+    retention: "HOEP conserva este compromiso firmado de forma permanente, incluso después de que usted deje la junta.",
     agree: "He leído este compromiso y lo acepto.",
   },
 };

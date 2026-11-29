@@ -21,9 +21,10 @@ import { prisma } from "../src/lib/db";
 import { emailDomain } from "../src/lib/site";
 import { PLEDGE_TEXT, PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
+import { assignBoardRole } from "../src/lib/board/assign";
 import { NO_SETTINGS, canRing, orgEmailChanged, ringGaps, ringNumber, setupGaps, type MemberFacts } from "../src/lib/phone/eligibility";
-import { checkSettings, memberFacts, myPhoneView, onOrgEmailChange, readSettings, saveMySettings } from "../src/lib/phone/members";
-import { checkSignature, signPledge } from "../src/lib/phone/pledge";
+import { checkSettings, markPledgesLeft, memberFacts, myPhoneView, onOrgEmailChange, readSettings, saveMySettings } from "../src/lib/phone/members";
+import { checkSignature, pledgeTextHash, signPledge } from "../src/lib/phone/pledge";
 import { ROUTING_KEY, readRouting } from "../src/lib/phone/store";
 import { dutyNumberFor } from "../src/lib/dialer/actor";
 import { setBoardOrgEmail } from "../src/lib/identity/admin";
@@ -51,6 +52,9 @@ after(async () => {
   if (routingBefore !== undefined) await prisma.appSetting.create({ data: { key: ROUTING_KEY, value: routingBefore as Prisma.InputJsonValue } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: patients } }, { resourceType: "ConfidentialityPledge", createdAt: { gte: startedAt } }] } });
   await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
+  // pledges outlive their record, so they are removed by hand (one whose record is gone is found by the name)
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
+  await prisma.emailLog.deleteMany({ where: { patientId: { in: patients } } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -174,8 +178,32 @@ test("both languages have every line of the page and of the pledge", () => {
 test("the pledge text can't change under the same version", () => {
   const hash = createHash("sha256").update(JSON.stringify(PLEDGE_TEXT)).digest("hex").slice(0, 16);
   // changed the wording? raise PLEDGE_VERSION (everyone signs again), then record the new pair here
-  const known: Record<string, string> = { "1": "c6900009272e6a0c" };
+  // version 1 gained the retention sentence before anyone in production had signed it
+  const known: Record<string, string> = { "1": "6eefbf453fa69f57" };
   assert.equal(hash, known[PLEDGE_VERSION]);
+});
+
+test("the pledge says it is kept permanently, in both languages and on the page", () => {
+  assert.equal(PLEDGE_TEXT.en.retention, "HOEP keeps this signed pledge permanently, including after you leave the board.");
+  assert.match(PLEDGE_TEXT.es.retention, /de forma permanente/);
+  assert.ok(readFileSync("src/app/admin/my-phone/MyPhoneClient.tsx", "utf8").includes("{text.retention}"));
+  const privacy = readFileSync("src/content/legal/privacy.ts", "utf8"), draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
+  for (const [what, kept] of [
+    ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept permanently, including after the member leaves the board or asks us to delete their record"],
+    ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro"],
+  ]) {
+    assert.ok(privacy.includes(`["${what}", "${kept}"]`), what);
+    assert.ok(draft.includes(`| ${what} | ${kept} |`), what);
+  }
+});
+
+test("the retention migration's text hashes are the hashes of version 1's text", () => {
+  // The migration is history and is never edited: from version 2 on it keeps version 1's hashes.
+  if (PLEDGE_VERSION !== "1") return;
+  const sql = readFileSync("prisma/migrations/20261205120000_pledge_retention/migration.sql", "utf8");
+  assert.equal(/WHEN 'en' THEN '([0-9a-f]{64})'/.exec(sql)?.[1], pledgeTextHash("en"));
+  assert.equal(/ELSE '([0-9a-f]{64})' END/.exec(sql)?.[1], pledgeTextHash("es"));
+  assert.notEqual(pledgeTextHash("en"), pledgeTextHash("es"));
 });
 
 // ───────────────────────── own settings ─────────────────────────
@@ -246,6 +274,52 @@ test("signing stores version, language, name and date once; the officers are tol
 
   const outsider = await person("nosign", { board: false });
   assert.deepEqual(await signPledge(outsider, signature()), { ok: false, error: "not_board" });
+});
+
+// ───────────────────────── kept permanently ─────────────────────────
+const pledgesOf = (personName: string) => prisma.confidentialityPledge.findMany({ where: { personName }, orderBy: { signedAt: "asc" } });
+
+test("signing takes a snapshot: the record's name, its HOEP email and the hash of the text read", async () => {
+  const me = await person("snap");
+  assert.ok((await signPledge(me, signature("Typed Differently"))).ok);
+  const [row] = await pledgesOf(`snap ${tag}`);
+  assert.deepEqual(
+    [row.patientId, row.personName, row.signedName, row.orgEmail, row.textHash, row.leftAt],
+    [me, `snap ${tag}`, "Typed Differently", org("snap"), pledgeTextHash("es"), null],
+  );
+  const outside = await person("snapout", { email: `${tag}.snapout@example.org` });
+  assert.ok((await signPledge(outside, { ...signature(), language: "en" })).ok);
+  const [other] = await pledgesOf(`snapout ${tag}`);
+  assert.deepEqual([other.orgEmail, other.textHash], [null, pledgeTextHash("en")], "a personal address is not kept");
+
+  assert.ok((await setBoardOrgEmail(me, org("snap2"), { id: me })).ok);
+  const [after] = await pledgesOf(`snap ${tag}`);
+  assert.deepEqual([after.orgEmail, after.voidReason, after.leftAt], [org("snap"), "ORG_EMAIL_CHANGED", null], "voided as before; the address at signing stays");
+});
+
+test("left and returned: the first departure date is kept; returning clears it only on a pledge that still counts", async () => {
+  const me = await person("leaver");
+  assert.ok((await signPledge(me, signature())).ok);
+  await prisma.confidentialityPledge.create({ data: { patientId: me, version: "0", language: "en", signedName: "Old", personName: `leaver ${tag}`, voidedAt: new Date(), voidReason: "ORG_EMAIL_CHANGED" } });
+  const first = new Date("2026-01-02T00:00:00Z");
+  await markPledgesLeft(prisma, me, first);
+  await markPledgesLeft(prisma, me, new Date("2026-03-04T00:00:00Z"));
+  assert.ok((await pledgesOf(`leaver ${tag}`)).every((p) => p.leftAt?.getTime() === first.getTime()));
+
+  await prisma.boardRole.updateMany({ where: { patientId: me }, data: { active: false } });
+  assert.ok((await assignBoardRole({ patientId: me, role: "SECRETARY", admin: { id: me, email: org("leaver") } })).ok);
+  const rows = await pledgesOf(`leaver ${tag}`);
+  assert.deepEqual(rows.map((p) => [p.version, p.leftAt?.toISOString() ?? null]).sort(), [["0", first.toISOString()], [PLEDGE_VERSION, null]]);
+  assert.equal((await memberFacts(me)).facts.pledged, true);
+});
+
+test("deleting the record keeps the pledge and its snapshot; only the link is cleared", async () => {
+  const me = await person("gone");
+  assert.ok((await signPledge(me, signature())).ok);
+  const [before] = await pledgesOf(`gone ${tag}`);
+  await prisma.patient.delete({ where: { id: me } });
+  const [after] = await pledgesOf(`gone ${tag}`);
+  assert.deepEqual(after, { ...before, patientId: null });
 });
 
 // ───────────────────────── a changed organization email ─────────────────────────

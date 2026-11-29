@@ -131,6 +131,9 @@ after(async () => {
   server?.kill("SIGTERM");
   await prisma.userIdentity.deleteMany({ where: { auth0Sub: { in: subs } } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: patients } }] } });
+  // pledges outlive their record, so they are removed by hand (one whose record is gone is found by the name)
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
+  await prisma.emailLog.deleteMany({ where: { patientId: { in: patients } } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -322,6 +325,57 @@ test("production build: My phone is each board member's own; admin@ has none; a 
   assert.equal((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, null, "same address: nothing cleared");
   assert.equal((await edit(`${tag}.ownhome2@${domain}`)).status, 200);
   assert.ok((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, "new address: the pledge is voided");
+});
+
+test("production build: a signed pledge survives removing the role and deleting the record", async () => {
+  // board roles are the settings account's; the patient page is the President's
+  const adminEmail = `${tag}.keepadmin@${domain}`;
+  const account = await prisma.patient.create({ data: { email: adminEmail, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Keep", lastName: tag } } } });
+  patients.push(account.id);
+  subs.push(`google-oauth2|${tag}keepadmin`);
+  const adminCookie = await cookieFor(`google-oauth2|${tag}keepadmin`, adminEmail);
+  const send = (method: string, path: string, body?: unknown, cookie = adminCookie) =>
+    fetch(`${BASE}${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
+  const person = await prisma.patient.create({
+    data: {
+      email: `${tag}.keeper@${domain}`, role: "board", familySize: 1, reviewStatus: "approved", registrationCompletedAt: new Date(),
+      contactProfile: { create: { firstName: "Keeper", lastName: tag, phone: "+19155550195" } },
+      boardRoles: { create: [{ role: "EVENTS_COORDINATOR", assignedBy: "test" }, { role: "YOUTH_COORDINATOR", assignedBy: "test" }] },
+    },
+    include: { boardRoles: true },
+  });
+  patients.push(person.id);
+  const signed = await prisma.confidentialityPledge.create({ data: { patientId: person.id, version: PLEDGE_VERSION, language: "en", signedName: "Keeper", personName: `Keeper ${tag}`, orgEmail: person.email } });
+  const pledge = () => prisma.confidentialityPledge.findUniqueOrThrow({ where: { id: signed.id } });
+  const remove = (i: number) => send("DELETE", `/api/admin/settings/board/${person.boardRoles[i].id}`);
+  const role = async () => (await prisma.patient.findUniqueOrThrow({ where: { id: person.id } })).role;
+
+  const page = await get("/admin/settings/board", adminCookie);
+  const html = await page.text();
+  assert.equal(page.status, 200, `board settings: ${page.status}\n${serverLog.slice(-1500)}`);
+  notBroken(html, "settings/board");
+  assert.ok(html.includes("record email") && html.includes(`president@${domain}`) && html.includes(`signin@${domain}`), "the read-only list of refused addresses");
+
+  assert.equal((await remove(0)).status, 200);
+  assert.deepEqual([(await pledge()).leftAt, await role()], [null, "board"], "another role is still active");
+  const last = await remove(1);
+  assert.deepEqual([last.status, (await last.json()).demoted, await role()], [200, true, "patient"]);
+  const left = await pledge();
+  assert.ok(left.leftAt && !left.voidedAt, "left, not voided");
+
+  assert.equal((await send("POST", "/api/admin/settings/board", { patientId: person.id, role: "YOUTH_COORDINATOR" })).status, 201);
+  assert.equal((await pledge()).leftAt, null, "back on the board");
+  await prisma.emailLog.deleteMany({ where: { patientId: person.id } }); // the onboarding email's log, before the record goes
+
+  // a patient-page edit may not give a board record a role address
+  const edit = await send("PATCH", `/api/admin/patients/${person.id}`, { firstName: "Keeper", lastName: tag, email: ` Treasurer+${tag}@${domain.toUpperCase()} `, phone: "+19155550195", language: "en", diagnoses: [] }, president);
+  assert.deepEqual([edit.status, (await edit.json()).error], [400, "role_address"]);
+
+  assert.equal((await send("DELETE", `/api/admin/patients/${person.id}`, { confirm: "DELETE" }, president)).status, 200);
+  assert.equal(await prisma.patient.count({ where: { id: person.id } }), 0);
+  const kept = await pledge();
+  assert.deepEqual([kept.patientId, kept.personName, kept.orgEmail, kept.voidedAt], [null, `Keeper ${tag}`, person.email, null]);
+  assert.ok(kept.leftAt);
 });
 
 test("production build: Voicemail is for the President (and Vice President) only; audio and deletion too", async () => {

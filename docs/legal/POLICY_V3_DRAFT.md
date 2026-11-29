@@ -1,7 +1,8 @@
 # HOEP Privacy Policy v3 (draft for board approval)
 
 What v3 adds to v2 (`POLICY_V2_DRAFT.md`): the phone line (including calls that ring several board members in turn,
-the confidentiality pledge and callbacks), and a paragraph about counting actions on public pages.
+the confidentiality pledge and callbacks), a "How long we keep it" row saying signed pledges are kept permanently, and a
+paragraph about counting actions on public pages.
 The counting paragraph goes right after "When you visit the website". Nothing else changes. The Terms of Use and the
 Children and Age Policy stay at version 2. The text-message paragraph is unchanged until texting is built (phase 3).
 
@@ -39,6 +40,9 @@ These go beyond the audit's draft, so that the policy says what the code does:
 - **Several board members in turn, and the pledge:** the paragraph describes the phone menu as being built. Switch the
   "Phone line" toggle on only when ringing in turn and the pledge requirement are both live. The pledge sentence covers
   everyone who answers, including whoever holds the fallback number: the board makes sure that person has signed.
+- **Signed pledges:** kept permanently, with the member's name, HOEP email, pledge version and dates, even after they
+  leave the board or ask for their record to be deleted. The row carries no feature status: the pledge can be signed
+  while both phone switches are off. The attorney question is `ATTORNEY_QUESTIONS.md` 31.
 - **Returning your call:** shown with the "Board calls from the website" switch. Switch it on only when callbacks are
   live. Callers from outside the US, and callers who hide their number, are called back by the President or Vice
   President by hand.
@@ -67,6 +71,7 @@ These go beyond the audit's draft, so that the policy says what the code does:
 | Twilio | Answers and connects our calls and stores voicemails. {STATUS:phone_system} Calls from our board through the website. {STATUS:phone_dialer} Sends text messages. {STATUS:sms} |
 | Voicemail recordings {STATUS:phone_system} | No more than {VOICEMAIL_RETENTION}, then deleted |
 | Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail | 1 year |
+| Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates) | Kept permanently, including after the member leaves the board or asks us to delete their record |
 
 ## Español (borrador, por revisar)
 
@@ -87,3 +92,4 @@ These go beyond the audit's draft, so that the policy says what the code does:
 | Twilio | Contesta y comunica nuestras llamadas y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms} |
 | Grabaciones de mensajes de voz {STATUS:phone_system} | No más de {VOICEMAIL_RETENTION}; después se borran |
 | Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado | 1 año |
+| Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas) | Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro |

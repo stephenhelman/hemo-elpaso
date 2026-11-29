@@ -89,6 +89,7 @@ function Pledge({ view, locale, busy, note, onSign }: { view: MyPhoneView; local
       <h2 className="text-lg font-semibold text-neutral-900">{text.title}</h2>
       <p className="mt-2 text-sm text-neutral-700">{text.intro}</p>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-700">{text.promises.map((p) => <li key={p}>{p}</li>)}</ul>
+      <p className="mt-2 text-sm text-neutral-700">{text.retention}</p>
       {signedAt ? (
         <p className="mt-4 flex items-center gap-2 text-sm font-medium text-green-800">
           <CheckCircle2 className="h-4 w-4" />

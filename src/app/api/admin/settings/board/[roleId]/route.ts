@@ -3,6 +3,7 @@ import { requirePermission } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { AuditAction } from "@prisma/client";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
+import { lockPerson, markPledgesLeft } from "@/lib/phone/members";
 
 interface Props {
   params: { roleId: string };
@@ -39,10 +40,15 @@ export async function DELETE(req: NextRequest, { params }: Props) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  // Soft delete — mark inactive to preserve history
-  await prisma.boardRole.update({
-    where: { id: params.roleId },
-    data: { active: false },
+  // Soft delete: the role is marked inactive to preserve history. When it was the last active one, board access ends
+  // (admins are never downgraded) and their signed pledges note when they left. All or nothing.
+  const demoted = await prisma.$transaction(async (tx) => {
+    await lockPerson(tx, boardRole.patientId);
+    await tx.boardRole.update({ where: { id: params.roleId }, data: { active: false } });
+    if ((await tx.boardRole.count({ where: { patientId: boardRole.patientId, active: true } })) > 0) return false;
+    await markPledgesLeft(tx, boardRole.patientId);
+    const res = await tx.patient.updateMany({ where: { id: boardRole.patientId, role: "board" }, data: { role: "patient" } });
+    return res.count > 0;
   });
 
   await prisma.auditLog.create({
@@ -54,19 +60,6 @@ export async function DELETE(req: NextRequest, { params }: Props) {
       details: `Role ${boardRole.role} removed from patient ${boardRole.patientId} by ${admin!.email}`,
     },
   });
-
-  // Last active role gone -> no more board access (admins are never downgraded).
-  const remaining = await prisma.boardRole.count({
-    where: { patientId: boardRole.patientId, active: true },
-  });
-  let demoted = false;
-  if (remaining === 0) {
-    const res = await prisma.patient.updateMany({
-      where: { id: boardRole.patientId, role: "board" },
-      data: { role: "patient" },
-    });
-    demoted = res.count > 0;
-  }
 
   void notifyOfficersOfAdminAction({
     subjectEn: "Board role removed", subjectEs: "Cargo de la junta retirado",

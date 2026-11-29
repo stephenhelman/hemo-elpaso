@@ -140,6 +140,14 @@ export async function onOrgEmailChange(
   return true;
 }
 
+/** Left the board, or the record is being deleted: note when. Pledges are never deleted. */
+export const markPledgesLeft = (db: Db, patientId: string, now = new Date()) =>
+  db.confidentialityPledge.updateMany({ where: { patientId, leftAt: null }, data: { leftAt: now } });
+
+/** Back on the board: a pledge that still counts is no longer "left". A voided one keeps its date. */
+export const markPledgesReturned = (db: Db, patientId: string) =>
+  db.confidentialityPledge.updateMany({ where: { patientId, voidedAt: null }, data: { leftAt: null } });
+
 /** Tell the officers. Never throws. */
 export const announceCleared = (patientId: string): Promise<boolean> => notifyEligibilityCleared(patientId);
 

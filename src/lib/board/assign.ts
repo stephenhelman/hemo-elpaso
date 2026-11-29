@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email-service";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { isRoleAddress, titleLocal } from "@/lib/identity/role-addresses";
+import { markPledgesReturned } from "@/lib/phone/members";
 
 /** The settings-only account: Patient.role "admin", or the organizational admin mailbox (admin@<mail domain>). */
 export function isAdminAccount(p: { role: string; email: string | null } | null): boolean {
@@ -96,6 +97,8 @@ export async function assignBoardRole(params: {
         },
         include: { patient: { include: { contactProfile: true } } },
       });
+
+  await markPledgesReturned(prisma, patientId);
 
   await prisma.auditLog.create({
     data: {

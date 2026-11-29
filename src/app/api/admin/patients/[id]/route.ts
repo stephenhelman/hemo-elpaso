@@ -10,7 +10,7 @@ import { setFlyerDelivery } from "@/lib/flyers/delivery";
 import { defaultFlyerDelivery } from "@/lib/flyers";
 import { addressColumns } from "@/lib/address/validate";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
-import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
+import { announceCleared, lockPerson, markPledgesLeft, onOrgEmailChange } from "@/lib/phone/members";
 import { roleAddressOnBoardRecord } from "@/lib/identity/admin";
 
 type Ctx = { params: { id: string } };
@@ -93,7 +93,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true });
 }
 
-/** Deletion request: hard delete; RSVPs, check-ins and consents cascade. */
+/** Deletion request: hard delete; RSVPs, check-ins and consents cascade. Signed confidentiality pledges are kept. */
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { admin, error } = await requirePermission("canManageUsers");
   if (error) return error;
@@ -112,7 +112,11 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   ]);
 
   // Duplicates flagged against this row lose the pointer (FK SET NULL).
-  await prisma.patient.delete({ where: { id: existing.id } });
+  await prisma.$transaction(async (tx) => {
+    await lockPerson(tx, existing.id);
+    await markPledgesLeft(tx, existing.id);
+    await tx.patient.delete({ where: { id: existing.id } }); // pledges stay (SET NULL)
+  });
 
   await auditPatient(
     admin!.id,
