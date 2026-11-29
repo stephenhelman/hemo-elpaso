@@ -23,7 +23,7 @@ Two audiences use Google: families (any Gmail) and the board (Workspace). One cl
 3. **Publish the app** (Publishing status: *In production*). Left in *Testing*, only listed test users can sign in and tokens expire after 7 days. Basic scopes need no Google verification review.
 4. **Credentials > Create OAuth client ID > Web application**. Authorized redirect URI: the Auth0 callback above.
 5. Auth0 > Authentication > Social > Google: paste Client ID and secret, scopes **email, profile** only, enable for the HOEP application. Turn **off** "Sync user profile attributes" extras and any Contacts/Gmail scopes.
-6. Workspace: confirm the board accounts exist (`president@`, `vicepresident@`, `secretary@`, `treasurer@`, `admin@hemoelpaso.org`). Board mode requires `provider = google-oauth2` and the verified org address. Google always asserts `email_verified`.
+6. Workspace: confirm each board member has **their own** account, with their role address (`president@`, `vicepresident@`, `secretary@`, `treasurer@`) as an **alias** of it, and that `admin@hemoelpaso.org` exists (`RUNBOOK.md`, "Board members who answer the phone line"). Board mode requires `provider = google-oauth2` and the verified org address. Google always asserts `email_verified`.
 
 ## 3. Apple (Apple Developer account)
 

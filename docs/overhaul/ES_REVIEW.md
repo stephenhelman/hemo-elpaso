@@ -1531,3 +1531,79 @@ usted, like the rest of the policy.
 | --- | --- | --- |
 | permission | Call families from the website (HOEP’s number) | Llamar a familias desde el sitio web (número de HOEP) |
 | permission lock | Only the President, Vice President, Secretary and Treasurer can hold this. | Solo pueden tenerlo la presidencia, la vicepresidencia, la secretaría y la tesorería. |
+
+## Board members' phone settings and pledge (feat/phone-members)
+
+**NEEDS REVIEW.** Written in usted. The pledge is also waiting for the board's approval of the English wording.
+
+### Confidentiality pledge (`src/content/legal/pledge.ts`, version 1)
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| title | Phone line confidentiality pledge | Compromiso de confidencialidad de la línea telefónica |
+| intro | I may answer calls for Hemophilia Outreach of El Paso. I promise: | Es posible que yo conteste llamadas para Hemophilia Outreach of El Paso. Me comprometo a: |
+| promise 1 | To keep private what I learn from a call: who called, their phone number, what they said, and anything about their health or their family. | Mantener en privado lo que sepa por una llamada: quién llamó, su número de teléfono, lo que dijo y cualquier cosa sobre su salud o su familia. |
+| promise 2 | To share it only with the President or Vice President, and only what they need to help the caller. | Compartirlo solo con la presidencia o la vicepresidencia, y solo lo necesario para ayudar a quien llamó. |
+| promise 3 | Not to record calls, and not to keep a caller’s details in my own phone, email or messages. | No grabar las llamadas ni guardar datos de quien llama en mi propio teléfono, correo o mensajes. |
+| promise 4 | To take calls where other people can’t overhear them. | Atender las llamadas donde otras personas no puedan escucharlas. |
+| promise 5 | To tell the President or Vice President right away if someone who shouldn’t have may have heard or seen private information. | Avisar de inmediato a la presidencia o la vicepresidencia si alguien que no debía pudo haber oído o visto información privada. |
+| promise 6 | To keep these promises after I leave the board. | Cumplir estos compromisos aun después de dejar la junta. |
+| agree | I have read this pledge and I agree to it. | He leído este compromiso y lo acepto. |
+
+### Admin → My phone (`src/translation/myPhone.ts`)
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| title | My phone line settings | Mi configuración de la línea telefónica |
+| intro | Choose whether the HOEP phone line may ring you, and sign the confidentiality pledge. Only you can change these. The admin account adds and verifies your number. | Elija si la línea telefónica de HOEP puede llamarle y firme el compromiso de confidencialidad. Solo usted puede cambiar esto. La cuenta de administración agrega y verifica su número. |
+| notYet | These settings are for the new phone menu. Until it is in use, the current menu rings whoever is assigned in Settings → Phone. Your choice of number already applies to “Ring my phone”. | Esta configuración es para el nuevo menú telefónico. Mientras no esté en uso, el menú actual llama a quien esté asignado en Configuración → Teléfono. Su elección de número ya se aplica a “Llamar a mi teléfono”. |
+| ready | The new menu could ring you right now. | El nuevo menú podría llamarle ahora mismo. |
+| notReady | The new menu would not ring you right now: | El nuevo menú no le llamaría ahora mismo: |
+| gaps.not_board | You don’t hold an active board role. | No tiene un cargo activo en la junta. |
+| gaps.no_pledge | Sign the confidentiality pledge. | Firme el compromiso de confidencialidad. |
+| gaps.no_number | You have no verified phone number. Ask the admin account to add and verify it. | No tiene un número verificado. Pida a la cuenta de administración que lo agregue y verifique. |
+| gaps.no_language | Choose at least one language you can take calls in. | Elija al menos un idioma en el que pueda atender llamadas. |
+| gaps.switched_off | “Available for calls” is off. | “Disponible para llamadas” está desactivado. |
+| gaps.outside_hours | It is outside your hours. | Está fuera de su horario. |
+| signedOn | You signed version {version} on {date}. | Firmó la versión {version} el {date}. |
+| nameLabel | Type your full name to sign | Escriba su nombre completo para firmar |
+| sign | Sign the pledge | Firmar el compromiso |
+| signed | Signed. The officers were emailed. | Firmado. Se avisó a los directivos. |
+| signedNoNotice | Signed, but the officer email was not sent. | Firmado, pero no se envió el correo a los directivos. |
+| settings | Calls | Llamadas |
+| languages | Languages I can take calls in | Idiomas en los que puedo atender llamadas |
+| english | English | Inglés |
+| spanish | Spanish | Español |
+| available | Available for calls | Disponible para llamadas |
+| availableHelp | Turn this off whenever you don’t want to be rung. | Desactívelo cuando no quiera que le llamen. |
+| hours | My hours (El Paso time) | Mi horario (hora de El Paso) |
+| anyTime | Any time | A cualquier hora |
+| days | Sun, Mon, Tue, Wed, Thu, Fri, Sat | Dom, Lun, Mar, Mié, Jue, Vie, Sáb |
+| from | From | Desde |
+| to | To | Hasta |
+| number | Number to ring | Número al que llamar |
+| newest | My newest verified number | Mi número verificado más reciente |
+| unverified | not verified | sin verificar |
+| noNumbers | No numbers yet. Ask the admin account to add and verify yours. | Aún no hay números. Pida a la cuenta de administración que agregue y verifique el suyo. |
+| save | Save | Guardar |
+| saved | Saved. | Guardado. |
+| errors.bad_input | Something is missing. Reload the page and try again. | Falta algo. Actualice la página e intente de nuevo. |
+| errors.bad_hours | Choose at least one day and a start before the end. | Elija al menos un día y una hora de inicio anterior a la final. |
+| errors.unknown_number | That number is no longer listed. Reload the page. | Ese número ya no está en la lista. Actualice la página. |
+| errors.not_verified | That number is not verified. | Ese número no está verificado. |
+| errors.not_board | Only current board members can change this. | Solo miembros actuales de la junta pueden cambiar esto. |
+| errors.not_agreed | Check the box to agree. | Marque la casilla para aceptar. |
+| errors.bad_name | Type your full name. | Escriba su nombre completo. |
+| errors.stale | The pledge changed. Reload the page and read it again. | El compromiso cambió. Actualice la página y léalo de nuevo. |
+| errors.already_signed | You already signed this version. Reload the page. | Ya firmó esta versión. Actualice la página. |
+| errors.generic | Something went wrong. | Algo salió mal. |
+
+### Elsewhere
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| menu item | My phone | Mi teléfono |
+| officer email subject (pledge) | Confidentiality pledge signed | Compromiso de confidencialidad firmado |
+| officer email (pledge) | {name} signed the phone line confidentiality pledge (version {version}). | {name} firmó el compromiso de confidencialidad de la línea telefónica (versión {version}). |
+| officer email subject (cleared) | Phone settings cleared | Configuración telefónica borrada |
+| officer email (cleared) | The HOEP email on the record of {name} changed, so their phone line eligibility was cleared. Their numbers must be verified again, and they must sign the pledge and set their availability again. | Cambió el correo de HOEP en el registro de {name}, así que se borró su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad. |

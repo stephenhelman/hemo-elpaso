@@ -200,6 +200,64 @@ Until D is live, don't give the number to families. Until C is merged, an unansw
 | 10DLC delays phase 3 | Register early, after policy and terms are live |
 | Legal status of health information; Texas rules | Add to `ATTORNEY_QUESTIONS.md`. Whether HIPAA applies was not determined |
 
+## 9. Menu builder and backfill (decided 2026-11-28)
+
+Replaces the fixed three-option menu. The Twilio number has not been given out, so there is **one cutover** and the two
+menus never run side by side.
+
+### Decisions
+
+| Topic | Decision |
+| --- | --- |
+| Shape | Locked greeting (full name, 911) and locked language step (1 English, 2 español). Up to 5 options per language; every option exists in both, both labels required before submit |
+| Option types | Ring group, recorded message (typed text, read aloud, EN and ES, then back to the menu), voicemail |
+| Hours | Per option, applied to ring groups only |
+| Ring group | **One at a time.** Tier 1 the person on duty (~20 s), tier 2 up to **3** eligible backups in turn (~15 s each, press 1 to accept, chained through `dial-result`), then voicemail. About 60 s at most from the start of tier 1. The first backup tried rotates each call. No queue |
+| Backup lists | One per option and language |
+| Eligibility | Duty people and backups alike: board role, verified number, current pledge, the language of that side, "available for calls" on, within personal hours. The English side needs a tagged English speaker, the Spanish side a Spanish one, before submit |
+| Duty swaps | Instant, outside menu versions |
+| Version 1 | Option 1 Events (English duty from today's "events", Spanish duty from today's "spanish"); option 2 Speak with an officer. A person confirms hours and language tags |
+| Approval | Draft, test call, submit, approve. Nobody approves their own. What admin@ **or the Vice President** drafted needs the **President** (the same person stands behind both) |
+| Rollback, "everything to voicemail" | One step, President or Vice President. The closed message is bilingual with a required end date |
+| Callbacks | "Call back" through the dialer (US numbers only, number never shown); President and Vice President may assign one to a board member, who sees only option, language and a Call button. Foreign and hidden numbers: by hand with "Show number" |
+| Accounts | One Workspace account and one board record per person; role addresses are aliases. Changing a record's org email clears its phone eligibility |
+| Officers | Emailed on every menu change and approval, swaps, pledges and cleared eligibility. A member's own switch and hours only when they leave a live side with nobody |
+
+### Phases
+
+| Branch | Contents |
+| --- | --- |
+| `fix/policy-call-records` | Policy v3: call records row always on; ring-in-turn, pledge and callback wording |
+| `feat/phone-members` | Own settings and pledge (Admin → My phone), eligibility rules, ring number |
+| `feat/phone-menu-builder` | Menu versions, validation, conversion to version 1, test call, approval |
+| `feat/phone-menu-runtime` | The new call flow, voicemail tagging, closed switch, per-option duty swaps |
+| `feat/phone-backfill` | Tier 2 in turn, ring limits per caller and per day |
+| `feat/phone-callbacks` | Callback assignment and dialing |
+| `feat/phone-policy` | Any remaining policy and runbook text, before the toggles go on |
+| `cut/phone-fixed-menu` | Remove the old menu; keep its stored row |
+
+Switch "Phone line" on only when runtime and backfill are live (the policy says several members may be rung in turn and
+that they signed the pledge), and callbacks only when that branch is.
+
+### Future upgrade: ringing backups all at once
+
+Not built. Kept in case waiting in turn proves too slow.
+
+- One `<Dial>` with several `<Number>` nouns can't do "first press 1 wins": Twilio connects "the first call to pick up"
+  and hangs up the rest, and the screening address runs after answer, so a personal voicemail could end everyone else.
+- Instead: put the caller in a queue named for the call (`<Enqueue>` with a wait address and an action address). On the
+  first wait request (claimed once in the database) create one REST call per backup. Each gathers one digit; "1" makes
+  one conditional update (winner only if none and the call is still open). The winner gets `<Dial><Queue>`; the other
+  legs are canceled by REST. The wait address ends the session and returns `<Leave>` past the time budget, updating the
+  same row, so accepting and timing out can't both happen. The queue's action result decides: bridged, else voicemail.
+- Needed: a leg-status callback for a winner who drops before bridging; a calls-per-second limit above the default 1 (up
+  to 5 with a business profile); cleanup of finished queues (the pages read state no per-account limit: confirm).
+- Confirm on a development subaccount first: voicemail answering first, two accepts, queue results, `<Leave>` timing,
+  hang-up while queued, two callers at once.
+- Sources (read 2026-11-28): <https://www.twilio.com/docs/voice/twiml/number>,
+  <https://www.twilio.com/docs/voice/twiml/enqueue>, <https://www.twilio.com/docs/voice/twiml/queue>,
+  <https://www.twilio.com/docs/voice/twiml/leave>, <https://www.twilio.com/docs/voice/api/call-resource>
+
 ## Sources
 
 - <https://www.twilio.com/docs/iam/test-credentials>
