@@ -33,6 +33,7 @@ export const PERMISSION_CATALOG = [
   { key: "canManageEmailRouting", category: "settings", phi: false, label: { en: "Manage email routing", es: "Administrar el enrutamiento de correo" } },
   { key: "canAssignBoardRoles", category: "settings", phi: false, label: { en: "Assign board roles", es: "Asignar cargos de la junta" } },
   { key: "canSwapPhoneDuty", category: "data", phi: false, label: { en: "Change who is on phone duty", es: "Cambiar quién atiende el teléfono" } },
+  { key: "canUseDialer", category: "data", phi: false, label: { en: "Call families from the website (HOEP’s number)", es: "Llamar a familias desde el sitio web (número de HOEP)" } },
   { key: "canListenVoicemail", category: "data", phi: true, label: { en: "Listen to and delete voicemail, and see callers’ numbers (health information)", es: "Escuchar y borrar mensajes de voz y ver los números de quienes llaman (información de salud)" } },
   { key: "canManagePhoneRouting", category: "settings", phi: false, label: { en: "Manage phone numbers and call routing", es: "Administrar números y desvío de llamadas" } },
   { key: "canEditSiteContent", category: "settings", phi: false, label: { en: "Edit site content (Sanity)", es: "Editar el contenido del sitio (Sanity)" } },
@@ -73,6 +74,14 @@ export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = [
 export const OFFICERS_ONLY_PERMISSIONS: readonly Permission[] = ["canSwapPhoneDuty"];
 
 /**
+ * Off by default for some of these roles, but no other role may ever hold them. Families get calls only from the
+ * four officers: President and Vice President by default, Secretary and Treasurer (reviewer tier) when assigned.
+ */
+export const LIMITED_PERMISSIONS: Partial<Record<Permission, readonly RoleKey[]>> = {
+  canUseDialer: ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"],
+};
+
+/**
  * Code defaults. The role_permissions table is seeded from these, and they are the fallback whenever the table is
  * empty or unreadable. Both President and VP hold every phi permission.
  */
@@ -81,13 +90,13 @@ export const ROLE_PERMISSIONS: Record<BoardRoleKey, Permission[]> = {
     "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canManageEvents", "canViewEventStats",
     "canSelectForNewsletter", "canApproveNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials",
     "canApproveAssistance", "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates",
-    "canViewAuditLogs", "canManageVolunteers", "canSwapPhoneDuty", "canListenVoicemail",
+    "canViewAuditLogs", "canManageVolunteers", "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer",
   ],
   VICE_PRESIDENT: [
     "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canManageEvents", "canViewEventStats",
     "canSelectForNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials", "canApproveAssistance",
     "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates", "canViewAuditLogs", "canManageVolunteers",
-    "canSwapPhoneDuty", "canListenVoicemail",
+    "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer",
   ],
   SECRETARY: [
     "canEditSiteContent", "canViewAdminDashboard", "canViewEventStats", "canManageMinutes", "canMarkMinutesPublic",

@@ -26,6 +26,25 @@ test("canViewPHI and canReviewVerification: PRESIDENT and VICE_PRESIDENT only", 
   assert.deepEqual(holders(DEFAULT_MATRIX, "canReviewVerification"), ["PRESIDENT", "VICE_PRESIDENT"]);
 });
 
+test("canUseDialer: not health data; President and VP by default; only the Secretary and Treasurer may be added", () => {
+  assert.equal(phi.includes("canUseDialer"), false);
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canUseDialer"), ["PRESIDENT", "VICE_PRESIDENT"]);
+  for (const r of ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"] as const) assert.equal(cellLock(r, "canUseDialer"), null, r);
+  assert.deepEqual(cellLock("ADMIN", "canUseDialer"), { reason: "admin_no_data", value: false });
+  for (const r of ROLE_KEYS.filter((x) => !["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER", "ADMIN"].includes(x))) {
+    assert.deepEqual(cellLock(r, "canUseDialer"), { reason: "four_officers", value: false }, r);
+    const m = clone(DEFAULT_MATRIX); m[r].push("canUseDialer");
+    assert.equal(validateMatrix(m).ok, false, r);
+    assert.equal(resolveMatrix([{ role: r, permission: "canUseDialer", granted: true }])[r].includes("canUseDialer"), false, r);
+  }
+  const m = clone(DEFAULT_MATRIX); m.SECRETARY.push("canUseDialer"); m.TREASURER.push("canUseDialer");
+  assert.equal(validateMatrix(m).ok, true);
+  // assigning it gives a reviewer no health information
+  const secretary = resolvePermissions("board", ["SECRETARY"], validateMatrix(m).ok ? m : DEFAULT_MATRIX);
+  assert.ok(secretary.has("canUseDialer"));
+  for (const p of phi) assert.equal(secretary.has(p), false, p);
+});
+
 test("every phi permission is held only by PRESIDENT / VICE_PRESIDENT in the defaults", () => {
   for (const p of phi) for (const h of holders(DEFAULT_MATRIX, p)) assert.ok(["PRESIDENT", "VICE_PRESIDENT"].includes(h), `${p}: ${h}`);
   for (const p of ["canViewPHI", "canReviewVerification", "canManageUsers", "canManageEvents", "canApproveAssistance", "canViewAuditLogs"] as Permission[]) {
