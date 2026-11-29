@@ -12,6 +12,7 @@ import { sendMemberConfirmation } from "@/lib/households/confirmation";
 import { dropMemberFromRsvps } from "@/lib/rsvp/attendees";
 import { generateToken, hashToken, looksLikeToken } from "@/lib/tokens";
 import { candidatesForEmail } from "@/lib/identity/link";
+import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
 import { isOrgEmail } from "@/lib/identity/rules";
 import { setFlyerDelivery } from "@/lib/flyers/delivery";
 import { setAlsoSendTo, setPhoneCanText } from "@/lib/households/contact-prefs";
@@ -186,6 +187,7 @@ export async function confirmEmailChange(rawToken: unknown, signedIn: PortalCtx)
   // still usable? (someone else may have taken it since)
   const taken = (await candidatesForEmail(r.newEmail)).some((c) => !(r.householdMemberId ? c.memberId === r.householdMemberId : c.id === r.patientId && !c.memberId));
   if (taken || isOrgEmail(r.newEmail, emailDomain())) return notFound();
+  let phoneCleared = false;
   const applied = await prisma.$transaction(async (tx) => {
     const used = await tx.emailChangeRequest.updateMany({ where: { id: r.id, usedAt: null }, data: { usedAt: new Date() } });
     if (used.count !== 1) return false;
@@ -193,11 +195,15 @@ export async function confirmEmailChange(rawToken: unknown, signedIn: PortalCtx)
       const m = await tx.householdMember.updateMany({ where: { id: r.householdMemberId, patientId: r.patientId, status: "confirmed" }, data: { email: r.newEmail, confirmByPhone: false } });
       if (m.count !== 1) return false;
     } else {
+      const old = await tx.patient.findUnique({ where: { id: r.patientId }, select: { email: true } });
       await tx.patient.update({ where: { id: r.patientId }, data: { email: r.newEmail } });
+      // a board member who had their org address on their household record
+      phoneCleared = await onOrgEmailChange(tx, { patientId: r.patientId, before: old?.email ?? null, after: r.newEmail, actor: { type: "family", id: r.patientId } });
     }
     await auditFamily(ctx, AuditAction.PORTAL_EMAIL_CHANGED, r.householdMemberId ? "HouseholdMember" : "Patient", r.householdMemberId ?? r.patientId, "Email changed through the confirmation link", { fields: ["email"] }, tx);
     return true;
   });
+  if (applied && phoneCleared) await announceCleared(r.patientId);
   return applied ? { ok: true } : notFound();
 }
 

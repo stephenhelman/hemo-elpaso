@@ -20,12 +20,15 @@ interface Props {
   };
   locale: "en" | "es";
   permissions: Permission[];
+  /** Holds an active board role (shows their own pages). */
+  boardMember: boolean;
 }
 
 export default function AdminSidebar({
   user,
   locale,
   permissions,
+  boardMember,
 }: Props) {
   const pathname = usePathname();
   const t = adminSidebarTranslation[locale];
@@ -33,7 +36,7 @@ export default function AdminSidebar({
   const permSet = new Set(permissions);
   const can = (permission: Permission) => permSet.has(permission);
 
-  const visibleItems = visibleAdminNavItems((p) => can(p as Permission));
+  const visibleItems = visibleAdminNavItems((p) => can(p as Permission), boardMember);
 
   return (
     <>

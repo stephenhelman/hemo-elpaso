@@ -382,6 +382,8 @@ model Patient {
   callsMade            InvitationCallLog[]  @relation("CallCaller")
   phoneCalls           PhoneCall[]          @relation("PhoneCallHousehold")
   phoneCallsMade       PhoneCall[]          @relation("PhoneCallUser")
+  phoneMember          PhoneMember?         @relation("PhoneMemberPerson")
+  pledges              ConfidentialityPledge[] @relation("PledgeSigner")
   rsvpAccessLinks      RsvpAccessLink[]
   duplicateDismissalsA DuplicateDismissal[] @relation("DismissalA")
   duplicateDismissalsB DuplicateDismissal[] @relation("DismissalB")
@@ -1185,6 +1187,11 @@ enum AuditAction {
   VOICEMAIL_CALLER_VIEWED
   PHONE_DIALER_CALL
   PHONE_DIALER_OUTCOME
+
+  // Board members' own phone settings and the confidentiality pledge (ids and field names only)
+  PHONE_MEMBER_CHANGED
+  PHONE_PLEDGE_SIGNED
+  PHONE_ELIGIBILITY_CLEARED
 }
 
 model AuditLog {
@@ -1823,4 +1830,36 @@ model PhoneCall {
   @@index([userId, createdAt])
   @@index([createdAt])
   @@map("phone_calls")
+}
+
+/// What a board member set for answering the phone line (lib/phone/members.ts). No phone number: ringNumberId points at
+/// one of their numbers in app_settings "phone.routing". Removed when the record's org email changes.
+model PhoneMember {
+  patientId    String   @id
+  patient      Patient  @relation("PhoneMemberPerson", fields: [patientId], references: [id], onDelete: Cascade)
+  speaksEn     Boolean  @default(false)
+  speaksEs     Boolean  @default(false)
+  available    Boolean  @default(false) // "available for calls": off until the member turns it on
+  hours        Json? // null = any time; otherwise { days, start, end }, El Paso time
+  ringNumberId String? // null = their newest verified number
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("phone_members")
+}
+
+/// A signed confidentiality pledge (content/legal/pledge.ts). Never edited: a pledge that no longer counts is voided.
+model ConfidentialityPledge {
+  id         String    @id @default(uuid())
+  patientId  String
+  patient    Patient   @relation("PledgeSigner", fields: [patientId], references: [id], onDelete: Cascade)
+  version    String
+  language   String // en | es: the language it was read and signed in (CHECK in the migration)
+  signedName String
+  signedAt   DateTime  @default(now())
+  voidedAt   DateTime?
+  voidReason String? // ORG_EMAIL_CHANGED
+
+  @@index([patientId, version])
+  @@map("confidentiality_pledges")
 }

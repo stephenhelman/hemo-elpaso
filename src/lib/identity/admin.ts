@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { emailDomain, mailbox } from "@/lib/site";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
+import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
 import { isOrgEmail, isOrgIdentity, normalizeEmail } from "./rules";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; status: number; error: string };
@@ -34,8 +35,12 @@ export async function setBoardOrgEmail(patientId: string, rawEmail: string, acto
   const clash = await prisma.patient.count({ where: { id: { not: patientId }, email: { equals: v.email, mode: "insensitive" } } });
   if (clash > 0) return { ok: false, status: 409, error: "email_in_use" };
   if (rec.email === v.email) return { ok: true, email: v.email };
-  await prisma.patient.update({ where: { id: patientId }, data: { email: v.email } });
-  await audit({ actorType: "board", actorPatientId: actor.id, action: AuditAction.BOARD_ORG_EMAIL_CHANGED, resourceType: "Patient", resourceId: patientId, details: "Org email set on a board record", changes: { patientId } });
+  const cleared = await prisma.$transaction(async (tx) => {
+    await tx.patient.update({ where: { id: patientId }, data: { email: v.email } });
+    await audit({ actorType: "board", actorPatientId: actor.id, action: AuditAction.BOARD_ORG_EMAIL_CHANGED, resourceType: "Patient", resourceId: patientId, details: "Org email set on a board record", changes: { patientId } }, tx);
+    return onOrgEmailChange(tx, { patientId, before: rec.email, after: v.email, actor: { type: "board", id: actor.id } });
+  });
+  if (cleared) await announceCleared(patientId);
   return { ok: true, email: v.email };
 }
 

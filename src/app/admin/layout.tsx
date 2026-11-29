@@ -6,7 +6,7 @@ import { Lang } from "@/types";
 import { UserProvider } from "@auth0/nextjs-auth0/client";
 import { inter, poppins, bonum } from "@/lib/fonts";
 import "@/app/globals.css";
-import { getAdminWithPermissions } from "@/lib/permissions";
+import { getAdminWithPermissions, isBoardMember } from "@/lib/permissions";
 import { isFeatureEnabled } from "@/lib/features";
 import { dutyNumberFor } from "@/lib/dialer/actor";
 import { maskNumber } from "@/lib/twilio/mode";
@@ -43,6 +43,7 @@ export default async function AdminLayout({
             user={session.user}
             locale={locale}
             permissions={Array.from(admin.permissions)}
+            boardMember={isBoardMember(admin)}
           />
           {/* Admin chrome only: the sidebar (lg+) or the fixed admin bar (below lg, hence pt-14). Never the public Navbar/Footer. */}
           <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64 overflow-x-clip">

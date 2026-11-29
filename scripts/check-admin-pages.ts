@@ -13,6 +13,8 @@
  *   - the phone webhook answers a signed request and refuses others (TWILIO_MODE=capture, throw-away credentials)
  *   - Voicemail: the President sees masked numbers and can ask for one in full (audited); nobody else gets the page,
  *     the audio or a number, or can delete
+ *   - My phone: any board member sees and saves their own settings and signs the pledge; admin@ gets neither the page
+ *     nor the data; changing a record's HOEP email clears that eligibility
  *   - pending photos: the admin is given no public address; the image route redirects to a presigned one
  *   - flyer error reports: signed-in event managers only, small, rate limited, codes only in the log
  *   - without storage settings only the storage routes fail (503); pages still work
@@ -31,6 +33,7 @@ import { prisma } from "../src/lib/db";
 import { ROUTING_KEY } from "../src/lib/phone/store";
 import { encryptCaller } from "../src/lib/phone/caller";
 import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
+import { PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { CLIENT_REPORT_LIMIT } from "../src/lib/flyers/client-report";
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { readR2Config } from "../src/lib/r2-config";
@@ -263,6 +266,62 @@ test("production build: the phone webhook answers a signed request and refuses a
   assert.match(await res.text(), /<Response><Gather[\s\S]*press 1/);
   assert.equal((await post({})).status, 403);
   assert.ok(serverLog.includes("TWILIO_MODE=capture"));
+});
+
+test("production build: My phone is each board member's own; admin@ has none; a changed HOEP email clears it", async () => {
+  const email = `${tag}.myadmin@${domain}`;
+  const account = await prisma.patient.create({ data: { email, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Mine", lastName: tag } } } });
+  patients.push(account.id);
+  subs.push(`google-oauth2|${tag}myadmin`);
+  const adminCookie = await cookieFor(`google-oauth2|${tag}myadmin`, email);
+  const send = (method: string, path: string, cookie: string, body?: unknown) =>
+    fetch(`${BASE}${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
+  const idOf = async (role: "president" | "secretary") => (await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.${role}@${domain}` } })).id;
+  const secretaryId = await idOf("secretary"), presidentId = await idOf("president");
+
+  for (const [who, cookie] of [["President", president], ["Secretary", secretary]] as const) {
+    const res = await get("/admin/my-phone", cookie);
+    const html = await res.text();
+    assert.equal(res.status, 200, `${who}: ${res.status}\n${serverLog.slice(-1500)}`);
+    notBroken(html, `my-phone (${who})`);
+    assert.ok(html.includes("My phone line settings") && html.includes("Phone line confidentiality pledge"), who);
+    assert.ok(html.includes('href="/admin/my-phone"'), `${who}: in the menu`);
+  }
+  const denied = await get("/admin/my-phone", adminCookie);
+  assert.ok(!(await denied.text()).includes("My phone line settings"), "admin@ gets no page");
+  assert.equal((await get("/api/admin/my-phone", adminCookie)).status, 403);
+  assert.equal((await send("PUT", "/api/admin/my-phone", adminCookie, {})).status, 403);
+  assert.equal((await send("POST", "/api/admin/my-phone/pledge", adminCookie, {})).status, 403);
+  assert.equal((await fetch(`${BASE}/api/admin/my-phone`)).status, 401);
+
+  // the Secretary saves and signs; an id in the body changes nobody else
+  const settings = { speaksEn: false, speaksEs: true, available: true, hours: null, ringNumberId: null, patientId: presidentId };
+  assert.equal((await send("PUT", "/api/admin/my-phone", secretary, settings)).status, 200);
+  assert.equal((await send("PUT", "/api/admin/my-phone", secretary, { speaksEn: true })).status, 400);
+  assert.equal((await send("POST", "/api/admin/my-phone/pledge", secretary, { version: PLEDGE_VERSION, language: "es", name: "Sec Check", agreed: false })).status, 400);
+  assert.equal((await send("POST", "/api/admin/my-phone/pledge", secretary, { version: PLEDGE_VERSION, language: "es", name: "Sec Check", agreed: true, patientId: presidentId })).status, 200);
+  assert.deepEqual((await prisma.phoneMember.findMany({ where: { patientId: { in: [secretaryId, presidentId] } } })).map((m) => m.patientId), [secretaryId]);
+  assert.deepEqual((await prisma.confidentialityPledge.findMany({ where: { patientId: { in: [secretaryId, presidentId] } } })).map((x) => x.patientId), [secretaryId]);
+  const view = await (await get("/api/admin/my-phone", secretary)).json();
+  assert.equal(view.settings.speaksEs, true);
+  assert.ok(view.pledge.signedAt);
+
+  // an officer edits a board member's own household record and changes its HOEP address
+  const own = await prisma.patient.create({
+    data: {
+      email: `${tag}.ownhome@${domain}`, role: "board", familySize: 1, reviewStatus: "approved", registrationCompletedAt: new Date(),
+      contactProfile: { create: { firstName: "Own", lastName: tag, phone: "+19155550196" } },
+      consentRecords: { create: [{ type: "data_and_contact", granted: true, textVersion: "v3", method: "web" }] },
+      boardRoles: { create: [{ role: "TREASURER", assignedBy: "test" }] },
+    },
+  });
+  patients.push(own.id);
+  await prisma.confidentialityPledge.create({ data: { patientId: own.id, version: PLEDGE_VERSION, language: "en", signedName: "Own Check" } });
+  const edit = (to: string) => send("PATCH", `/api/admin/patients/${own.id}`, president, { firstName: "Own", lastName: tag, email: to, phone: "+19155550196", language: "en", diagnoses: [] });
+  assert.equal((await edit(`${tag}.ownhome@${domain}`)).status, 200);
+  assert.equal((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, null, "same address: nothing cleared");
+  assert.equal((await edit(`${tag}.ownhome2@${domain}`)).status, 200);
+  assert.ok((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, "new address: the pledge is voided");
 });
 
 test("production build: Voicemail is for the President (and Vice President) only; audio and deletion too", async () => {

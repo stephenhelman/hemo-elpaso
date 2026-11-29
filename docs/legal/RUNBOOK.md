@@ -75,6 +75,31 @@ admin@ → Settings → Feature toggles → "Phone line". Off: calls skip the me
 press 1), or the caller hears a notice with the website and email. Nothing is recorded. Messages already left stay on the
 Voicemail page and are still deleted on schedule. The officers are emailed about the change.
 
+## Board members who answer the phone line
+
+**One person, one account, one record.** Each board member has their own Google Workspace account and their own board
+record with that address. Role addresses (president@, secretary@ and so on) are **aliases** that deliver to whoever holds
+the role; never use one as a person's record or sign-in, and never hand a record on to a successor. admin@ stays its own
+settings account.
+
+Setting someone up, in this order:
+
+1. Create their Workspace account; add the role address as an alias.
+2. admin@: board record with their own address and their role. Where an officer's record still uses a role address,
+   change it now (a record that holds their household is changed by the President or VP on the patient page), then
+   unlink the old role-address sign-in from the record.
+3. They sign in once with their own account.
+4. admin@: Settings → Phone: add their number and verify it by phone.
+5. They: Admin → **My phone**: sign the confidentiality pledge, choose languages and hours, turn on "Available for calls".
+
+- **Changing a record's organization email clears its phone eligibility**: the pledge no longer counts, settings are
+  removed, and every number on the record must be verified again. The officers are emailed. That is why the address is
+  settled (step 2) before the number and the pledge.
+- The pledge wording (`src/content/legal/pledge.ts`) is approved by the board before anyone signs. A change of wording
+  means a new version and everyone signs again.
+- Whoever holds the fallback number (`TWILIO_FALLBACK_NUMBER`) signs the pledge too; the site can't check that one.
+- Someone leaves the board: remove the role (they stop being rung at once) and suspend their Workspace account.
+
 ## Calls from the website: day to day
 
 - Who: the President and Vice President; the Secretary and Treasurer only if admin@ gives them the permission (Settings →

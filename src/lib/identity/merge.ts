@@ -4,6 +4,7 @@ import { auditData, type AuditValue } from "@/lib/audit";
 import { CONSENT_TEXT_VERSION } from "@/content/consent";
 import { recomputeHousehold } from "@/lib/households/sync";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
+import { announceCleared, onOrgEmailChange, repointPhoneMember } from "@/lib/phone/members";
 import { repointDutyOwner } from "@/lib/phone/store";
 import { planMerge, type MergeOptions, type MergePlan, type RecordSummary, type Db } from "./merge-plan";
 import { unionList } from "./merge-rules";
@@ -41,18 +42,21 @@ const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
  * ONE audit row (PATIENT_MERGED) lists every moved and dropped row by id (no names, emails or diagnoses).
  */
 export async function mergePeople(aId: string, bId: string, actorId: string, keepId?: string | null, opts: Omit<MergeRunOptions, "keepId"> = {}): Promise<MergeResult> {
+  const after: AfterCommit = { phoneCleared: false };
   try {
-    return await prisma.$transaction(
+    const result = await prisma.$transaction(
       async (tx) => {
         // Serialize concurrent merges touching either record.
         await tx.$queryRaw`SELECT id FROM patients WHERE id IN (${aId}, ${bId}) FOR UPDATE`;
         const planned = await planMerge(tx, aId, bId, { ...opts, keepId });
         if (!planned.ok) throw new PlanRefused(planned);
         if (opts.expectFingerprint && opts.expectFingerprint !== planned.plan.fingerprint) throw new PlanChanged();
-        return apply(tx, planned.plan, actorId);
+        return apply(tx, planned.plan, actorId, after);
       },
       { timeout: 60_000, maxWait: 10_000 },
     );
+    if (result.ok && after.phoneCleared) await announceCleared(result.keptId);
+    return result;
   } catch (e) {
     if (e instanceof PlanRefused) return e.r;
     if (e instanceof PlanChanged) return { ok: false, status: 409, error: "plan_changed" };
@@ -60,7 +64,10 @@ export async function mergePeople(aId: string, bId: string, actorId: string, kee
   }
 }
 
-async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: string): Promise<MergeResult> {
+/** What has to be told to someone once the merge is saved. */
+interface AfterCommit { phoneCleared: boolean }
+
+async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: string, after: AfterCommit): Promise<MergeResult> {
   const { keepId, dropId, instructions: ins } = plan;
   const now = NOW();
   const keep = (await tx.patient.findUnique({ where: { id: keepId }, include: { contactProfile: true } }))!;
@@ -229,6 +236,9 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     tx.invitation.updateMany({ where: { removedByBoardUserId: dropId }, data: { removedByBoardUserId: keepId } }),
   ]);
   other.phoneDutyNumbers = await repointDutyOwner(tx, dropId, keepId);
+  const phone = await repointPhoneMember(tx, dropId, keepId);
+  other.phoneSettings = phone.settings;
+  other.confidentialityPledges = phone.pledges;
   audit.other = other;
 
   // ── contact details and scalars ──
@@ -270,6 +280,8 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     },
   });
   await recomputeHousehold(tx, keepId);
+  // A merge is one person, so eligibility follows them. Only if the SURVIVOR's own org email is replaced is it cleared.
+  after.phoneCleared = await onOrgEmailChange(tx, { patientId: keepId, before: keep.email, after: ins.email.primary, actor: { type: "board", id: actorId } });
 
   // the other address stays a sign-in alias (matching only; never emailed). The dropped record's own aliases follow.
   const aliasSet = new Set<string>([...(ins.email.alias ? [ins.email.alias] : []), ...(await tx.patientAlias.findMany({ where: { patientId: dropId }, select: { email: true } })).map((a) => a.email)]);
