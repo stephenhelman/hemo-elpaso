@@ -41,7 +41,7 @@ export const privacy: LegalDoc = {
       { t: "p", text: "**Counting actions on public pages.** {STATUS:analytics_events} We also count a few actions on public pages, such as sending a form, downloading a flyer or tapping our phone number. These counts use no cookies, never include your name, contact details, health information or anything you type, and are not collected on your family page or on personal links." },
       {
         t: "p",
-        text: "**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call and the option you choose. We connect you to the board member assigned to answer. We don’t record live calls. If the phone menu is switched off, your call goes to one board member or you hear an automated notice, and no message is taken.",
+        text: "**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call and the option you choose. Your call may ring several board members in turn; the first to accept it answers. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone menu is switched off, your call goes to one board member or you hear an automated notice, and no message is taken.",
       },
       {
         t: "p",
@@ -50,6 +50,10 @@ export const privacy: LegalDoc = {
       {
         t: "p",
         text: "**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number. We keep who called, when and the result, such as reached or left a message.",
+      },
+      {
+        t: "p",
+        text: "**Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number.",
       },
       { t: "p", text: "**Site announcements.** {STATUS:site_announcements} If you close an announcement, your browser remembers that on your device. It isn’t sent to us." },
       { t: "p", text: "**Photos at events:** we publish photos only of people who consented to photo use." },
@@ -183,7 +187,7 @@ export const privacy: LegalDoc = {
           ["Access logs", "3 years"],
           ["Contact-form messages", "In HOEP’s inbox until the matter is resolved"],
           ["Voicemail recordings {STATUS:phone_system}", "No more than {VOICEMAIL_RETENTION}, then deleted"],
-          ["Phone call records (number, time and length), and the time and length of a deleted voicemail {STATUS:phone_system|phone_dialer}", "1 year"],
+          ["Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail", "1 year"],
           ["Published photos", "Until we remove them, including on request"],
           ["Event recordings {STATUS:recordings}", "Until removed, including on request"],
           ["Live caption audio {STATUS:live_captions}", "Not saved by HOEP; held by the speech service only while processing"],
@@ -247,7 +251,7 @@ export const privacy: LegalDoc = {
       { t: "p", text: "**Conteo de acciones en las páginas públicas.** {STATUS:analytics_events} También contamos algunas acciones en las páginas públicas, como enviar un formulario, descargar un volante o tocar nuestro número de teléfono. Estos conteos no usan cookies, nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba, y no se recogen en su página familiar ni en enlaces personales." },
       {
         t: "p",
-        text: "**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada y la opción que elige. Lo comunicamos con el miembro de la junta asignado para contestar. No grabamos las llamadas en vivo. Si el menú telefónico está desactivado, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes.",
+        text: "**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada y la opción que elige. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si el menú telefónico está desactivado, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes.",
       },
       {
         t: "p",
@@ -256,6 +260,10 @@ export const privacy: LegalDoc = {
       {
         t: "p",
         text: "**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.",
+      },
+      {
+        t: "p",
+        text: "**Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número.",
       },
       { t: "p", text: "**Anuncios del sitio.** {STATUS:site_announcements} Si cierra un anuncio, su navegador lo recuerda en su dispositivo. Esa información no se nos envía." },
       { t: "p", text: "**Fotos en los eventos:** solo publicamos fotos de las personas que dieron su consentimiento para el uso de fotos." },
@@ -389,7 +397,7 @@ export const privacy: LegalDoc = {
           ["Registros de acceso", "3 años"],
           ["Mensajes del formulario de contacto", "En el correo de HOEP hasta que el asunto se resuelva"],
           ["Grabaciones de mensajes de voz {STATUS:phone_system}", "No más de {VOICEMAIL_RETENTION}; después se borran"],
-          ["Registros de llamadas (número, hora y duración), y la hora y duración de un mensaje de voz borrado {STATUS:phone_system|phone_dialer}", "1 año"],
+          ["Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado", "1 año"],
           ["Fotos publicadas", "Hasta que las retiremos, incluso si usted lo solicita"],
           ["Grabaciones de eventos {STATUS:recordings}", "Hasta que se retiren, incluso si usted lo solicita"],
           ["Audio de los subtítulos en vivo {STATUS:live_captions}", "HOEP no lo guarda; el servicio de voz lo conserva solo mientras lo procesa"],

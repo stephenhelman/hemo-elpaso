@@ -1,8 +1,8 @@
 /**
  * ONE place to set when the legal pages go live. Format: YYYY-MM-DD.
- * TODO(merge day): set this to the day Privacy Policy v3 is published. It is the date shown on all three legal pages.
+ * It is the date shown on all three legal pages: set it to the day a change to any of them is deployed.
  */
-export const LEGAL_EFFECTIVE_DATE = "2026-11-01";
+export const LEGAL_EFFECTIVE_DATE = "2026-11-28";
 
 /**
  * The policy version that is LIVE on /privacy. Feature toggles read this: a feature can be switched on only if the

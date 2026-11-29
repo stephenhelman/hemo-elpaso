@@ -185,8 +185,8 @@ Signed in as vicepresident@ (owner). The account must be upgraded and the number
    Preview no Twilio variables. Redeploy.
 5. **In the site:** optionally give the Secretary and Treasurer the permission; check that whoever wants "Ring my phone"
    has a verified duty number; then admin@ → Settings → Feature toggles → **Board calls from the website**. Turn the
-   "Phone line" toggle on first, so families who call back reach the menu. (The policy's "Phone call records: 1 year"
-   row shows as available with either toggle.)
+   "Phone line" toggle on first, so families who call back reach the menu. (The policy's call records row
+   has no switch: it always applies.)
 
 Switching the toggle off removes the buttons at the next page load, and at once stops new tokens and new dialing. A call
 already connected is not cut off.

@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import RichText from "../src/components/legal/RichText";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PLACEHOLDERS, PLACEHOLDER_KEYS, LIVE_POLICY_VERSION } from "../src/content/legal/meta";
+import { PLACEHOLDERS, PLACEHOLDER_KEYS, LEGAL_EFFECTIVE_DATE, LIVE_POLICY_VERSION } from "../src/content/legal/meta";
 import { placeholdersBlocking, unitsOf, unknownStatusTokens, unresolvedPlaceholders } from "../src/content/legal/analyze";
 import { statusKeys, statusLabel, tokenStatus, type StatusMap } from "../src/content/legal/status";
 import { CALL_RECORD_DAYS, VOICEMAIL_RECORD_DAYS, VOICEMAIL_RETENTION_DAYS } from "../src/lib/phone/definitions";
@@ -24,6 +24,7 @@ test("privacy policy v3 is live; the terms and children's policy are unchanged a
   assert.equal(terms.version, "2");
   assert.equal(children.version, "2");
   assert.equal(LIVE_POLICY_VERSION, 3);
+  assert.ok(LEGAL_EFFECTIVE_DATE >= "2026-11-28", "v3 as it reads now can't be dated before it was written");
   for (const f of Object.values(FEATURES)) assert.ok(f.coveredByPolicy <= 3);
 });
 
@@ -34,7 +35,12 @@ test("phone paragraphs, vendor and retention rows: both languages, bound to thei
   assert.deepEqual(placeholdersBlocking(units, "phone_system"), []);
   const of = (lang: "en" | "es", re: RegExp) => { const u = units.filter((x) => x.doc === "privacy" && x.lang === lang && re.test(x.text)); assert.equal(u.length, 1, `${lang} ${re}`); return u[0]; };
   const statements: [RegExp, RegExp, FeatureKey, RegExp[], RegExp[]][] = [
-    [/^\*\*Phone calls\.\*\*/, /^\*\*Llamadas telefónicas\.\*\*/, "phone_system", [/receive your number/, /We don’t record live calls/], [/recibimos su número/, /No grabamos las llamadas en vivo/]],
+    [/^\*\*Phone calls\.\*\*/, /^\*\*Llamadas telefónicas\.\*\*/, "phone_system",
+      [/receive your number/, /may ring several board members in turn; the first to accept it answers/, /first sign a confidentiality pledge/, /We don’t record live calls/],
+      [/recibimos su número/, /puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte/, /firman antes un compromiso de confidencialidad/, /No grabamos las llamadas en vivo/]],
+    [/^\*\*Returning your call\.\*\*/, /^\*\*Devolución de llamadas\.\*\*/, "phone_dialer",
+      [/President or Vice President may ask another board member to return your call/, /cannot hear your message or see your number/],
+      [/La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta/, /no puede escuchar su mensaje ni ver su número/]],
     [/^\*\*Voicemail\.\*\*/, /^\*\*Mensajes de voz\.\*\*/, "phone_system",
       [/Only the President and Vice President can listen/, /so we can return your call/, /Only the President and Vice President can see your number, and we record each time/, /\{VOICEMAIL_RETENTION\} or sooner/, /don’t transcribe it or attach it to email/, /leave out medical details\. In an emergency, call 911/],
       [/Solo la presidencia y la vicepresidencia pueden escucharla/, /para devolverle la llamada/, /Solo la presidencia y la vicepresidencia pueden ver su número, y anotamos cada vez/, /\{VOICEMAIL_RETENTION\} o antes/, /No la transcribimos ni la adjuntamos/, /no incluya detalles médicos\. En una emergencia, llame al 911/]],
@@ -45,11 +51,12 @@ test("phone paragraphs, vendor and retention rows: both languages, bound to thei
       const u = of(lang, head);
       assert.deepEqual(u.features, [key]);
       for (const re of want) assert.match(u.text, re);
+      assert.ok(readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8").includes(u.text), `${lang} ${head}: the draft and the page say the same`);
     }
   }
   assert.deepEqual(of("en", /^Twilio \|/).features.sort(), ["phone_dialer", "phone_system", "sms"]);
   assert.deepEqual(of("es", /^Twilio \|/).features.sort(), ["phone_dialer", "phone_system", "sms"]);
-  for (const re of [/^Voicemail recordings .*\| No more than \{VOICEMAIL_RETENTION\}/, /^Phone call records .*\| 1 year/]) of("en", re);
+  for (const re of [/^Voicemail recordings .*\| No more than \{VOICEMAIL_RETENTION\}/, /^Call records .*\| 1 year/]) of("en", re);
   for (const re of [/^Grabaciones de mensajes de voz .*\| No más de \{VOICEMAIL_RETENTION\}/, /^Registros de llamadas .*\| 1 año/]) of("es", re);
   assert.match(of("en", /^\*\*Text messages\.\*\*/).text, /sign-in codes/, "the texting paragraph waits for the texting phase");
 });
@@ -140,7 +147,19 @@ test("no raw {TOKEN} reaches a reader: every legal paragraph, bullet and row, as
   for (const u of voicemail) assert.ok(drawn(u.text, u.lang).includes(PLACEHOLDERS.VOICEMAIL_RETENTION.value![u.lang]), u.text.slice(0, 60));
 });
 
-test("the call records row is available while EITHER phone switch is on, since the earlier date", () => {
+test("the call records row is always in use: no switch, because calls are logged by hand with both phone switches off", () => {
+  for (const [lang, head, kept] of [["en", /^Call records /, [/including calls logged by hand/, /\| 1 year$/]], ["es", /^Registros de llamadas /, [/incluidas las anotadas a mano/, /\| 1 año$/]]] as const) {
+    const rows = units.filter((u) => u.doc === "privacy" && u.lang === lang && head.test(u.text));
+    assert.equal(rows.length, 1, lang);
+    assert.deepEqual(rows[0].features, [], `${lang}: bound to no switch`);
+    for (const re of kept) assert.match(rows[0].text, re);
+    assert.ok(!/Not yet available|Aún no disponible/.test(drawn(rows[0].text, lang)), lang);
+    assert.ok(readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8").includes(rows[0].text.replace(/ \| 1 (year|año)$/, "")), `${lang}: in the draft`);
+  }
+  assert.deepEqual(units.filter((u) => u.text.includes("|phone_dialer}")), [], "no text is shared between the two phone switches");
+});
+
+test("{STATUS:a|b} is available while either switch is on, since the earlier date", () => {
   const token = "{STATUS:phone_system|phone_dialer}";
   assert.deepEqual(statusKeys(token), ["phone_system", "phone_dialer"]);
   const on = (since: string) => ({ enabled: true, since }), off = { enabled: false, since: null };
@@ -150,16 +169,6 @@ test("the call records row is available while EITHER phone switch is on, since t
   assert.deepEqual(tokenStatus(token, map(off, on("2027-02-01"))), on("2027-02-01"));
   assert.deepEqual(tokenStatus(token, map(on("2027-03-01"), on("2027-02-01"))), on("2027-02-01"));
   assert.deepEqual(tokenStatus(token, undefined), off);
-  for (const [lang, head, yes, no] of [["en", /^Phone call records /, "Available since February 1, 2027", "Not yet available"], ["es", /^Registros de llamadas /, "Disponible desde 1 de febrero de 2027", "Aún no disponible"]] as const) {
-    const row = units.find((u) => u.doc === "privacy" && u.lang === lang && head.test(u.text))!;
-    assert.deepEqual([...row.features].sort(), ["phone_dialer", "phone_system"]);
-    assert.ok(drawn(row.text, lang, map(off, on("2027-02-01"))).includes(yes), `${lang}: dialer only`);
-    assert.ok(drawn(row.text, lang, map(on("2027-02-01"), off)).includes(yes), `${lang}: phone line only`);
-    assert.ok(drawn(row.text, lang, map(off, off)).includes(no), `${lang}: both off`);
-  }
-  // every other phone statement still follows one switch
-  const shared = units.filter((u) => u.text.includes("|phone_dialer}"));
-  assert.equal(shared.length, 2, "only the two call records rows");
 });
 
 test("the legal page, print view and RichText all render statuses from the live toggles", () => {
