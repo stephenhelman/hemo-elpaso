@@ -34,6 +34,7 @@ import { addNumber, answerChallenge, assignDuty, hashCode, removeNumber, setHour
 import { dialConnected, dialResult, greeting, menuChoice, screen, screenAnswer, switchedOff } from "../src/lib/phone/ivr";
 import { phoneSystemOn } from "../src/lib/phone/system";
 import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
+import { holdsPhoneNumber, withoutIds } from "./_no-numbers";
 import { addDutyNumber, changeDuty, changeHours, numberToRing, removeDutyNumber, startVerification } from "../src/lib/phone/service";
 import { ROUTING_KEY, boardPeople, readRouting } from "../src/lib/phone/store";
 import { phoneView } from "../src/lib/phone/view";
@@ -448,10 +449,20 @@ test("off, end to end: every route a caller can reach answers without the menu o
   assert.match(await hit(voice, "/api/twilio/voice"), /menu\?try=1/, "and back on");
 });
 
+test("the number detector finds a number however it is written, and never mistakes a random id for one", () => {
+  for (const leak of [ONE, ONE.slice(2), "(915) 555-0141", "915.555.0141", "915 555 0141", "+1 915-555-0141", `added ${ONE.slice(2)} for duty`]) {
+    assert.ok(holdsPhoneNumber({ resourceId: randomUUID(), changes: { x: leak } }), leak);
+  }
+  // ids made to hold long runs of digits
+  const unlucky = { resourceId: "12345678-1234-4123-8123-123456789012", changes: { numberId: "99999999-9999-4999-9999-999999999999", ownerId: "00000000-0000-4000-8000-000000000000" } };
+  assert.equal(holdsPhoneNumber(unlucky), false);
+  assert.equal(holdsPhoneNumber({ createdAt: new Date(), changes: { option: "events", hours: "0123456 09:00-17:00" } }), false);
+});
+
 test("no audit row about the phone holds a number", async () => {
   const rows = await prisma.auditLog.findMany({ where: { resourceType: "PhoneRouting", createdAt: { gte: startedAt } } });
   assert.ok(rows.length >= 10);
-  for (const r of rows) assert.ok(!hasNumbers.test(JSON.stringify(r)) && !/\d{10}/.test(JSON.stringify(r.changes)), r.action);
+  for (const r of rows) assert.ok(!holdsPhoneNumber(r) && !hasNumbers.test(withoutIds(r)), r.action);
   assert.deepEqual(Array.from(new Set(rows.map((r) => r.action))).sort(), [
     "PHONE_DUTY_SWAPPED", "PHONE_NUMBER_ADDED", "PHONE_NUMBER_REMOVED", "PHONE_NUMBER_VERIFIED", "PHONE_ROUTING_CHANGED", "PHONE_VERIFY_CALL", "PHONE_VERIFY_FAILED",
   ]);
