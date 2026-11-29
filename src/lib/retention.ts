@@ -8,7 +8,8 @@ import { CALL_RECORD_DAYS } from "@/lib/phone/definitions";
  * Retention schedule (matches the Privacy Policy, "How long we keep it"):
  *   - event links and QR codes: cleared 30 days after the event ends
  *   - email delivery records: 1 year; access (audit) logs: 3 years
- *   - records of calls from the board dialer: 1 year (calls that never reached the phone provider: 1 day)
+ *   - call records (the board dialer's, and every call list entry, logged by hand or by the dialer): 1 year
+ *     (dialer calls that never reached the phone provider: 1 day)
  *   - households with no activity for 3 years: LISTED for the board (never deleted automatically)
  * Everything here logs counts only: no names, emails or ids.
  */
@@ -66,17 +67,17 @@ export async function purgeOldLogs(now = new Date()) {
 }
 
 /**
- * Board dialer records (who called, when, the result): 1 year, like other call records. That includes the call list
- * entries the dialer wrote; entries a board member logged by hand are not call records of the phone line and stay.
- * A call that was asked for but never reached the provider (no call id) is nothing to keep: gone after a day.
+ * Our own call records (who called whom, when, the result): 1 year, like the other call records. That is the board
+ * dialer's table and EVERY call list entry, however it was logged ("Called" button or dialer).
+ * A dialer call that was asked for but never reached the provider (no call id) is nothing to keep: gone after a day.
  */
-export async function purgeDialerCalls(now = new Date()) {
+export async function purgeBoardCallRecords(now = new Date()) {
   const cutoff = new Date(now.getTime() - CALL_RECORD_DAYS * DAY);
   const [calls, callLogs] = await Promise.all([
     prisma.phoneCall.deleteMany({ where: { OR: [{ createdAt: { lt: cutoff } }, { callSid: null, createdAt: { lt: new Date(now.getTime() - DAY) } }] } }),
-    prisma.invitationCallLog.deleteMany({ where: { source: "dialer", calledAt: { lt: cutoff } } }),
+    prisma.invitationCallLog.deleteMany({ where: { calledAt: { lt: cutoff } } }),
   ]);
-  return { dialerCalls: calls.count, dialerCallLogs: callLogs.count };
+  return { dialerCalls: calls.count, callLogs: callLogs.count };
 }
 
 /**

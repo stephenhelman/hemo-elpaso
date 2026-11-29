@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearEndedEventTokens, purgeDialerCalls, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs } from "@/lib/retention";
+import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs } from "@/lib/retention";
 import { purgeUnmatchedIdentities } from "@/lib/identity/admin";
 import { runVoicemailRetention } from "@/lib/phone/voicemail";
 import { purgeCallRecords } from "@/lib/phone/call-records";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
  * Daily retention job (vercel.json). Same protection as the other crons: Bearer CRON_SECRET.
  * Deletes only what the Privacy Policy says: expired event links/QR codes, old email logs, old audit logs, unmatched sign-in records after 30 days, merge tombstones after 12 months.
  * Voicemail: deleted at the phone provider after 30 days, then marked here. Call records: deleted at the provider after
- * 1 year, and so are the board dialer's own records. Failures are retried the next day and make the run answer 500 so it shows up in the logs.
+ * 1 year, and so are our own call records (the board dialer's and the call lists'). Failures are retried the next day and make the run answer 500 so it shows up in the logs.
  * It NEVER deletes households: those are listed on /admin/inactive-households for the President/VP.
  * Logs counts only.
  */
@@ -42,9 +42,9 @@ async function runRecordRetention() {
     const signIns = await purgeUnmatchedIdentities(); // sign-ins that never matched a household: 30 days
     const merged = await purgeMergedTombstones(); // merge tombstones: 12 months
     const emailChanges = await purgeEmailChangeRequests(); // used / expired email-change links
-    const dialer = await purgeDialerCalls(); // board dialer records: 1 year
-    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...dialer });
-    return { tokens, logs, signIns, merged, emailChanges, dialer };
+    const boardCalls = await purgeBoardCallRecords(); // dialer records and call list entries: 1 year
+    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...boardCalls });
+    return { tokens, logs, signIns, merged, emailChanges, boardCalls };
   } catch {
     console.error("retention: failed");
     return null;

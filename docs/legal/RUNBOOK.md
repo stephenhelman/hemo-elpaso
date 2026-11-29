@@ -87,7 +87,8 @@ Voicemail page and are still deleted on schedule. The officers are emailed about
 - In a review call, "Reached and confirmed" records the result only. Approving the household is still a separate decision.
 - When leaving a message, say your name and HOEP. Leave out anything about health.
 - "Ring my phone" rings your verified duty number; press 1 only when you are ready to be connected.
-- Records are kept 1 year. Deleting a household deletes its call records here; the phone provider's records follow the
+- Records are kept 1 year, and so is every entry on an event's call list, including calls logged with the "Called"
+  button. Deleting a household deletes its call records here; the phone provider's records follow the
   1-year schedule (see "Deleting a caller's voicemails", step 6, to remove them sooner).
 - To stop all calls from the website: admin@ → Settings → Feature toggles → "Board calls from the website".
 

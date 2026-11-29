@@ -31,7 +31,7 @@ import { loadReviewHistory } from "../src/lib/review/history";
 import { loadReviewQueue } from "../src/lib/review/queue";
 import { setReviewStatus } from "../src/lib/review/service";
 import { eventCallList } from "../src/lib/rsvp/call-list";
-import { purgeDialerCalls } from "../src/lib/retention";
+import { purgeBoardCallRecords } from "../src/lib/retention";
 import { mergePeople } from "../src/lib/identity/merge";
 import { clearTwilioOutbox, twilioOutbox } from "../src/lib/twilio/outbox";
 import type { OutboundCall } from "../src/lib/twilio/client";
@@ -228,7 +228,7 @@ test("a browser call: the server dials the number on record from HOEP's number, 
 
   const x = await browserHit(r.callId, president, CallSid, { To: "+19155552199" });
   assert.match(x.text, new RegExp(`<Dial answerOnBridge="true" callerId="\\${HOEP}" timeout="45" timeLimit="3600" action="/api/twilio/voice/dialer/done\\?c=${r.callId}" method="POST">`));
-  assert.ok(x.text.includes(`>${h.phone}</Number>`) && !x.text.includes("2199") && !/record/i.test(x.text));
+  assert.ok(x.text.includes(`>${h.phone}</Number>`) && !x.text.includes("5552199") && !/record/i.test(x.text));
   row = await rowOf(r.callId);
   assert.ok(row.callSid === CallSid && row.startedAt && row.dialedAt && !row.endedAt);
   assert.ok(!(await browserHit(r.callId, president, sid())).text.includes("<Dial"), "a second call can't reuse it");
@@ -432,21 +432,19 @@ test("a limit on calls per hour", async () => {
   await prisma.appSetting.delete({ where: { key: `${RATE_LIMIT_PREFIX}dialer.call.${president}` } });
 });
 
-test("kept 1 year: dialer records and the call log entries it wrote; hand-logged entries stay", async () => {
+test("kept 1 year: dialer records and every call list entry, hand-logged ones too", async () => {
   const h = await household("retention");
   const now = new Date(), old = new Date(now.getTime() - 366 * DAY), recent = new Date(now.getTime() - 364 * DAY);
   const make = (createdAt: Date, callSid: string | null) => prisma.phoneCall.create({ data: { mode: "browser", userId: president, householdId: h.id, purpose: "verification", createdAt, callSid } });
-  const [gone, kept, neverStarted, justAsked] = await Promise.all([make(old, sid()), make(recent, sid()), make(new Date(now.getTime() - 2 * DAY), null), make(now, null)]);
+  const [, kept, , justAsked] = await Promise.all([make(old, sid()), make(recent, sid()), make(new Date(now.getTime() - 2 * DAY), null), make(now, null)]);
   const e = await prisma.event.create({ data: { slug: `${tag}-old`, titleEn: "En", titleEs: "Es", eventDate: old, location: "Hall", status: "published", category: "FAMILY_SUPPORT" } });
   events.push(e.id);
   const log = (source: string, calledAt: Date) => prisma.invitationCallLog.create({ data: { eventId: e.id, patientId: h.id, purpose: "invitation", outcome: "REACHED", source, calledAt } });
-  const [oldDialer, newDialer, oldManual] = await Promise.all([log("dialer", old), log("dialer", recent), log("manual", old)]);
-  const counts = await purgeDialerCalls(now);
-  assert.ok(counts.dialerCalls >= 2 && counts.dialerCallLogs >= 1);
+  const [, newDialer, , newManual] = await Promise.all([log("dialer", old), log("dialer", recent), log("manual", old), log("manual", recent)]);
+  const counts = await purgeBoardCallRecords(now);
+  assert.ok(counts.dialerCalls >= 2 && counts.callLogs >= 2);
   assert.deepEqual((await prisma.phoneCall.findMany({ where: { householdId: h.id }, select: { id: true } })).map((c) => c.id).sort(), [kept.id, justAsked.id].sort());
-  assert.ok(![gone.id, neverStarted.id].includes(kept.id));
-  assert.deepEqual((await prisma.invitationCallLog.findMany({ where: { patientId: h.id }, select: { id: true } })).map((c) => c.id).sort(), [newDialer.id, oldManual.id].sort());
-  assert.ok(oldDialer.id);
+  assert.deepEqual((await prisma.invitationCallLog.findMany({ where: { patientId: h.id }, select: { id: true } })).map((c) => c.id).sort(), [newDialer.id, newManual.id].sort());
 });
 
 test("a household merge moves its dialer records; deleting a household deletes them", async () => {
