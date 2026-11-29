@@ -11,6 +11,7 @@ import { isFeatureEnabled } from "@/lib/features";
 import { dutyNumberFor } from "@/lib/dialer/actor";
 import { maskNumber } from "@/lib/twilio/mode";
 import DialerProvider from "@/components/dialer/DialerProvider";
+import ToastProvider from "@/components/providers/ToastProvider";
 
 export default async function AdminLayout({
   children,
@@ -52,6 +53,7 @@ export default async function AdminLayout({
             </UserProvider>
           </main>
         </div>
+        <ToastProvider />
       </body>
     </html>
   );
