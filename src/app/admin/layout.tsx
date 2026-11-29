@@ -7,6 +7,10 @@ import { UserProvider } from "@auth0/nextjs-auth0/client";
 import { inter, poppins, bonum } from "@/lib/fonts";
 import "@/app/globals.css";
 import { getAdminWithPermissions } from "@/lib/permissions";
+import { isFeatureEnabled } from "@/lib/features";
+import { dutyNumberFor } from "@/lib/dialer/actor";
+import { maskNumber } from "@/lib/twilio/mode";
+import DialerProvider from "@/components/dialer/DialerProvider";
 
 export default async function AdminLayout({
   children,
@@ -26,6 +30,11 @@ export default async function AdminLayout({
     redirect("/");
   }
 
+  // The dialer: for canUseDialer with the phone_dialer switch on. "Ring my phone" needs a verified duty number (only its
+  // masked form reaches the page).
+  const dialer = admin.can("canUseDialer") && (await isFeatureEnabled("phone_dialer"));
+  const duty = dialer ? await dutyNumberFor(admin.id).catch(() => null) : null;
+
   return (
     <html lang={locale} suppressHydrationWarning>
       <body className={`${inter.variable} ${poppins.variable} ${bonum.variable}`}>
@@ -37,7 +46,9 @@ export default async function AdminLayout({
           />
           {/* Admin chrome only: the sidebar (lg+) or the fixed admin bar (below lg, hence pt-14). Never the public Navbar/Footer. */}
           <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64 overflow-x-clip">
-            <UserProvider>{children}</UserProvider>
+            <UserProvider>
+              <DialerProvider enabled={dialer} ownPhone={duty ? maskNumber(duty) : null} locale={locale === "es" ? "es" : "en"}>{children}</DialerProvider>
+            </UserProvider>
           </main>
         </div>
       </body>

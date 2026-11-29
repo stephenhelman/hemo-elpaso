@@ -125,6 +125,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     await tx.$queryRaw`SELECT merge_member_consents(${loserId}, ${winnerId})`;
     // a sign-in as the duplicate member, and guardian designations, follow the entry that is kept (deleting the loser would cascade them away)
     await tx.userIdentity.updateMany({ where: { householdMemberId: loserId }, data: { householdMemberId: winnerId } });
+    await tx.phoneCall.updateMany({ where: { memberId: loserId }, data: { memberId: winnerId } });
     for (const g of await tx.memberGuardianship.findMany({ where: { OR: [{ childMemberId: loserId }, { guardianMemberId: loserId }] } })) {
       const childMemberId = g.childMemberId === loserId ? winnerId : g.childMemberId;
       const guardianMemberId = g.guardianMemberId === loserId ? winnerId : g.guardianMemberId;
@@ -163,6 +164,9 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   await tx.invitationCallLog.updateMany({ where: { patientId: dropId }, data: { patientId: keepId } });
   await tx.invitationCallLog.updateMany({ where: { calledByPatientId: dropId }, data: { calledByPatientId: keepId } });
   audit.callLogs = { moved: ins.callLogs };
+  await tx.phoneCall.updateMany({ where: { householdId: dropId }, data: { householdId: keepId } });
+  await tx.phoneCall.updateMany({ where: { userId: dropId }, data: { userId: keepId } });
+  audit.phoneCalls = { moved: ins.phoneCalls };
 
   // RSVP party sizes follow the attendee rows
   for (const rsvpId of [...rsvpMoveIds, ...ins.rsvps.conflicts.filter((c) => c.winner === "keep").map((c) => c.keepId)]) {

@@ -2,6 +2,7 @@ import { SITE_TIMEZONE } from "@/lib/site";
 import { addressAutocompleteEnabled } from "@/lib/address/server";
 import { emptyAddress } from "@/lib/address/draft";
 import { isUnstructuredAddress } from "@/lib/review/rules";
+import { loadReviewHistory } from "@/lib/review/history";
 import ContactPrefsPanel from "@/components/admin/patients/ContactPrefsPanel";
 import ReviewStatusPanel from "@/components/admin/patients/ReviewStatusPanel";
 import { notFound, redirect } from "next/navigation";
@@ -145,7 +146,7 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
         }}
       />
 
-      <ReviewStatusPanel patientId={p.id} status={p.reviewStatus} holdReason={p.reviewHoldReason} />
+      <ReviewStatusPanel patientId={p.id} status={p.reviewStatus} holdReason={p.reviewHoldReason} history={await loadReviewHistory(p.id)} />
 
       <HouseholdPanel
         patientId={p.id}

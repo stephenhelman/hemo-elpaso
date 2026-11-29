@@ -1,6 +1,7 @@
 # Twilio setup and testing
 
-Code: `src/lib/twilio/`, `src/lib/phone/`, `/api/twilio/voice/*`. Admin page: Settings → Phone.
+Code: `src/lib/twilio/`, `src/lib/phone/`, `src/lib/dialer/`, `/api/twilio/voice/*`. Admin page: Settings → Phone.
+Calls from the website (the dialer) have their own section below.
 Decisions and plan: `PHONE_AUDIT.md`. Who may sign in to the console: `docs/legal/RUNBOOK.md`.
 
 **Before families get the number:** work through the go-live checklist in `CUTOVER.md`. Until the "Phone line" feature
@@ -127,6 +128,97 @@ The daily job deletes any recording **in the account** that the site doesn't kno
 else, and don't point two databases at the same account (a restore of an old database backup counts: recordings newer
 than the backup are deleted after a day).
 
+## The board dialer (calls from the website)
+
+| What | How |
+| --- | --- |
+| Where | Admin → Events → Invitations → Call list; Admin → Registration review (list and household view) |
+| Who | `canUseDialer`: President and Vice President by default; admin@ may give it to the Secretary and Treasurer (Settings → Permissions). Nobody else can hold it |
+| Call from this device | The browser (microphone and speaker). Mute, keypad for phone menus, hang up |
+| Ring my phone | Offered only to someone with a verified duty number (Settings → Phone). Twilio rings that number from HOEP's, they press 1, then the family is dialed. Hang up on the phone |
+| Caller ID | HOEP's number on every leg. The family never sees the board member's number |
+| Checked on the server, at the start and again before dialing | Permission, the "Board calls from the website" switch, current contact consent (yes), not merged, a US number stored as `+1` and ten digits |
+| Calling hours | A warning outside 9 a.m. to 8 p.m. Mountain Time. It does not block |
+| Recording | None, ever |
+| Stored | `phone_calls`: ids, purpose, times, length, how it ended, the result. No numbers. Deleted after 1 year (daily job), with the call list entries the dialer wrote. Twilio's own records are deleted after 1 year by the same job |
+| Limits | 60 calls an hour per person; an hour at most per call |
+
+### Per-minute cost
+
+US list prices at <https://www.twilio.com/en-us/voice/pricing/us> (page dated October 2026, read 2026-11-28); check it
+before relying on them. Each leg is billed separately. Twilio generally rounds each leg up to the whole minute; that
+page doesn't say so.
+
+| Way of calling | Legs | About |
+| --- | --- | --- |
+| Call from this device | browser $0.0040 + call to the family $0.0140 | **$0.018 a minute** |
+| Ring my phone | call to the board member $0.0140 + call to the family $0.0140 | **$0.028 a minute** (about 55% more) |
+
+The board member's leg is billed from the moment it is answered, including the press-1 prompt and the family's ringing,
+and when it reaches their voicemail. The spoken prompts add a small text-to-speech charge (neural voices: $0.0032 per 100 characters, so under a cent a
+call). At these prices the
+$5 daily alert is about 4½ hours of browser calls or 3 hours of "Ring my phone".
+
+### Console steps (once, after the phone line is set up)
+
+Signed in as vicepresident@ (owner). The account must be upgraded and the number bought (steps above).
+
+1. **TwiML App:** Voice → Manage → **TwiML apps** → Create new TwiML App.
+   - Friendly name: `HOEP dialer`
+   - Voice configuration → Request URL: `https://hemoelpaso.org/api/twilio/voice/dialer`, **HTTP POST** (exactly: `https`,
+     no `www`, no trailing slash)
+   - Leave the status callback and messaging fields empty. Create, then open it and copy the **SID** (`AP…`).
+   - Do **not** attach this app to the phone number: the number keeps its webhook.
+2. **API key:** Account → **API keys & tokens** → Create API key. Name `HOEP dialer`, type **Standard**, region US1. Copy
+   the **SID** (`SK…`) and the **secret** (shown once). If the site already has a key pair, reuse it (it must be Standard).
+   With a key set, the site also uses it for voicemail and call-record requests.
+3. **Geographic permissions:** still United States only. Both ways of calling are outbound calls and obey them.
+4. **Vercel → Settings → Environment Variables → Production only** (entered by the President or Vice President):
+
+   | Variable | Value |
+   | --- | --- |
+   | `TWILIO_TWIML_APP_SID` | the TwiML App SID, `AP…` |
+   | `TWILIO_API_KEY_SID` | the API key SID, `SK…` (now required) |
+   | `TWILIO_API_KEY_SECRET` | the API key secret (now required) |
+
+   `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` and `TWILIO_PHONE_NUMBER` stay as they are. Leave `TWILIO_MODE` unset. Give
+   Preview no Twilio variables. Redeploy.
+5. **In the site:** optionally give the Secretary and Treasurer the permission; check that whoever wants "Ring my phone"
+   has a verified duty number; then admin@ → Settings → Feature toggles → **Board calls from the website**. Turn the
+   "Phone line" toggle on first: families who call back reach the menu, and the policy's "Phone call records: 1 year" row
+   is shown as available only with that toggle.
+
+Switching the toggle off removes the buttons at the next page load, and at once stops new tokens and new dialing. A call
+already connected is not cut off.
+
+### Live test (after deploying; real calls, real charges)
+
+Use test households whose phone is a phone you hold, with contact consent, waiting for review. Delete them afterwards.
+
+1. **Toggle off:** no Call button on the review queue or a call list.
+2. **Toggle on, computer:** review queue → Call → Call from this device. The browser asks for the microphone. **Block**
+   it: a clear message, and no call. Allow it again, reload, call: your test phone rings **showing HOEP's number**.
+3. Answer: "Connected" and a timer; sound both ways. Mute (the phone hears nothing), unmute. Keypad: the phone hears
+   tones. Hang up: pick a result, Save. The household's review history shows who, when, length and result.
+4. Call again and hang up **on the phone**. Then let it ring out; then decline it. Each ends with a clear message.
+5. **Drop:** during a call switch off Wi-Fi (airplane mode on a phone). "Trying to reconnect…", then "The call dropped".
+   Reconnect and save a result.
+6. **Reload** the page with an unsaved result: the bar comes back with it.
+7. **Phones:** repeat 2–5 in Safari on an iPhone and Chrome on Android. Also: lock the screen during a call, switch to
+   another app and back, use Bluetooth or speaker, move from Wi-Fi to mobile data. Try the link from inside the Facebook
+   or Instagram app (expect "This browser can't make calls").
+8. **Ring my phone** (a different phone from the test family's): your phone rings from HOEP's number. Press 1: the family
+   phone rings, showing HOEP's number, not yours. Talk, hang up, save a result. Then: don't answer; answer and press
+   nothing; let your voicemail pick up. In all three the family is **not** called and no result is asked.
+9. **Call list:** an event with a household with no email → Call → result "Left voicemail". The card shows "Last call",
+   and the household is logged for that event.
+10. **Reviewer:** give the Secretary the permission; as the Secretary call from the review queue. No diagnosis appears
+    anywhere, and there is no call list. Take the permission away again if it is not wanted.
+11. Withdraw a test household's contact consent: Call is refused with the reason.
+12. After 8 p.m. (or before 9 a.m.) Mountain Time: the warning shows and "Call anyway" works.
+13. **Twilio console:** the calls show HOEP's number; **no recordings** exist for them. Admin → Audit Log shows the calls
+    (ids only). The next morning `/api/cron/retention` answered 200.
+
 ## Recorded prompts instead of the computer voice
 
 Save the file as `public/phone-audio/<en|es>/<prompt>.mp3`, list it in `src/lib/phone/recordings.ts`, run
@@ -164,6 +256,13 @@ and replace `<Say>` with `<Play>` in the console.
 7. At `http://localhost:3000`, as admin@ on the development database: Settings → Phone → add your allowlisted phone for
    a board member, verify it, assign it.
 8. Call the development number from a **different** phone.
+Dialer, locally: in the development account make its own TwiML App (voice URL
+`https://xxxx.trycloudflare.com/api/twilio/voice/dialer`) and a Standard API key, and add `TWILIO_TWIML_APP_SID`,
+`TWILIO_API_KEY_SID` and `TWILIO_API_KEY_SECRET` to `.env.local`. Every number that should ring, including your duty
+number, goes in `TWILIO_DEV_ALLOWLIST`. Browser calls work at `http://localhost:3000` on the computer itself; testing
+from a phone needs an https address that sign-in accepts, so test phones on production. In `capture` mode (the default)
+the Call buttons work end to end without any account: nothing rings, and the result can be saved.
+
 9. When done, stop the tunnel (it exposes your whole development server) and remove `TWILIO_MODE` from `.env.local`.
    A new tunnel has a new address: update steps 4 and 6.
 

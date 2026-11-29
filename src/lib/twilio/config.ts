@@ -71,6 +71,23 @@ export function readTwilioConfig(env: Env = process.env, productionHash: string 
 
 export const twilioConfig = (): TwilioConfig => readTwilioConfig(process.env);
 
+/** What browser calls need on top: an API key (signs access tokens) and the TwiML App the browser calls into. */
+export const DIALER_REQUIRED_VARS = ["TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "TWILIO_TWIML_APP_SID"] as const;
+export type DialerConfig = TwilioConfig & { apiKey: { sid: string; secret: string }; twimlAppSid: string };
+
+export function readDialerConfig(env: Env = process.env, productionHash: string = PRODUCTION_ACCOUNT_SID_SHA256): DialerConfig {
+  const base = readTwilioConfig(env, productionHash);
+  const get = (name: string) => env[name]?.trim() ?? "";
+  const missing = DIALER_REQUIRED_VARS.filter((name) => !get(name));
+  if (missing.length || !base.apiKey) throw new TwilioConfigError(`Browser calls are not configured. Missing environment variable(s): ${missing.join(", ")}.`);
+  const twimlAppSid = get("TWILIO_TWIML_APP_SID");
+  if (!/^AP[0-9a-fA-F]{32}$/.test(twimlAppSid)) throw new TwilioConfigError("TWILIO_TWIML_APP_SID must start with AP and be 34 characters long.");
+  if (!/^SK[0-9a-fA-F]{32}$/.test(base.apiKey.sid)) throw new TwilioConfigError("TWILIO_API_KEY_SID must start with SK and be 34 characters long.");
+  return { ...base, apiKey: base.apiKey, twimlAppSid };
+}
+
+export const dialerConfig = (): DialerConfig => readDialerConfig(process.env);
+
 /** HOEP's number if it is set (used to refuse it as a forwarding destination). */
 export const hoepNumber = (env: Env = process.env): string | null => toUsE164(env.TWILIO_PHONE_NUMBER);
 

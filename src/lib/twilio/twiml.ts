@@ -3,8 +3,10 @@
  *
  * Three rules live here so no route can skip them:
  *   - TWILIO_MODE: a number that may not be reached is never put in TwiML; the call says so and moves on.
- *   - Screening: there is no unscreened dial. Every forward asks the person who picks up to press 1 first, so a
- *     personal voicemail can never take a family's call. Live calls are never recorded.
+ *   - Screening: a forward is never unscreened. Every forward asks the person who picks up to press 1 first, so a
+ *     personal voicemail can never take a family's call. The one other dial is the board dialer's (familyDial), where
+ *     the person already on the line chose to call and the family picks up directly.
+ *   - Live calls are never recorded.
  *   - Voicemail: capture mode records nothing; a recording is never transcribed.
  */
 import { mayReach, type Reach } from "./mode";
@@ -31,6 +33,18 @@ export interface ScreenedDial {
   /** Asks the person who picks up to press 1 (runs on their leg only, before the callers are connected). */
   screenPath: string;
   /** Where the caller goes when the dial ends, answered or not. */
+  actionPath: string;
+  ringSeconds: number;
+  maxSeconds: number;
+}
+
+export interface FamilyDial {
+  to: string;
+  /** HOEP's number: the family never sees the board member's. */
+  callerId: string;
+  /** Told when the family's phone is answered and when their leg is over. */
+  statusPath: string;
+  /** Where the board member's leg goes when the dial ends, answered or not. */
   actionPath: string;
   ringSeconds: number;
   maxSeconds: number;
@@ -66,6 +80,19 @@ export class VoiceTwiml {
     this.parts.push(
       `<Dial${attrs({ answerOnBridge: "true", callerId: d.callerId, timeout: d.ringSeconds, timeLimit: d.maxSeconds, action: d.actionPath, method: "POST" })}>` +
         `<Number${attrs({ url: d.screenPath, method: "POST" })}>${esc(d.to)}</Number></Dial>`,
+    );
+    return this;
+  }
+
+  /** The board dialer: connect the person on the line (a board member) to a family. Only lib/dialer uses it. */
+  familyDial(d: FamilyDial) {
+    if (!mayReach(d.to, this.reach)) {
+      holdBack("dial", d.to, this.reach.mode, d.actionPath);
+      return this.say(["en", "Test mode. No phone is rung."]).redirect(d.actionPath);
+    }
+    this.parts.push(
+      `<Dial${attrs({ answerOnBridge: "true", callerId: d.callerId, timeout: d.ringSeconds, timeLimit: d.maxSeconds, action: d.actionPath, method: "POST" })}>` +
+        `<Number${attrs({ statusCallback: d.statusPath, statusCallbackMethod: "POST", statusCallbackEvent: "answered completed" })}>${esc(d.to)}</Number></Dial>`,
     );
     return this;
   }

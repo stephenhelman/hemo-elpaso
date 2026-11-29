@@ -3,7 +3,7 @@
  * api.twilio.com). Server only.
  */
 import twilio from "twilio";
-import { twilioConfig, type TwilioConfig } from "./config";
+import { dialerConfig, twilioConfig, type TwilioConfig } from "./config";
 import { mayReach, reachFrom } from "./mode";
 import { holdBack } from "./outbox";
 
@@ -17,16 +17,22 @@ export interface CallRequest {
   /** Path (with query) of the webhook that answers the call, e.g. "/api/twilio/voice/verify?n=..." */
   path: string;
   maxSeconds: number;
+  /** How long the phone rings before Twilio gives up (Twilio's default is 60). */
+  ringSeconds?: number;
+  /** Path of the webhook told when this call is over. */
+  statusPath?: string;
 }
 export type CallResult =
   | { ok: true; sid: string | null; /** TWILIO_MODE kept it from a real phone */ captured: boolean }
   | { ok: false; error: "not_configured" | "call_failed" };
 
-export type CreateCall = (config: TwilioConfig, call: { to: string; from: string; url: string; timeLimit: number }) => Promise<{ sid: string }>;
+export interface OutboundCall { to: string; from: string; url: string; timeLimit: number; timeout?: number; statusCallback?: string }
+export type CreateCall = (config: TwilioConfig, call: OutboundCall) => Promise<{ sid: string }>;
 
 const createWithSdk: CreateCall = (c, call) => {
   const client = c.apiKey ? twilio(c.apiKey.sid, c.apiKey.secret, { accountSid: c.accountSid }) : twilio(c.accountSid, c.authToken);
-  return client.calls.create({ ...call, method: "POST" });
+  // No recording option is ever sent: calls are not recorded.
+  return client.calls.create({ ...call, method: "POST", ...(call.statusCallback ? { statusCallbackMethod: "POST", statusCallbackEvent: ["completed"] } : {}) });
 };
 
 // ── voicemail recordings ──────────────────────────────────────────────────────────────────────────────────────
@@ -182,6 +188,32 @@ export function twilioCallRecords(deps: { sdk?: CallsSdk } = {}): CallRecordStor
   };
 }
 
+// ── browser calls (the board dialer) ──────────────────────────────────────────────────────────────────────────
+export type VoiceToken =
+  | { ok: true; captured: false; token: string; ttlSeconds: number }
+  /** TWILIO_MODE=capture: no token exists, so no browser can reach Twilio */
+  | { ok: true; captured: true }
+  | { ok: false; error: "not_configured" };
+
+/**
+ * A short-lived access token for one signed-in board member: it lets that browser place calls through the dialer's
+ * TwiML App and nothing else (no incoming calls). What gets dialed is decided by the app's webhook, never the token.
+ * The caller checks the permission and the switch first (lib/dialer/service.ts).
+ */
+export function voiceAccessToken(identity: string, ttlSeconds: number): VoiceToken {
+  if (reachFrom(process.env).mode === "capture") return { ok: true, captured: true };
+  try {
+    const c = dialerConfig();
+    const { AccessToken } = twilio.jwt;
+    const token = new AccessToken(c.accountSid, c.apiKey.sid, c.apiKey.secret, { identity, ttl: ttlSeconds });
+    token.addGrant(new AccessToken.VoiceGrant({ outgoingApplicationSid: c.twimlAppSid, incomingAllow: false }));
+    return { ok: true, captured: false, token: token.toJwt(), ttlSeconds };
+  } catch (e) {
+    console.error("[twilio] not configured", { reason: e instanceof Error ? e.message : "unknown" });
+    return { ok: false, error: "not_configured" };
+  }
+}
+
 /** Place a call from HOEP's number, subject to TWILIO_MODE. Never throws; logs codes only (no numbers). */
 export async function placeCall(req: CallRequest, create: CreateCall = createWithSdk): Promise<CallResult> {
   const reach = reachFrom(process.env);
@@ -197,7 +229,11 @@ export async function placeCall(req: CallRequest, create: CreateCall = createWit
     return { ok: false, error: "not_configured" };
   }
   try {
-    const call = await create(config, { to: req.to, from: config.phoneNumber, url: `${config.publicBaseUrl}${req.path}`, timeLimit: req.maxSeconds });
+    const call = await create(config, {
+      to: req.to, from: config.phoneNumber, url: `${config.publicBaseUrl}${req.path}`, timeLimit: req.maxSeconds,
+      ...(req.ringSeconds ? { timeout: req.ringSeconds } : {}),
+      ...(req.statusPath ? { statusCallback: `${config.publicBaseUrl}${req.statusPath}` } : {}),
+    });
     return { ok: true, sid: call.sid, captured: false };
   } catch (e) {
     // Twilio's error MESSAGES can repeat the number: log the code and status only.

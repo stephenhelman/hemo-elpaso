@@ -4,12 +4,14 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { HOLD_REASONS, HOLD_REASON_LABEL } from "@/lib/review/rules";
+import type { ReviewHistoryEntry } from "@/lib/review/history";
+import ReviewHistory from "@/components/admin/review/ReviewHistory";
 
 const STATUS_TEXT: Record<string, string> = { pending_review: "Pending review", approved: "Approved", on_hold: "On hold" };
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
 
 /** Registration review status for one household (canManageUsers; the API checks it again). Changes are logged with ids, status and reason code only. */
-export default function ReviewStatusPanel({ patientId, status, holdReason }: { patientId: string; status: string; holdReason: string | null }) {
+export default function ReviewStatusPanel({ patientId, status, holdReason, history }: { patientId: string; status: string; holdReason: string | null; history: ReviewHistoryEntry[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState("");
@@ -48,6 +50,8 @@ export default function ReviewStatusPanel({ patientId, status, holdReason }: { p
           {status === "approved" && <button className={`${btn} border border-neutral-300`} disabled={busy} onClick={() => change("pending_review")}>Back to pending</button>}
         </div>
       )}
+      <h3 className="mt-4 mb-1 text-sm font-semibold text-neutral-900">Review history</h3>
+      <ReviewHistory entries={history} />
     </div>
   );
 }
