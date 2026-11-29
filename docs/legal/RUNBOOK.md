@@ -82,6 +82,12 @@ record with that address. Role addresses (president@, secretary@ and so on) are 
 the role; never use one as a person's record or sign-in, and never hand a record on to a successor. admin@ stays its own
 settings account.
 
+The site refuses a role address as a board record's email: on an invite, a change of HOEP email, a patient-page edit, a
+new role assignment, a merge and the setup scripts (any case, with or without `+something`). The list is on Settings →
+Board and in `src/lib/identity/role-addresses.ts`; when you add an alias in Workspace, add it there too. A record already
+on a role address keeps working, but its email can only be changed to a person's own, and it gets no new role until then.
+It does not stop someone signing in or registering a household with such an address.
+
 Setting someone up, in this order:
 
 1. Create their Workspace account; add the role address as an alias.

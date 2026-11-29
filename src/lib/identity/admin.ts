@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { emailDomain, mailbox } from "@/lib/site";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
 import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
+import { isRoleAddress } from "./role-addresses";
 import { isOrgEmail, isOrgIdentity, normalizeEmail } from "./rules";
 
 export type Result<T = object> = ({ ok: true } & T) | { ok: false; status: number; error: string };
@@ -11,13 +12,23 @@ export interface Actor { id: string }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** A board record's sign-in address must be an org address, and never the settings-only admin mailbox. */
-export function validateOrgEmail(raw: string): { ok: true; email: string } | { ok: false; error: "invalid_email" | "not_org_email" | "admin_mailbox" } {
+/** A board record's sign-in address must be a person's own org address: never the admin mailbox or another role address. */
+export function validateOrgEmail(raw: string): { ok: true; email: string } | { ok: false; error: "invalid_email" | "not_org_email" | "admin_mailbox" | "role_address" } {
   const email = normalizeEmail(raw);
   if (!EMAIL_RE.test(email)) return { ok: false, error: "invalid_email" };
   if (!isOrgEmail(email, emailDomain())) return { ok: false, error: "not_org_email" };
   if (email === mailbox("admin").toLowerCase()) return { ok: false, error: "admin_mailbox" };
+  if (isRoleAddress(email, emailDomain())) return { ok: false, error: "role_address" };
   return { ok: true, email };
+}
+
+/**
+ * Would this patient-page edit give a board record (role "board", or any board role past or present) a role address?
+ * Only a CHANGE of address is looked at, so a record already on one can still have its other details edited.
+ */
+export async function roleAddressOnBoardRecord(record: { id: string; role: string; email: string | null }, nextEmail: string | null): Promise<boolean> {
+  if (normalizeEmail(nextEmail) === normalizeEmail(record.email) || !isRoleAddress(nextEmail, emailDomain())) return false;
+  return record.role === "board" || (await prisma.boardRole.count({ where: { patientId: record.id } })) > 0;
 }
 
 // ---- Admin (settings-only). Board-only records; never a record that has a household. ---------------------------

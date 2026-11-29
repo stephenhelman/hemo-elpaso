@@ -11,6 +11,7 @@ import { defaultFlyerDelivery } from "@/lib/flyers";
 import { addressColumns } from "@/lib/address/validate";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
 import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
+import { roleAddressOnBoardRecord } from "@/lib/identity/admin";
 
 type Ctx = { params: { id: string } };
 
@@ -33,6 +34,9 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
     return NextResponse.json({ error: "invalid", field: v.field }, { status: 400 });
   }
   const n = v.value;
+  if (await roleAddressOnBoardRecord(existing, n.email)) {
+    return NextResponse.json({ error: "role_address", field: "email" }, { status: 400 });
+  }
   const canPHI = admin!.can("canViewPHI");
 
   const changed: string[] = [];

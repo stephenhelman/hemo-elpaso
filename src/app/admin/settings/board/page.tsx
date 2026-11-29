@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
 import { isOrgIdentity } from "@/lib/identity/rules";
 import { emailDomain } from "@/lib/site";
+import { getLocaleCookie } from "@/lib/locale";
 import BoardManagementClient from "./BoardManagementClient";
 
 export default async function BoardManagementPage() {
@@ -26,8 +27,11 @@ export default async function BoardManagementPage() {
     (await prisma.patient.findMany({ where: { id: { in: boardRoles.map((r) => r.patientId) }, ...HOUSEHOLD_EVIDENCE }, select: { id: true } })).map((p) => p.id),
   );
 
+  const locale = (await getLocaleCookie()) === "es" ? "es" : "en";
+
   return (
     <BoardManagementClient
+      locale={locale}
       boardRoles={boardRoles.map((r) => ({
         id: r.id,
         role: r.role,

@@ -11,6 +11,8 @@
  * What is deliberately NOT a route: the "from" addresses (noreply@, info@, events@). They must be on the
  * Resend-verified domain, and a wrong one makes every send fail.
  */
+import { ROLE_LOCALS } from "../identity/role-addresses";
+
 export const ROUTE_KEYS = [
   "contact.general",
   "contact.family",
@@ -30,7 +32,7 @@ export type RouteKey = (typeof ROUTE_KEYS)[number];
 export const isRouteKey = (k: unknown): k is RouteKey => typeof k === "string" && (ROUTE_KEYS as readonly string[]).includes(k);
 
 /** Role / group mailboxes on the mail domain (local parts). Officer turnover never needs a settings change. */
-export const ROLE_LOCALS = ["president", "vicepresident", "secretary", "treasurer", "info", "events", "privacy", "admin"] as const;
+export { ROLE_LOCALS };
 
 /** Receive the notice whenever a route changes. */
 export const OFFICER_LOCALS = ["president", "vicepresident", "secretary", "treasurer"] as const;

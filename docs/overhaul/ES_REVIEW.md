@@ -1611,3 +1611,16 @@ usted, like the rest of the policy.
 | officer email (pledge) | {name} signed the phone line confidentiality pledge (version {version}). | {name} firmó el compromiso de confidencialidad de la línea telefónica (versión {version}). |
 | officer email subject (cleared) | Phone settings cleared | Configuración telefónica borrada |
 | officer email (cleared) | The HOEP email on the record of {name} changed, so their phone line eligibility was cleared. Their numbers must be verified again, and they must sign the pledge and set their availability again. | Cambió el correo de HOEP en el registro de {name}, así que se borró su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad. |
+
+## Role addresses (fix/block-role-emails)
+
+**NEEDS REVIEW.** Written in usted. Shown on Settings → Board, in the merge dialog and on the patient edit form.
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| roleAddresses.record | That is a role address (an alias). Use the person’s own HOEP address. | Esa es una dirección de cargo (un alias). Use el correo propio de la persona en HOEP. |
+| roleAddresses.merge | The kept email is a role address. Choose the other email, or change it first. | El correo que se conserva es una dirección de cargo. Elija el otro correo o cámbielo primero. |
+| roleAddresses.useOther | Use the other email | Usar el otro correo |
+| roleAddresses.listTitle | These addresses can’t be used as a person’s record email | Estas direcciones no se pueden usar como correo del registro de una persona |
+| roleAddresses.listNote | Each belongs to a role, a group or the system. Adding +something before the @ doesn’t change that. admin@ is only for the settings account. | Cada una pertenece a un cargo, a un grupo o al sistema. Agregar +algo antes de la @ no cambia eso. admin@ es solo para la cuenta de configuración. |
+| adminPatients.roleAddressError | That is a role address. Use the person’s own HOEP address. | Esa es una dirección de cargo. Use el correo propio de la persona en HOEP. |

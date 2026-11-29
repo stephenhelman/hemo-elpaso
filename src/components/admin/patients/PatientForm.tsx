@@ -104,7 +104,9 @@ export default function PatientForm({
       if (!res.ok) {
         if (data.field && !["contact", "members", "familySize", "attestation"].includes(data.field)) setBadField(data.field);
         toast.error(
-          data.field === "contact"
+          data.error === "role_address"
+            ? t.roleAddressError
+            : data.field === "contact"
             ? t.contactError
             : data.field === "members" || data.field === "familySize"
               ? h.errMembers

@@ -7,15 +7,20 @@
  */
 import "./_load-env";
 import { PrismaClient } from "@prisma/client";
+import { emailDomain } from "../src/lib/site";
+import { isRoleAddress } from "../src/lib/identity/role-addresses";
 
 async function main() {
   const apply = process.argv.includes("--apply");
   const prisma = new PrismaClient();
   try {
-    const rows = await prisma.patient.findMany({
+    const found = await prisma.patient.findMany({
       where: { role: "admin", boardRoles: { some: { active: true } } },
-      select: { id: true, boardRoles: { where: { active: true }, select: { role: true } } },
+      select: { id: true, email: true, boardRoles: { where: { active: true }, select: { role: true } } },
     });
+    // a board record can't be on a role address (admin@ included): those are left alone, to be settled by hand
+    const rows = found.filter((r) => !isRoleAddress(r.email, emailDomain()));
+    for (const r of found) if (!rows.includes(r)) console.log(`Skipping ${r.id}: its email is a role address.`);
     for (const r of rows) console.log(`${apply ? "Converting" : "Would convert"} ${r.id} (admin -> board), roles: ${r.boardRoles.map((b) => b.role).join(", ")}`);
     if (apply && rows.length) {
       const { count } = await prisma.patient.updateMany({ where: { id: { in: rows.map((r) => r.id) } }, data: { role: "board" } });

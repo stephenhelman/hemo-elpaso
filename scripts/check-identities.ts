@@ -24,6 +24,11 @@ import { resolveForUser } from "../src/lib/identity/session";
 import { REQUIRE_ORG_KEY } from "../src/lib/identity/settings";
 import { PURGE_UNMATCHED_DAYS, purgeUnmatchedIdentities, setBoardOrgEmail, unlinkBoardOrgIdentity, unlinkIdentity, linkIdentity, validateOrgEmail } from "../src/lib/identity/admin";
 import { mergePeople } from "../src/lib/identity/merge";
+import { RESERVED_LOCALS, ROLE_LOCALS, isRoleAddress, titleLocal } from "../src/lib/identity/role-addresses";
+import { ROLE_LOCALS as ROUTING_LOCALS } from "../src/lib/email-routing/definitions";
+import { roleAddressOnBoardRecord } from "../src/lib/identity/admin";
+import { planMerge } from "../src/lib/identity/merge-plan";
+import { assignBoardRole } from "../src/lib/board/assign";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE, PATIENT_ONLY, listPatients } from "../src/lib/patients/query";
 import { listInactiveHouseholds } from "../src/lib/retention";
 import { matchPatientsForEvent } from "../src/lib/invitations/match";
@@ -164,6 +169,28 @@ test("org email validation: domain only, never the admin mailbox", () => {
   assert.deepEqual(validateOrgEmail("pat@gmail.com"), { ok: false, error: "not_org_email" });
   assert.deepEqual(validateOrgEmail("nope"), { ok: false, error: "invalid_email" });
   assert.deepEqual(validateOrgEmail(`admin@${D}`), { ok: false, error: "admin_mailbox" });
+});
+
+test("role addresses: refused in any case, with spaces or +tag; a person's own address is fine", () => {
+  const refused = [
+    "PRESIDENT@HEMOELPASO.ORG", // upper
+    "VicePresident@HemoElPaso.org", // mixed
+    "   secretary@hemoelpaso.org   ", // spaces
+    `treasurer+anything@${D}`, // +tag
+    "  Info+Board@HemoElPaso.ORG ",
+    ...["signin", "sign-in", "noreply", "no-reply", "sponsors", "communications", "events", "privacy", "youthcoordinator", "boardmemberatlarge"].map((l) => `${l}@${D}`),
+  ];
+  for (const a of refused) assert.deepEqual(validateOrgEmail(a), { ok: false, error: "role_address" }, a);
+  assert.deepEqual(validateOrgEmail(` ADMIN@HemoElPaso.org `), { ok: false, error: "admin_mailbox" });
+  assert.deepEqual(validateOrgEmail(`admin+x@${D}`), { ok: false, error: "role_address" });
+  for (const fine of [`pat.president@${D}`, `presidente@${D}`, `pat+president@${D}`, `ana@${D}`]) assert.equal(validateOrgEmail(fine).ok, true, fine);
+  for (const outside of ["president@gmail.com", "president@mail.hemoelpaso.org", "", null]) assert.equal(isRoleAddress(outside, D), false, String(outside));
+});
+
+test("one list of role addresses: email routing uses it, and every board role's mailbox is on it", () => {
+  assert.equal(ROUTING_LOCALS, ROLE_LOCALS, "the same array, not a copy");
+  for (const role of Object.keys(DEFAULT_MATRIX).filter((r) => r !== "ADMIN")) assert.ok(RESERVED_LOCALS.includes(titleLocal(role)), role);
+  for (const l of ROLE_LOCALS) assert.ok(RESERVED_LOCALS.includes(l), l);
 });
 
 test("session lifetime is explicit and matches the published retention text (EN and ES)", () => {
@@ -328,6 +355,69 @@ test("admin tools refuse a record that has a household, and non-org identities",
   patients.push(admin.id);
   const adminIdent = await prisma.userIdentity.create({ data: { auth0Sub: sub("google-oauth2", "adm"), provider: "google-oauth2", email: `${tag}.admin@${D}`, emailVerified: true, patientId: admin.id, linkedVia: "auto" } });
   assert.equal((await unlinkIdentity(adminIdent.id, { id: hh })).ok, false, "the admin account's sign-in is never unlinked by an officer");
+});
+
+// ── Role addresses on board records (DB). Every address here carries a +tag, so it can't match a real record. ──────
+const roleAddr = (local: string, n: string) => `${local}+${tag}${n}@${D}`;
+const record = (id: string) => prisma.patient.findUniqueOrThrow({ where: { id }, select: { id: true, role: true, email: true } });
+
+test("patient edit: a board record can't be changed to a role address; unchanged legacy addresses and families pass", async () => {
+  const board = await family("pe-board", { role: "board", board: "SECRETARY", email: em("pe-board") });
+  const former = await family("pe-former", { email: em("pe-former") });
+  await prisma.boardRole.create({ data: { patientId: former, role: "TREASURER", assignedBy: "test", active: false } });
+  const household = await family("pe-home");
+  const legacy = await family("pe-legacy", { role: "board", board: "PRESIDENT", email: roleAddr("president", "pe") });
+
+  const typed = `  ${roleAddr("vicepresident", "pe1").toUpperCase()}  `;
+  assert.equal(await roleAddressOnBoardRecord(await record(board), typed), true, "upper case and spaces");
+  assert.equal(await roleAddressOnBoardRecord(await record(board), roleAddr("Secretary", "pe2")), true, "mixed case and +tag");
+  assert.equal(await roleAddressOnBoardRecord(await record(former), roleAddr("treasurer", "pe3")), true, "a past board role still counts");
+  assert.equal(await roleAddressOnBoardRecord(await record(household), roleAddr("treasurer", "pe4")), false, "not a board record");
+  assert.equal(await roleAddressOnBoardRecord(await record(legacy), roleAddr("president", "pe").toUpperCase()), false, "the same address: not a change");
+  assert.equal(await roleAddressOnBoardRecord(await record(legacy), roleAddr("secretary", "pe5")), true, "one role address for another");
+  assert.equal(await roleAddressOnBoardRecord(await record(legacy), `${tag}.own@${D}`), false, "moving to their own address");
+  assert.equal(await roleAddressOnBoardRecord(await record(board), null), false);
+
+  const route = readFileSync("src/app/api/admin/patients/[id]/route.ts", "utf8");
+  const at = route.indexOf("roleAddressOnBoardRecord(existing, n.email)");
+  assert.ok(at > 0 && at < route.indexOf("$transaction"), "the edit route asks before it writes");
+});
+
+test("changing the HOEP email to a role address is refused and nothing is saved", async () => {
+  const bo = await boardOnly("ra-change");
+  const r = await setBoardOrgEmail(bo, `  ${roleAddr("Treasurer", "chg")}  `, { id: bo });
+  assert.deepEqual([r.ok, !r.ok && r.status, !r.ok && r.error], [false, 400, "role_address"]);
+  assert.equal((await record(bo)).email, `${tag}.ra-change@${D}`);
+});
+
+test("assigning a role to a record on a role address is refused and writes nothing", async () => {
+  const home = await family("ra-home", { email: roleAddr("secretary", "as").toUpperCase() });
+  const legacy = await family("ra-legacy", { role: "board", board: "SECRETARY", email: roleAddr("vicepresident", "as") });
+  for (const [id, roles, role] of [[home, 0, "patient"], [legacy, 1, "board"]] as const) {
+    const r = await assignBoardRole({ patientId: id, role: "TREASURER", admin: { id, email: em("actor") } });
+    assert.deepEqual([r.ok, !r.ok && r.status, !r.ok && r.error], [false, 409, "role_address"]);
+    assert.equal(await prisma.boardRole.count({ where: { patientId: id } }), roles);
+    assert.equal((await record(id)).role, role);
+  }
+});
+
+test("a merge never leaves a board record on a role address, and never keeps one as a sign-in alias", async () => {
+  const actor = await family("ra-actor");
+  const legacy = await family("ra-m1", { role: "board", consent: false, board: "SECRETARY", email: roleAddr("secretary", "mg") });
+  const home = await family("ra-m2", { email: em("ra-m2") });
+  for (const choice of ["survivor", "other"] as const) {
+    const p = await planMerge(prisma, home, legacy, { keepId: home, primaryEmail: choice });
+    assert.equal(p.ok, choice === "survivor", choice);
+    if (!p.ok) assert.equal(p.error, "role_address");
+  }
+  const refused = await mergePeople(home, legacy, actor, home, { primaryEmail: "other" });
+  assert.deepEqual([refused.ok, !refused.ok && refused.error], [false, "role_address"]);
+  assert.equal((await record(legacy)).role, "board", "nothing moved");
+
+  const done = await mergePeople(home, legacy, actor, home, { primaryEmail: "survivor" });
+  assert.ok(done.ok, JSON.stringify(done));
+  assert.equal((await record(home)).email, em("ra-m2"));
+  assert.equal(await prisma.patientAlias.count({ where: { patientId: home } }), 0);
 });
 
 // ── PATIENT_ONLY replacement ──────────────────────────────────────────────────
