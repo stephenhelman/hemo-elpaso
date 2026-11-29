@@ -31,7 +31,9 @@ These go beyond the audit's draft, so that the policy says what the code does:
 - The sentence about the menu being switched off (Phone calls).
 - That HOEP keeps the caller's number, encrypted, with each voicemail, uses it to call back, and that the President and
   Vice President can see it, each view recorded (Voicemail).
-- **Phone call records: 1 year.** Proposed. The daily job deletes older call records at the phone provider.
+- **Phone call records: 1 year.** Proposed. The daily job deletes older call records at the phone provider, and our own
+  (calls from the website and every call list entry, hand-logged too). The row shows as available while either phone
+  switch (`phone_system` or `phone_dialer`) is on.
 - **Counting actions:** that the counts use no cookies (the analytics provider's statement), that they never include a
   name, contact details, health information or typed text (only fixed values the code allows), and that none is
   collected on the family page or on personal links. Counting is switched off until the toggle and the Vercel setting
@@ -54,7 +56,7 @@ These go beyond the audit's draft, so that the policy says what the code does:
 | --- | --- |
 | Twilio | Answers and connects our calls and stores voicemails. {STATUS:phone_system} Calls from our board through the website. {STATUS:phone_dialer} Sends text messages. {STATUS:sms} |
 | Voicemail recordings {STATUS:phone_system} | No more than {VOICEMAIL_RETENTION}, then deleted |
-| Phone call records (number, time and length), and the time and length of a deleted voicemail {STATUS:phone_system} | 1 year |
+| Phone call records (number, time and length), and the time and length of a deleted voicemail {STATUS:phone_system\|phone_dialer} | 1 year |
 
 ## Español (borrador, por revisar)
 
@@ -72,4 +74,4 @@ These go beyond the audit's draft, so that the policy says what the code does:
 | --- | --- |
 | Twilio | Contesta y comunica nuestras llamadas y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms} |
 | Grabaciones de mensajes de voz {STATUS:phone_system} | No más de {VOICEMAIL_RETENTION}; después se borran |
-| Registros de llamadas (número, hora y duración), y la hora y duración de un mensaje de voz borrado {STATUS:phone_system} | 1 año |
+| Registros de llamadas (número, hora y duración), y la hora y duración de un mensaje de voz borrado {STATUS:phone_system\|phone_dialer} | 1 año |
