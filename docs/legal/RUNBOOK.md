@@ -75,6 +75,22 @@ admin@ → Settings → Feature toggles → "Phone line". Off: calls skip the me
 press 1), or the caller hears a notice with the website and email. Nothing is recorded. Messages already left stay on the
 Voicemail page and are still deleted on schedule. The officers are emailed about the change.
 
+## Calls from the website: day to day
+
+- Who: the President and Vice President; the Secretary and Treasurer only if admin@ gives them the permission (Settings →
+  Permissions). Reviewers call from the registration review queue and see contact details only, never health information.
+- Call only from the site for HOEP business. It shows HOEP's number and records who called, when and the result. Calls are
+  not recorded; don't record them yourself.
+- The site refuses a household without current contact consent. If a family asks not to be called, record the withdrawal on
+  the household page, and don't call them from your own phone either.
+- Calling hours are 9 a.m. to 8 p.m. Mountain Time. Outside them, call only if the family expects it.
+- In a review call, "Reached and confirmed" records the result only. Approving the household is still a separate decision.
+- When leaving a message, say your name and HOEP. Leave out anything about health.
+- "Ring my phone" rings your verified duty number; press 1 only when you are ready to be connected.
+- Records are kept 1 year. Deleting a household deletes its call records here; the phone provider's records follow the
+  1-year schedule (see "Deleting a caller's voicemails", step 6, to remove them sooner).
+- To stop all calls from the website: admin@ → Settings → Feature toggles → "Board calls from the website".
+
 ## Phone system (Twilio) console access
 
 Anyone who can sign in to the Twilio console can see callers' numbers and play recordings. Voicemail

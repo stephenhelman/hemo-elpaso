@@ -25,6 +25,18 @@ These override anything in the audit below that says otherwise.
 | Outage | A Twilio-hosted fallback (TwiML Bin), documented in `TWILIO_SETUP.md`. |
 | Build order | `fix/phone-prereqs`, `feat/twilio-foundation` (A), `feat/phone-ivr` (B). Voicemail (C) and policy v3 (D) after A and B are reviewed. |
 
+### Phase 2, the board dialer (2026-11-28, `feat/phone-dialer`)
+
+| Topic | Decision |
+| --- | --- |
+| Entry points | The invitation call list and the registration review queue. No household-page button yet. |
+| Ring my phone | A second way to call: the board member's verified duty number rings, press 1, then the family. Same result and logging. |
+| Consent | Contact consent must be a current yes, for every purpose, including confirmation calls. |
+| Calling hours | Warn outside 9 a.m. to 8 p.m. Mountain Time; never block. |
+| Later | A held line ("stay on the line": the board member's leg in a conference, families added one at a time). The call bar's state allows it; not built. |
+
+Setup, costs and tests: `TWILIO_SETUP.md`, "The board dialer".
+
 ## Findings fixed before the phone work (`fix/phone-prereqs`)
 
 1. A household merge moved neither `invitation_call_logs` nor `rsvp_requests`; both were deleted with the merged record

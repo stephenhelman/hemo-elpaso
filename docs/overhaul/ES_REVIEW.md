@@ -1418,3 +1418,116 @@ usted, like the rest of the policy.
 | --- | --- | --- |
 | second paragraph | **Counting actions on public pages.** {STATUS:analytics_events} We also count a few actions on public pages, such as sending a form, downloading a flyer or tapping our phone number. These counts use no cookies, never include your name, contact details, health information or anything you type, and are not collected on your family page or on personal links. | **Conteo de acciones en las páginas públicas.** {STATUS:analytics_events} También contamos algunas acciones en las páginas públicas, como enviar un formulario, descargar un volante o tocar nuestro número de teléfono. Estos conteos no usan cookies, nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba, y no se recogen en su página familiar ni en enlaces personales. |
 | toggle: analytics_events | Counting actions on public pages (web analytics) | Conteo de acciones en las páginas públicas (estadísticas web) |
+
+## Board dialer (feat/phone-dialer)
+
+### Call bar (`src/translation/dialer.ts`)
+
+`{x}` stands for a time or a masked number.
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| bar | Call bar | Barra de llamada |
+| call | Call | Llamar |
+| callHere | Call from this device | Llamar desde este dispositivo |
+| callAnyway | Call anyway from this device | Llamar de todos modos desde este dispositivo |
+| ringMe | Ring my phone | Llamar a mi teléfono |
+| ringMeAnyway | Call anyway: ring my phone | Llamar de todos modos: a mi teléfono |
+| ringMeHint | Your phone rings first. Press 1 and we call the family. Calling this way costs more per minute. | Primero suena su teléfono. Oprima 1 y llamamos a la familia. Así cada minuto cuesta más. |
+| cancel | Cancel | Cancelar |
+| close | Close | Cerrar |
+| finishFirst | Finish the current call and its result first. | Primero termine la llamada actual y guarde su resultado. |
+| afterHours | It is {x} in El Paso, outside calling hours (9 a.m. to 8 p.m.). Call only if the family expects it. | En El Paso son las {x}, fuera del horario de llamadas (9 a.m. a 8 p.m.). Llame solo si la familia lo espera. |
+| allowMic | Allow the microphone if your browser asks. | Permita el micrófono si el navegador lo pide. |
+| connecting | Connecting… | Conectando… |
+| ringing | Ringing… | Sonando… |
+| connected | Connected | Conectado |
+| reconnecting | Connection lost. Trying to reconnect… | Se perdió la conexión. Intentando reconectar… |
+| keepOpen | Keep this page open and the screen on during the call. | Deje esta página abierta y la pantalla encendida durante la llamada. |
+| mute | Mute | Silenciar |
+| unmute | Unmute | Activar micrófono |
+| muted | Your microphone is off. | Su micrófono está apagado. |
+| keypad | Keypad | Teclado |
+| hideKeypad | Hide keypad | Ocultar teclado |
+| hangUp | Hang up | Colgar |
+| pressed | Pressed | Marcado |
+| ownRinging | Ringing your phone {x}. Answer it and press 1. | Llamando a su teléfono {x}. Conteste y oprima 1. |
+| ownCalling | Calling the family… | Llamando a la familia… |
+| ownHint | Use your phone’s keypad for menus, and hang up on your phone. | Use el teclado de su teléfono para los menús y cuelgue desde su teléfono. |
+| checking | Checking how the call ended… | Revisando cómo terminó la llamada… |
+| howDidItGo | How did it go? | ¿Cómo le fue? |
+| save | Save result | Guardar resultado |
+| saving | Saving… | Guardando… |
+| skip | Skip | Omitir |
+| saved | Result saved | Resultado guardado |
+| noMicRingMe | You can use “Ring my phone” instead. | Puede usar “Llamar a mi teléfono”. |
+
+### How a call ended, results and purposes
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| end: completed | Call ended | La llamada terminó |
+| end: ended | Call ended | La llamada terminó |
+| end: you_hung_up | You hung up | Usted colgó |
+| end: dropped | The call dropped: the connection was lost | Se cortó la llamada: se perdió la conexión |
+| end: no_answer | Nobody answered | Nadie contestó |
+| end: busy | The line was busy | La línea estaba ocupada |
+| end: failed | The call did not go through | La llamada no se pudo completar |
+| end: canceled | The call ended before anyone answered | La llamada terminó antes de que contestaran |
+| end: refused | No call was made: this household can’t be called now. Reload the page. | No se llamó: ahora no se puede llamar a este hogar. Recargue la página. |
+| end: line_not_answered | Your phone wasn’t answered, so the family wasn’t called | No contestó su teléfono, así que no se llamó a la familia |
+| end: not_accepted | 1 wasn’t pressed, so the family wasn’t called | No se oprimió 1, así que no se llamó a la familia |
+| end: captured | Test mode. No phone was rung. | Modo de prueba. No sonó ningún teléfono. |
+| result: REACHED | Reached | Hablamos |
+| result: VOICEMAIL | Left voicemail | Dejé mensaje de voz |
+| result: REACHED_CONFIRMED | Reached and confirmed | Hablamos y confirmó |
+| result: NO_ANSWER | No answer | No contestaron |
+| result: WRONG_NUMBER | Wrong number | Número equivocado |
+| result: CALLBACK_NEEDED | Call back later | Llamar más tarde |
+| purpose: invitation | Invitation call | Llamada de invitación |
+| purpose: confirmation | Confirmation call | Llamada de confirmación |
+| purpose: verification | Registration review call | Llamada de revisión de registro |
+
+### Problems
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| bad_request | Something went wrong. Reload the page. | Algo salió mal. Recargue la página. |
+| forbidden | You don’t have permission to make this call. | No tiene permiso para hacer esta llamada. |
+| dialer_off | Calls from the website are switched off. | Las llamadas desde el sitio web están desactivadas. |
+| not_found | That record wasn’t found. Reload the page. | No se encontró ese registro. Recargue la página. |
+| merged | This household was merged into another record. Reload the page. | Este hogar se unió a otro registro. Recargue la página. |
+| no_consent | There is no current consent to contact this family. Don’t call from the website. | No hay consentimiento vigente para contactar a esta familia. No llame desde el sitio web. |
+| no_phone | No phone number on file. | No hay número de teléfono registrado. |
+| bad_number | The number on file isn’t a US number the website can call. Check the household record. | El número registrado no es un número de EE. UU. al que el sitio pueda llamar. Revise el registro del hogar. |
+| not_in_queue | This household is no longer waiting for review. Reload the page. | Este hogar ya no está en espera de revisión. Recargue la página. |
+| not_on_call_list | This household is no longer on this event’s call list. Reload the page. | Este hogar ya no está en la lista de llamadas del evento. Recargue la página. |
+| no_duty_number | You have no verified duty number. admin@ adds one under Settings → Phone. | No tiene un número de guardia verificado. admin@ lo agrega en Configuración → Teléfono. |
+| rate_limited | Too many calls in the last hour. Wait and try again. | Demasiadas llamadas en la última hora. Espere e intente de nuevo. |
+| not_configured | Calling isn’t set up yet. | Las llamadas aún no están configuradas. |
+| call_failed | The phone provider didn’t place the call. Try again. | El proveedor telefónico no hizo la llamada. Intente de nuevo. |
+| not_dialed | The family wasn’t called, so there is no result to save. | No se llamó a la familia, así que no hay resultado que guardar. |
+| already_saved | A result was already saved for this call. | Ya se guardó un resultado de esta llamada. |
+| mic_denied | The microphone is blocked. Allow it for this site in your browser or phone settings, reload, and try again. | El micrófono está bloqueado. Permítalo para este sitio en los ajustes del navegador o del teléfono, recargue e intente de nuevo. |
+| mic_unavailable | No microphone could be used. Close other apps that are using it and try again. | No se pudo usar ningún micrófono. Cierre otras aplicaciones que lo usen e intente de nuevo. |
+| unsupported | This browser can’t make calls. Open the site in Safari or Chrome. | Este navegador no puede hacer llamadas. Abra el sitio en Safari o Chrome. |
+| connection | The call couldn’t connect. Check your internet connection and try again. | No se pudo conectar la llamada. Revise su conexión a internet e intente de nuevo. |
+| network | The website couldn’t be reached. Check your connection. | No se pudo comunicar con el sitio web. Revise su conexión. |
+
+### Spoken to the board member ("Ring my phone", `src/lib/phone/prompts.ts`)
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| dialer_screen | This is Hemophilia Outreach of El Paso. Press 1 to call the family you chose. | Le llama Hemophilia Outreach of El Paso. Oprima 1 para llamar a la familia que eligió. |
+| dialer_not_accepted | No call was made. Goodbye. | No se hizo ninguna llamada. Adiós. |
+| dialer_unavailable | This call can no longer be placed. Check the website. Goodbye. | Esta llamada ya no se puede hacer. Revise el sitio web. Adiós. |
+| dialer_busy | The line is busy. | La línea está ocupada. |
+| dialer_no_answer | Nobody answered. | Nadie contestó. |
+| dialer_failed | The call did not go through. | La llamada no se pudo completar. |
+
+### Elsewhere
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| permission | Call families from the website (HOEP’s number) | Llamar a familias desde el sitio web (número de HOEP) |
+| permission lock | Only the President, Vice President, Secretary and Treasurer can hold this. | Solo pueden tenerlo la presidencia, la vicepresidencia, la secretaría y la tesorería. |
