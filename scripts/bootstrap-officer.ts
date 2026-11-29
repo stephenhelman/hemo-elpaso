@@ -12,7 +12,8 @@ config({ path: ".env.local" });
 config();
 import { BoardRoleType, PrismaClient } from "@prisma/client";
 import { seedEmailTemplates } from "../prisma/seeds/email-templates";
-import { mailbox } from "../src/lib/site";
+import { emailDomain, mailbox } from "../src/lib/site";
+import { isRoleAddress } from "../src/lib/identity/role-addresses";
 import { DEFAULT_MATRIX } from "../src/lib/permission-catalog";
 import { matrixToCells } from "../src/lib/permission-rules";
 
@@ -26,6 +27,7 @@ async function main() {
   const email = emailArg.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { console.error("Invalid email"); process.exit(1); }
   if (email === mailbox("admin").toLowerCase()) { console.error("The organizational admin account can never be an officer."); process.exit(1); }
+  if (isRoleAddress(email, emailDomain())) { console.error("Role addresses are aliases. Use the person's own HOEP address."); process.exit(1); }
 
   const prisma = new PrismaClient();
   await seedEmailTemplates();

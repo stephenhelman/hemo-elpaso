@@ -24,6 +24,8 @@ import {
 } from "lucide-react";
 import toast from "react-hot-toast";
 import { useConfirm } from "@/hooks/useConfirm";
+import { RESERVED_LOCALS, SEND_AS_LOCALS } from "@/lib/identity/role-addresses";
+import { roleAddressText } from "@/translation/roleAddresses";
 
 // -------------------------------------------------------
 // Types
@@ -56,6 +58,7 @@ interface PatientResult {
 interface Props {
   boardRoles: BoardRoleRecord[];
   canAssign: boolean;
+  locale: "en" | "es";
 }
 
 // -------------------------------------------------------
@@ -91,15 +94,9 @@ const COMMUNITY_ROLES = [
   "BOARD_MEMBER_AT_LARGE",
 ];
 
-const ROLE_FROM_EMAILS: Record<string, string> = {
-  PRESIDENT: mailbox("president"),
-  VICE_PRESIDENT: mailbox("vicepresident"),
-  TREASURER: mailbox("treasurer"),
-  SECRETARY: mailbox("secretary"),
-  EVENTS_COORDINATOR: mailbox("events"),
-  SPONSOR_LIAISON: mailbox("sponsors"),
-  COMMUNICATIONS_LEAD: mailbox("communications"),
-};
+const ROLE_FROM_EMAILS: Record<string, string> = Object.fromEntries(
+  Object.entries(SEND_AS_LOCALS).flatMap(([role, local]) => (local ? [[role, mailbox(local)]] : [])),
+);
 
 // -------------------------------------------------------
 // Main component
@@ -107,8 +104,10 @@ const ROLE_FROM_EMAILS: Record<string, string> = {
 export default function BoardManagementClient({
   boardRoles,
   canAssign,
+  locale,
 }: Props) {
   const router = useRouter();
+  const roleText = roleAddressText[locale];
   const { confirm, ConfirmDialog } = useConfirm();
   const [showHistory, setShowHistory] = useState(false);
   const [showAssignForm, setShowAssignForm] = useState(false);
@@ -203,6 +202,7 @@ export default function BoardManagementClient({
         {/* Invite board member form */}
         {showInviteForm && canAssign && (
           <InviteBoardMemberForm
+            roleAddressMsg={roleText.record}
             onSuccess={() => {
               setShowInviteForm(false);
               router.refresh();
@@ -214,6 +214,7 @@ export default function BoardManagementClient({
         {/* Assign role form */}
         {showAssignForm && canAssign && (
           <AssignRoleForm
+            roleAddressMsg={roleText.record}
             onSuccess={() => {
               setShowAssignForm(false);
               router.refresh();
@@ -241,6 +242,7 @@ export default function BoardManagementClient({
                 const record = executiveRoles.find((r) => r.role === role);
                 return (
                   <BoardRoleCard
+                    roleAddressMsg={roleText.record}
                     key={role}
                     roleKey={role}
                     record={record ?? null}
@@ -264,6 +266,7 @@ export default function BoardManagementClient({
             <div className="space-y-3">
               {communityRoles.map((record) => (
                 <BoardRoleCard
+                  roleAddressMsg={roleText.record}
                   key={record.id}
                   roleKey={record.role}
                   record={record}
@@ -321,6 +324,17 @@ export default function BoardManagementClient({
             )}
           </div>
         )}
+
+        {/* Read only: the list lives in lib/identity/role-addresses.ts */}
+        <section className="rounded-xl border border-neutral-200 bg-white p-5">
+          <h3 className="text-sm font-semibold text-neutral-900">{roleText.listTitle}</h3>
+          <p className="mt-1 text-xs text-neutral-500">{roleText.listNote}</p>
+          <ul className="mt-3 grid gap-x-4 gap-y-1 text-xs text-neutral-700 sm:grid-cols-2 lg:grid-cols-3">
+            {RESERVED_LOCALS.map((local) => (
+              <li key={local} className="break-all font-mono">{mailbox(local)}</li>
+            ))}
+          </ul>
+        </section>
       </div>
     </>
   );
@@ -335,7 +349,9 @@ function BoardRoleCard({
   canAssign,
   onRemove,
   getPatientName,
+  roleAddressMsg,
 }: {
+  roleAddressMsg: string;
   roleKey: string;
   record: BoardRoleRecord | null;
   canAssign: boolean;
@@ -407,7 +423,7 @@ function BoardRoleCard({
             )}
           </div>
           <p className="text-sm text-neutral-500">{record.patient.email}</p>
-          <OrgSignIn patient={record.patient} />
+          <OrgSignIn patient={record.patient} roleAddressMsg={roleAddressMsg} />
 
           {/* From email */}
           <div className="mt-3 flex items-center gap-2">
@@ -501,7 +517,9 @@ function BoardRoleCard({
 function AssignRoleForm({
   onSuccess,
   onCancel,
+  roleAddressMsg,
 }: {
+  roleAddressMsg: string;
   onSuccess: () => void;
   onCancel: () => void;
 }) {
@@ -565,7 +583,7 @@ function AssignRoleForm({
         onSuccess();
       } else {
         const data = await res.json();
-        toast.error(data.error || "Failed to assign role");
+        toast.error(data.error === "role_address" ? roleAddressMsg : data.error || "Failed to assign role");
       }
     } catch {
       toast.error("Failed to assign role");
@@ -746,7 +764,9 @@ function AssignRoleForm({
 function InviteBoardMemberForm({
   onSuccess,
   onCancel,
+  roleAddressMsg,
 }: {
+  roleAddressMsg: string;
   onSuccess: () => void;
   onCancel: () => void;
 }) {
@@ -778,7 +798,7 @@ function InviteBoardMemberForm({
         );
         onSuccess();
       } else {
-        toast.error(data.error || "Failed to invite board member");
+        toast.error(data.error === "role_address" ? roleAddressMsg : data.error || "Failed to invite board member");
       }
     } catch {
       toast.error("Failed to invite board member");
@@ -890,7 +910,7 @@ function InviteBoardMemberForm({
  * Org sign-in of one board record. The settings-only admin sets the org email and can unlink an org sign-in. Records
  * that carry household data show a note instead: the President/VP handles those (separation of duties).
  */
-function OrgSignIn({ patient }: { patient: BoardRoleRecord["patient"] }) {
+function OrgSignIn({ patient, roleAddressMsg }: { patient: BoardRoleRecord["patient"]; roleAddressMsg: string }) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(patient.email ?? "");
@@ -906,7 +926,7 @@ function OrgSignIn({ patient }: { patient: BoardRoleRecord["patient"] }) {
       const res = await fetch(url, init);
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        const msg: Record<string, string> = { not_org_email: "Use a HOEP email address.", email_in_use: "Another record already uses this email.", invalid_email: "That is not a valid email." };
+        const msg: Record<string, string> = { role_address: roleAddressMsg, not_org_email: "Use a HOEP email address.", email_in_use: "Another record already uses this email.", invalid_email: "That is not a valid email." };
         toast.error(msg[data.error] ?? "Could not save");
         return;
       }

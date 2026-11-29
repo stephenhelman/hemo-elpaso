@@ -1,6 +1,8 @@
 import { createHash } from "crypto";
 import type { Prisma, PrismaClient } from "@prisma/client";
 import { HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
+import { emailDomain } from "@/lib/site";
+import { isRoleAddress } from "./role-addresses";
 import { chooseSurvivor } from "./rules";
 import {
   normEmail, openRequestsToWithdraw, pairMembers, pickCheckIn, pickInvitation, pickMember, pickRsvp, resolveConsents, resolveEmail, resolvePhone, unionList,
@@ -199,6 +201,9 @@ export async function planMerge(db: Db, aId: string, bId: string, opts: MergeOpt
 
   // Contact details
   const email = resolveEmail(keep.email, drop.email, opts.primaryEmail);
+  // A merge never leaves a board record (either side's) on a role address.
+  const staysBoard = [sk, sd].some((r) => r.role === "board" || r.boardRoles.length > 0);
+  if (staysBoard && isRoleAddress(email.primary, emailDomain())) return { ok: false, status: 409, error: "role_address" };
   if (email.conflict) conflicts.push({ kind: "email", label: "The two records have different emails", kept: email.primary, dropped: email.alias, rule: "primary_by_choice_other_kept_as_sign_in_alias" });
   const keepPhone = keep.contactProfile?.phone ?? null, dropPhone = drop.contactProfile?.phone ?? null;
   const phone = resolvePhone(keepPhone, dropPhone, opts.primaryPhone);

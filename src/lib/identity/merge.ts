@@ -6,6 +6,8 @@ import { recomputeHousehold } from "@/lib/households/sync";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
 import { announceCleared, onOrgEmailChange, repointPhoneMember } from "@/lib/phone/members";
 import { repointDutyOwner } from "@/lib/phone/store";
+import { emailDomain } from "@/lib/site";
+import { isRoleAddress } from "./role-addresses";
 import { planMerge, type MergeOptions, type MergePlan, type RecordSummary, type Db } from "./merge-plan";
 import { unionList } from "./merge-rules";
 
@@ -286,6 +288,8 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   // the other address stays a sign-in alias (matching only; never emailed). The dropped record's own aliases follow.
   const aliasSet = new Set<string>([...(ins.email.alias ? [ins.email.alias] : []), ...(await tx.patientAlias.findMany({ where: { patientId: dropId }, select: { email: true } })).map((a) => a.email)]);
   if (ins.email.primary) aliasSet.delete(ins.email.primary);
+  // a role address is nobody's own: it is never kept as a way to match a sign-in
+  for (const a of Array.from(aliasSet)) if (isRoleAddress(a, emailDomain())) aliasSet.delete(a);
   await tx.patientAlias.deleteMany({ where: { patientId: dropId } });
   if (aliasSet.size) await tx.patientAlias.createMany({ data: Array.from(aliasSet).map((email) => ({ patientId: keepId, email, source: "merge" })), skipDuplicates: true });
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Cookies from "js-cookie";
 import toast from "react-hot-toast";
+import { roleAddressText } from "@/translation/roleAddresses";
 
 interface Summary {
   id: string; name: string; email: string | null; phone: string | null; role: string; boardRoles: string[]; hasHousehold: boolean; createdAt: string;
@@ -63,11 +65,16 @@ export default function MergeDialog({ aId, bId, onClose, onDone }: { aId: string
   const [choose, setChoose] = useState<Summary[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [roleRefused, setRoleRefused] = useState(false);
+  const roleText = roleAddressText[Cookies.get("locale") === "es" ? "es" : "en"];
 
   const preview = useCallback(async () => {
     setErr(null);
+    setRoleRefused(false);
     const r = await post(`/api/admin/patients/${aId}/merge/preview`, { otherId: bId, keepId, primaryEmail: email, primaryPhone: phone });
     if (r.data?.error === "needs_keep_choice") { setChoose(r.data.summaries); setPlan(null); return; }
+    // the email radios only show with a plan, so a refused role address needs its own way to the other email
+    if (r.data?.error === "role_address") { setPlan(null); setChoose(null); setRoleRefused(true); return; }
     if (!r.ok) { setPlan(null); setChoose(null); setErr(r.data?.error === "admin_record" ? "The settings-only admin account can't be merged." : r.data?.error === "already_merged" ? "One of these records was already merged." : "Could not prepare the merge."); return; }
     setChoose(null); setPlan(r.data.plan);
   }, [aId, bId, keepId, email, phone]);
@@ -94,6 +101,12 @@ export default function MergeDialog({ aId, bId, onClose, onDone }: { aId: string
           <button className="text-sm underline" onClick={onClose}>Close</button>
         </div>
         {err && <p className="text-sm text-red-700">{err}</p>}
+        {roleRefused && (
+          <div role="alert" className="space-y-2">
+            <p className="text-sm text-red-700">{roleText.merge}</p>
+            <button className={`${btn} border border-neutral-300`} onClick={() => setEmail((e) => (e === "survivor" ? "other" : "survivor"))}>{roleText.useOther}</button>
+          </div>
+        )}
 
         {choose && (
           <div className="space-y-3">

@@ -1,8 +1,9 @@
-import { mailbox, siteUrl } from "@/lib/site";
+import { emailDomain, mailbox, siteUrl } from "@/lib/site";
 import { AuditAction, BoardRoleType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email-service";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
+import { isRoleAddress, titleLocal } from "@/lib/identity/role-addresses";
 
 /** The settings-only account: Patient.role "admin", or the organizational admin mailbox (admin@<mail domain>). */
 export function isAdminAccount(p: { role: string; email: string | null } | null): boolean {
@@ -45,6 +46,10 @@ export async function assignBoardRole(params: {
   const target = await prisma.patient.findUnique({ where: { id: patientId }, select: { role: true, email: true } });
   if (isAdminAccount(target)) {
     return { ok: false, status: 409, error: "admin_cannot_hold_board_role" };
+  }
+  // A record on a role address gets no new role until its email is the person's own.
+  if (isRoleAddress(target?.email, emailDomain())) {
+    return { ok: false, status: 409, error: "role_address" };
   }
 
   // Check if this patient already has this role (active)
@@ -113,7 +118,7 @@ export async function assignBoardRole(params: {
     const lang = (boardRole.patient.preferredLanguage === "es" ? "es" : "en") as "en" | "es";
     const roleTitles = ROLE_TITLE[role as BoardRoleType];
     const roleTitle = roleTitles ? roleTitles[lang] : role;
-    const roleEmail = boardRole.fromEmail ?? mailbox(role.toLowerCase().replace(/_/g, ""));
+    const roleEmail = boardRole.fromEmail ?? mailbox(titleLocal(role));
     const contactProfile = boardRole.patient.contactProfile;
     const patientName = contactProfile
       ? `${contactProfile.firstName} ${contactProfile.lastName}`

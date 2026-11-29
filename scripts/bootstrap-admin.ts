@@ -18,7 +18,8 @@ config({ path: ".env.local" });
 config();
 import { PrismaClient } from "@prisma/client";
 import { seedEmailTemplates } from "../prisma/seeds/email-templates";
-import { mailbox } from "../src/lib/site";
+import { emailDomain, mailbox } from "../src/lib/site";
+import { isRoleAddress } from "../src/lib/identity/role-addresses";
 import { DEFAULT_MATRIX } from "../src/lib/permission-catalog";
 import { matrixToCells } from "../src/lib/permission-rules";
 
@@ -29,6 +30,10 @@ async function main() {
   const lastName = lastArg ?? "Admin";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     console.error("Invalid email");
+    process.exit(1);
+  }
+  if (email !== mailbox("admin").toLowerCase() && isRoleAddress(email, emailDomain())) {
+    console.error("That is a role address. Use admin@ or an address that is not a role's.");
     process.exit(1);
   }
 
