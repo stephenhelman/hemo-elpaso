@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { resolvePermissions } from "@/lib/permissions";
 import { readMatrixFresh } from "@/lib/permission-matrix";
 import type { Permission } from "@/lib/permission-catalog";
+import { ringNumber } from "@/lib/phone/eligibility";
 import { boardPeople, readRouting } from "@/lib/phone/store";
 import { hoepNumber } from "@/lib/twilio/config";
 
@@ -19,12 +20,14 @@ export async function loadActor(userId: string): Promise<DialerActor | null> {
 }
 
 /**
- * The number "Ring my phone" rings: this person's verified duty number from the phone routing (the newest if there are
- * several), while they hold a board role. It is read when needed and never copied anywhere else.
+ * The number "Ring my phone" rings: this person's verified duty number from the phone routing (the one they chose on
+ * their "My phone" page, otherwise the newest), while they hold a board role. It is read when needed and never copied
+ * anywhere else.
  */
 export async function dutyNumberFor(userId: string): Promise<string | null> {
-  const [routing, people] = await Promise.all([readRouting(), boardPeople()]);
+  const [routing, people, member] = await Promise.all([
+    readRouting(), boardPeople(), prisma.phoneMember.findUnique({ where: { patientId: userId }, select: { ringNumberId: true } }),
+  ]);
   if (!people.some((p) => p.id === userId)) return null;
-  const mine = routing.numbers.filter((n) => n.ownerId === userId && n.verifiedAt && n.number !== hoepNumber()).sort((a, b) => b.verifiedAt!.localeCompare(a.verifiedAt!));
-  return mine[0]?.number ?? null;
+  return ringNumber(routing, userId, member?.ringNumberId ?? null, hoepNumber())?.number ?? null;
 }

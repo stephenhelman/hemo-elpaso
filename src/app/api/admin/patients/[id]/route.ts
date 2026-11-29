@@ -10,6 +10,7 @@ import { setFlyerDelivery } from "@/lib/flyers/delivery";
 import { defaultFlyerDelivery } from "@/lib/flyers";
 import { addressColumns } from "@/lib/address/validate";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
+import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
 
 type Ctx = { params: { id: string } };
 
@@ -52,7 +53,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   // Consent is NOT changed here. The consent panel (POST /api/admin/patients/:id/consents) is the only board path:
   // it requires a reason and never lets the board turn a consent on without the family having asked.
 
-  await prisma.$transaction(async (tx) => {
+  const phoneCleared = await prisma.$transaction(async (tx) => {
     await tx.patient.update({
       where: { id: existing.id },
       data: {
@@ -69,7 +70,10 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
       create: { patientId: existing.id, firstName: n.firstName, lastName: n.lastName, phone: n.phone, ...nextAddr },
     });
     if ((cp?.phone ?? null) !== n.phone) await lapseSmsConsent(tx, { patientId: existing.id }, n.phone, admin!.id);
+    // a board member's own household record: a changed org email clears their phone line eligibility
+    return onOrgEmailChange(tx, { patientId: existing.id, before: existing.email, after: n.email, actor: { type: "board", id: admin!.id } });
   });
+  if (phoneCleared) await announceCleared(existing.id);
 
   // Flyer delivery: an explicit choice, or (when the email was removed) the default for what the household still has.
   // Through the shared setter so every change is logged (household id + field name only).

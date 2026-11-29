@@ -55,6 +55,19 @@ export async function mutateRouting(
   }, { timeout: 15_000 });
 }
 
+/** Their numbers must be verified again before they can be rung (their org email changed; ./members.ts). */
+export async function unverifyNumbersOf(tx: Prisma.TransactionClient, ownerId: string): Promise<number> {
+  const row = await tx.appSetting.findUnique({ where: { key: ROUTING_KEY }, select: { value: true } });
+  if (!row) return 0;
+  await tx.$queryRaw`SELECT "key" FROM app_settings WHERE "key" = ${ROUTING_KEY} FOR UPDATE`;
+  const routing = await readRouting(tx);
+  const mine = routing.numbers.filter((n) => n.ownerId === ownerId && (n.verifiedAt || n.challenge));
+  if (mine.length === 0) return 0;
+  for (const n of mine) Object.assign(n, { verifiedAt: null, challenge: null });
+  await tx.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue } });
+  return mine.length;
+}
+
 /** A household merge folded one person into another: their duty numbers follow (lib/identity/merge.ts). */
 export async function repointDutyOwner(tx: Prisma.TransactionClient, fromId: string, toId: string): Promise<number> {
   const row = await tx.appSetting.findUnique({ where: { key: ROUTING_KEY }, select: { value: true } });
