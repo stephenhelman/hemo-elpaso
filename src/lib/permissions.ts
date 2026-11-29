@@ -111,6 +111,24 @@ export async function requirePermission(
 }
 
 // -------------------------------------------------------
+// requireBoardMember — for what a board member does about THEMSELVES (their own phone settings, the pledge). No
+// permission: any active board role. The settings-only admin account is not a board member. Routes that use it must
+// act only on admin.id.
+// -------------------------------------------------------
+export const isBoardMember = (admin: Pick<AdminWithPermissions, "isSettingsAdmin" | "boardRoles"> | null): boolean =>
+  !!admin && !admin.isSettingsAdmin && admin.boardRoles.some((r) => r.active);
+
+export async function requireBoardMember(): Promise<
+  | { admin: AdminWithPermissions; error: null }
+  | { admin: null; error: NextResponse }
+> {
+  const admin = await getAdminWithPermissions();
+  if (!admin) return { admin: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
+  if (!isBoardMember(admin)) return { admin: null, error: NextResponse.json({ error: "not_board" }, { status: 403 }) };
+  return { admin, error: null };
+}
+
+// -------------------------------------------------------
 // requireAnyPermission — for routes that accept multiple permissions
 // -------------------------------------------------------
 export async function requireAnyPermission(

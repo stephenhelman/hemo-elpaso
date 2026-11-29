@@ -176,7 +176,12 @@ test("the permissions API is gated by canManagePermissions first, and the recap 
 test("no admin API route is left without requirePermission/requireAnyPermission", async () => {
   const { execSync } = await import("node:child_process");
   const files = execSync("find src/app/api/admin -name route.ts", { encoding: "utf8" }).trim().split("\n");
-  for (const f of files) assert.match(readFileSync(f, "utf8"), /requirePermission|requireAnyPermission/, f);
+  for (const f of files) {
+    // a board member's own settings need no permission, only a board role; nowhere else may use that
+    const own = f.startsWith("src/app/api/admin/my-phone/");
+    assert.match(readFileSync(f, "utf8"), own ? /requireBoardMember\(\)/ : /requirePermission|requireAnyPermission/, f);
+    if (!own) assert.ok(!readFileSync(f, "utf8").includes("requireBoardMember"), f);
+  }
 });
 
 test("the board-role assignment code refuses the admin account", () => {

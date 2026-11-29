@@ -18,6 +18,7 @@ import {
   Shield,
   PenSquare,
   Voicemail,
+  Smartphone,
 } from "lucide-react";
 
 export const adminSidebarTranslation = {
@@ -95,6 +96,12 @@ export const adminNavItemsTranslation = [
     icon: Voicemail,
   },
   {
+    href: "/admin/my-phone",
+    en: "My phone",
+    es: "Mi teléfono",
+    icon: Smartphone,
+  },
+  {
     href: "/admin/audit-logs",
     en: "Audit Log",
     es: "Registro de Auditoría",
@@ -131,9 +138,13 @@ export const ADMIN_NAV_PERMISSIONS: Record<string, string | string[]> = {
   "/admin/studio": "canEditSiteContent",
 };
 
+/** Pages a board member has about themselves: any active board role, no permission; never the admin account. */
+export const BOARD_MEMBER_NAV: readonly string[] = ["/admin/my-phone"];
+
 /** The one filter used by BOTH the desktop sidebar and the mobile drawer, so they can never drift apart. */
-export function visibleAdminNavItems(can: (permission: string) => boolean) {
+export function visibleAdminNavItems(can: (permission: string) => boolean, boardMember = false) {
   return adminNavItemsTranslation.filter((item) => {
+    if (BOARD_MEMBER_NAV.includes(item.href)) return boardMember;
     const required = ADMIN_NAV_PERMISSIONS[item.href];
     if (!required) return true;
     return Array.isArray(required) ? required.some(can) : can(required);
