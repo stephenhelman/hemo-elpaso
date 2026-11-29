@@ -1848,17 +1848,23 @@ model PhoneMember {
   @@map("phone_members")
 }
 
-/// A signed confidentiality pledge (content/legal/pledge.ts). Never edited: a pledge that no longer counts is voided.
+/// A signed confidentiality pledge (content/legal/pledge.ts). Kept permanently: it outlives the person's record. The
+/// signature is never edited; a pledge that no longer counts is voided. personName, orgEmail and textHash are the
+/// snapshot taken at signing.
 model ConfidentialityPledge {
   id         String    @id @default(uuid())
-  patientId  String
-  patient    Patient   @relation("PledgeSigner", fields: [patientId], references: [id], onDelete: Cascade)
+  patientId  String? // null once the record is deleted; the snapshot stays
+  patient    Patient?  @relation("PledgeSigner", fields: [patientId], references: [id], onDelete: SetNull)
   version    String
   language   String // en | es: the language it was read and signed in (CHECK in the migration)
   signedName String
   signedAt   DateTime  @default(now())
   voidedAt   DateTime?
   voidReason String? // ORG_EMAIL_CHANGED
+  personName String? // the record's name at signing
+  orgEmail   String? // the record's HOEP email at signing (null if it had none)
+  textHash   String? // SHA-256 of the text read, in the signed language (lib/phone/pledge.ts pledgeTextHash)
+  leftAt     DateTime? // left the board, or the record was deleted
 
   @@index([patientId, version])
   @@map("confidentiality_pledges")

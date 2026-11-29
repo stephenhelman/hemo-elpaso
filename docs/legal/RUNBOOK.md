@@ -14,7 +14,7 @@ For board use only, not published. Every request is handled by the President or 
 | --- | --- |
 | See my information | Open the household in the admin. Send a plain summary of what's on file. Leave out board notes and logs |
 | Correct it | Edit the household record. Confirm back to them |
-| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
+| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
 | Delete my voicemails | See "Deleting a caller's voicemails" below. Confirm back |
 | Remove one household member | Use Remove member on the household page. Confirm back |
 | Remove a photo | Find it in the event's photos and delete it (unapprove is not enough). Check social media posts too. Confirm back |
@@ -30,7 +30,7 @@ Log the completion date. If anything couldn't be done (for example, a copy held 
 | Runbook step | Admin action |
 | --- | --- |
 | See / correct | Admin → Patients → open the household (edit form, household panel, consent history) |
-| Delete everything | Patients → household → "Delete" panel (type DELETE). Cascades to members, consents, RSVPs, check-ins |
+| Delete everything | Patients → household → "Delete" panel (type DELETE). Cascades to members, consents, RSVPs, check-ins. Signed confidentiality pledges are kept |
 | Remove one household member | Household panel → "Remove member" |
 | Remove a photo | Event → Photos → trash icon (deletes both sizes from storage). Deleting a whole event now deletes all its photos and flyers too |
 | Stop contacting me | Patients → household → untick "Data and contact" consent and save (records a withdrawal). Then "Cancel RSVP" next to each upcoming RSVP if they ask (no email is sent) |

@@ -53,3 +53,6 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
     callers in New Mexico or Mexico? Is leaving a message enough as consent?
 30. **A health detail left anyway.** If a caller leaves medical details despite the request, do any duties follow beyond
     limiting access to the President and Vice President and deleting it on schedule?
+31. **Keeping signed pledges.** We keep a board member's signed confidentiality pledge permanently (their name, HOEP
+    email, the pledge version and the dates they signed and left), and the Privacy Policy says so. Is that acceptable
+    when the board member asks us to delete their record? If not, how long may we keep it, and what must we tell them?

@@ -1624,3 +1624,14 @@ usted, like the rest of the policy.
 | roleAddresses.listTitle | These addresses can’t be used as a person’s record email | Estas direcciones no se pueden usar como correo del registro de una persona |
 | roleAddresses.listNote | Each belongs to a role, a group or the system. Adding +something before the @ doesn’t change that. admin@ is only for the settings account. | Cada una pertenece a un cargo, a un grupo o al sistema. Agregar +algo antes de la @ no cambia eso. admin@ es solo para la cuenta de configuración. |
 | adminPatients.roleAddressError | That is a role address. Use the person’s own HOEP address. | Esa es una dirección de cargo. Use el correo propio de la persona en HOEP. |
+
+## Keeping signed pledges (fix/pledge-retention)
+
+**NEEDS REVIEW.** Written in usted. The pledge keeps version 1 (nobody in production had signed it).
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| pledge.retention (`src/content/legal/pledge.ts`) | HOEP keeps this signed pledge permanently, including after you leave the board. | HOEP conserva este compromiso firmado de forma permanente, incluso después de que usted deje la junta. |
+| privacy: How long we keep it, information | Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates) | Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas) |
+| privacy: How long we keep it, how long | Kept permanently, including after the member leaves the board or asks us to delete their record | Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro |
+
