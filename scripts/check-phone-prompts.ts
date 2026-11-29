@@ -34,7 +34,7 @@ function everything(): string[] {
 test("the organization is always said in full: no abbreviation in any prompt, in either language", () => {
   for (const id of PROMPT_IDS) for (const l of langsOf(id)) assert.ok(!ABBREVIATION.test(promptText(id, l)), `${id}.${l}: ${promptText(id, l)}`);
   for (const xml of everything()) assert.ok(!ABBREVIATION.test(xml), xml);
-  for (const id of ["welcome", "screen_events", "screen_spanish", "screen_officer", "verify"] as const) for (const l of LANGS) assert.ok(promptText(id, l).includes(ORG), `${id}.${l}`);
+  for (const id of ["welcome", "screen_events", "screen_spanish", "screen_officer", "verify", "dialer_screen"] as const) for (const l of LANGS) assert.ok(promptText(id, l).includes(ORG), `${id}.${l}`);
 });
 
 test("every prompt the flow uses has its text, and the menu keeps its three choices", () => {

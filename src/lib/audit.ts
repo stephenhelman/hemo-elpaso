@@ -52,8 +52,9 @@ export function auditData(input: AuditInput): Prisma.AuditLogUncheckedCreateInpu
   };
 }
 
-export async function audit(input: AuditInput) {
-  await prisma.auditLog.create({ data: auditData(input) });
+/** Pass a transaction client to write the entry together with the change it records. */
+export async function audit(input: AuditInput, db: Prisma.TransactionClient = prisma) {
+  await db.auditLog.create({ data: auditData(input) });
 }
 
 export async function auditMany(inputs: AuditInput[]) {

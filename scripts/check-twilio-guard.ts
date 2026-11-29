@@ -3,20 +3,24 @@
  * Run: npm run check:twilio-guard   (offline: no database, no network, no Twilio account)
  *  - TWILIO_MODE: live only by default in production; capture everywhere else; live outside production THROWS
  *  - capture places no call and writes no <Dial>; allowlist reaches only listed numbers
- *  - every <Dial> is screened
+ *  - every forward is screened; the board dialer's dial is the only other one, used only by the dialer; never recorded
+ *  - browser tokens: none in capture mode, none for the production account outside production, outgoing calls only;
+ *    the token and call routes check canUseDialer first and the phone_dialer switch before issuing or placing
  *  - recordings: nothing in capture mode; audio is fetched only with HTTP auth. Call records: old finished calls only
  *  - the production account is refused outside production; allowlist needs it to be recorded
  *  - missing credentials break phone code only (nothing reads them at server start)
- *  - one module uses the SDK, one writes TwiML, one reads the settings; every webhook uses the signature wrapper
+ *  - one module uses each SDK (server and browser), one writes TwiML, one reads the settings; every webhook uses the
+ *    signature wrapper
  */
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 import { beforeEach, test } from "node:test";
 import { maskNumber, mayReach, reachFrom, resolveTwilioMode, toUsE164 } from "../src/lib/twilio/mode";
-import { TwilioConfigError, fallbackNumber, readTwilioConfig, sha256Hex } from "../src/lib/twilio/config";
+import { DIALER_REQUIRED_VARS, TwilioConfigError, fallbackNumber, readDialerConfig, readTwilioConfig, sha256Hex } from "../src/lib/twilio/config";
 import { PRODUCTION_ACCOUNT_SID_SHA256 } from "../src/lib/twilio/production-account";
-import { placeCall, twilioCallRecords, twilioRecordings, type CreateCall, type RestFailure } from "../src/lib/twilio/client";
+import { placeCall, twilioCallRecords, twilioRecordings, voiceAccessToken, type CreateCall, type RestFailure } from "../src/lib/twilio/client";
 import { VoiceTwiml } from "../src/lib/twilio/twiml";
 import { clearTwilioOutbox, twilioOutbox } from "../src/lib/twilio/outbox";
 
@@ -104,7 +108,96 @@ test("TwiML: capture never writes a number or a <Dial>; allowlist dials only lis
   assert.ok(!new VoiceTwiml(allow).screenedDial({ ...dial, to: OTHER }).toString().includes("<Dial"));
   const x = new VoiceTwiml(allow).screenedDial(dial).toString();
   assert.match(x, /<Dial answerOnBridge="true" callerId="\+19155550100" timeout="20" timeLimit="3600" action="\/a\?o=events" method="POST"><Number url="\/s\?o=events" method="POST">\+19155550111<\/Number><\/Dial>/);
-  assert.equal(readFileSync("src/lib/twilio/twiml.ts", "utf8").match(/<Dial\$\{/g)?.length, 1, "one way to dial");
+  assert.equal(readFileSync("src/lib/twilio/twiml.ts", "utf8").match(/<Dial\$\{/g)?.length, 2, "a screened forward and the board dialer: no third way to dial");
+});
+
+test("the board dialer's dial: TWILIO_MODE applies; HOEP's number as caller ID; never recorded", () => {
+  const dial = { to: ALLOWED, callerId: HOEP, statusPath: "/api/twilio/voice/dialer/status", actionPath: "/api/twilio/voice/dialer/done?c=1", ringSeconds: 45, maxSeconds: 3600 };
+  const captured = new VoiceTwiml(reachFrom({})).familyDial(dial).toString();
+  assert.ok(!captured.includes("<Dial") && !captured.includes(ALLOWED));
+  assert.match(captured, /Test mode\. No phone is rung\..*<Redirect method="POST">\/api\/twilio\/voice\/dialer\/done\?c=1<\/Redirect>/);
+  const allow = reachFrom({ TWILIO_MODE: "allowlist", TWILIO_DEV_ALLOWLIST: ALLOWED });
+  assert.ok(!new VoiceTwiml(allow).familyDial({ ...dial, to: OTHER }).toString().includes("<Dial"));
+  const x = new VoiceTwiml(allow).familyDial(dial).toString();
+  assert.match(x, /<Dial answerOnBridge="true" callerId="\+19155550100" timeout="45" timeLimit="3600" action="\/api\/twilio\/voice\/dialer\/done\?c=1" method="POST"><Number statusCallback="\/api\/twilio\/voice\/dialer\/status" statusCallbackMethod="POST" statusCallbackEvent="answered completed">\+19155550111<\/Number><\/Dial>/);
+  assert.ok(!/record/i.test(x));
+  assert.ok(new VoiceTwiml(reachFrom({ VERCEL_ENV: "production" })).familyDial({ ...dial, to: OTHER }).toString().includes("<Dial"));
+  assert.deepEqual(twilioOutbox().map((m) => m.reason), ["capture", "not_allowlisted"]);
+});
+
+test("\"Ring my phone\" goes through the same call function: nothing in capture mode, only listed numbers in allowlist", async () => {
+  const placed: unknown[] = [];
+  const create: CreateCall = async (_c, call) => { placed.push(call); return { sid: "CA1" }; };
+  const req = { to: ALLOWED, path: "/api/twilio/voice/dialer/answer?c=1", statusPath: "/api/twilio/voice/dialer/line?c=1", ringSeconds: 30, maxSeconds: 3720 };
+  Object.assign(process.env, env({ TWILIO_MODE: "capture" }));
+  assert.deepEqual(await placeCall(req, create), { ok: true, sid: null, captured: true });
+  Object.assign(process.env, env({ TWILIO_MODE: "allowlist", TWILIO_DEV_ALLOWLIST: OTHER }));
+  assert.deepEqual(await placeCall(req, create), { ok: true, sid: null, captured: true });
+  assert.equal(placed.length, 0);
+  Object.assign(process.env, env({ TWILIO_MODE: "allowlist", TWILIO_DEV_ALLOWLIST: ALLOWED }));
+  assert.equal((await placeCall(req, create)).ok, true);
+  assert.deepEqual(placed, [{ to: ALLOWED, from: HOEP, url: "https://hemoelpaso.org/api/twilio/voice/dialer/answer?c=1", timeLimit: 3720, timeout: 30, statusCallback: "https://hemoelpaso.org/api/twilio/voice/dialer/line?c=1" }]);
+  assert.ok(!/\brecord\s*:/.test(code("src/lib/twilio/client.ts")), "no recording option is ever sent");
+});
+
+const KEY_SID = `SK${"1".repeat(32)}`, APP_SID = `AP${"1".repeat(32)}`;
+const dialerEnv = (o: Record<string, string> = {}) => env({ TWILIO_API_KEY_SID: KEY_SID, TWILIO_API_KEY_SECRET: "key-secret", TWILIO_TWIML_APP_SID: APP_SID, ...o });
+
+test("browser tokens: none in capture mode; outgoing only, short-lived, through the dialer's app", () => {
+  Object.assign(process.env, dialerEnv({ TWILIO_MODE: "capture" }));
+  assert.deepEqual(voiceAccessToken("user_1", 600), { ok: true, captured: true });
+  Object.assign(process.env, dialerEnv({ TWILIO_MODE: "allowlist", TWILIO_DEV_ALLOWLIST: ALLOWED }));
+  const t = voiceAccessToken("user_1", 600);
+  assert.ok(t.ok && !t.captured);
+  const [head, body, signature] = t.token.split(".");
+  assert.equal(signature, createHmac("sha256", "key-secret").update(`${head}.${body}`).digest("base64url"), "signed with the API key secret");
+  const p = JSON.parse(Buffer.from(body, "base64url").toString());
+  assert.deepEqual([p.iss, p.sub, p.exp - p.iat, p.grants.identity], [KEY_SID, SID, 600, "user_1"]);
+  assert.deepEqual(p.grants.voice, { outgoing: { application_sid: APP_SID } }, "no incoming grant: the browser can't be called");
+  assert.deepEqual(Object.keys(p.grants).sort(), ["identity", "voice"]);
+  assert.ok(!t.token.includes("key-secret"));
+});
+
+test("browser calls need their three settings, by name; the production account is still refused outside production", () => {
+  for (const name of DIALER_REQUIRED_VARS) {
+    const missing: Record<string, string> = dialerEnv(); delete missing[name];
+    if (name !== "TWILIO_TWIML_APP_SID") delete missing[name === "TWILIO_API_KEY_SID" ? "TWILIO_API_KEY_SECRET" : "TWILIO_API_KEY_SID"];
+    assert.throws(() => readDialerConfig(missing, ""), (e: Error) => e instanceof TwilioConfigError && e.message.includes(name), name);
+  }
+  assert.throws(() => readDialerConfig(dialerEnv({ TWILIO_TWIML_APP_SID: "nope" }), ""), /must start with AP/);
+  assert.throws(() => readDialerConfig(dialerEnv({ TWILIO_API_KEY_SID: "nope" }), ""), /must start with SK/);
+  assert.throws(() => readDialerConfig(dialerEnv({ TWILIO_ACCOUNT_SID: PROD_SID }), sha256Hex(PROD_SID)), /PRODUCTION account/);
+  assert.equal(readDialerConfig(dialerEnv(), "").twimlAppSid, APP_SID);
+  assert.doesNotThrow(() => readTwilioConfig(env(), ""), "the phone line needs none of the three");
+  Object.assign(process.env, env({ TWILIO_MODE: "allowlist" }));
+  const real = console.error; console.error = () => {};
+  try { assert.deepEqual(voiceAccessToken("u", 600), { ok: false, error: "not_configured" }); } finally { console.error = real; }
+});
+
+test("the dialer's admin routes check canUseDialer first; the switch comes before a token or a call", () => {
+  const files = walk("src/app/api/admin/dialer").sort();
+  assert.deepEqual(files, ["calls/[id]/route.ts", "calls/route.ts", "outcome/route.ts", "token/route.ts"].map((f) => `src/app/api/admin/dialer/${f}`));
+  for (const f of files) {
+    const handlers = Array.from(code(f).matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g));
+    assert.equal(handlers.length, 1, f);
+    const body = code(f).slice(handlers[0].index!), at = body.indexOf('requirePermission("canUseDialer")');
+    assert.ok(at > 0 && at < 220, f);
+  }
+  const service = code("src/lib/dialer/service.ts");
+  const part = (name: string, until: string) => service.slice(service.indexOf(`function ${name}`), service.indexOf(`function ${until}`));
+  const token = part("issueToken", "startCall"), starting = part("startCall", "callSummary");
+  const order = (s: string, ...words: string[]) => words.map((w) => { const i = s.indexOf(w); assert.ok(i >= 0, w); return i; }).every((v, i, a) => i === 0 || a[i - 1] < v);
+  assert.ok(order(token, 'can("canUseDialer")', "switchOn", "voiceAccessToken("), "permission, switch, then token");
+  assert.ok(order(starting, "canDialFor(", "switchOn", "resolveTarget(", "placeCall("), "permission, switch, family, then call");
+  assert.equal(offenders(walk("src"), /voiceAccessToken/, ["src/lib/twilio/client.ts", "src/lib/dialer/service.ts"]).length, 0);
+  const hooks = code("src/lib/dialer/webhooks.ts");
+  assert.ok(/phoneDialerOn/.test(hooks) && /canDialFor/.test(hooks) && /resolveTarget/.test(hooks), "checked again before dialing");
+  assert.deepEqual(offenders(walk("src"), /\.familyDial\(/, ["src/lib/dialer/webhooks.ts"]), []);
+});
+
+test("every dialer webhook is there (and covered by the signature rule below)", () => {
+  const dir = "src/app/api/twilio/voice/dialer";
+  assert.deepEqual(walk(dir).sort(), ["answer/route.ts", "connect/route.ts", "done/route.ts", "line/route.ts", "route.ts", "status/route.ts"].map((f) => `${dir}/${f}`));
 });
 
 test("TwiML escapes what it is given", () => {
@@ -209,9 +302,14 @@ const src = walk("src");
 const code = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
 const offenders = (files: string[], re: RegExp, allow: string[] = []) => files.filter((f) => !allow.includes(f) && re.test(code(f)));
 
-test("only lib/twilio/client.ts uses the Twilio SDK or its API", () => {
+test("only lib/twilio/client.ts uses the Twilio SDK or its API; only one browser module uses the calling SDK", () => {
   const all = [...src, ...walk("scripts"), "next.config.mjs"].filter((f) => !f.startsWith("scripts/check-twilio"));
-  assert.deepEqual(offenders(all, /(from\s+|import\(\s*|require\(\s*|import\s+)["'](twilio|@twilio\/[^"']+)(\/[^"']*)?["']/, ["src/lib/twilio/client.ts"]), []);
+  const imports = (name: string) => new RegExp(`(from\\s+|import\\(\\s*|require\\(\\s*|import\\s+)["']${name}(\\/[^"']*)?["']`);
+  assert.deepEqual(offenders(all, imports("twilio"), ["src/lib/twilio/client.ts"]), []);
+  assert.deepEqual(offenders(all, imports("@twilio\\/[^\"'/]+"), ["src/components/dialer/voice-device.ts"]), []);
+  assert.match(readFileSync("src/components/dialer/voice-device.ts", "utf8"), /^"use client";/);
+  assert.match(code("src/components/dialer/voice-device.ts"), /await import\("@twilio\/voice-sdk"\)/, "loaded only when a call starts");
+  assert.ok(!/lib\/twilio/.test(code("src/components/dialer/voice-device.ts")), "no server code in the browser");
   assert.deepEqual(offenders(all, /api\.twilio\.com|new\s+Twilio\s*\(/, ["src/lib/twilio/client.ts"]), []);
   // recording audio is only ever addressed there, and never from the address a webhook sends
   assert.deepEqual(offenders(all.filter((f) => f.startsWith("src/")), /RecordingUrl/), []);
@@ -247,5 +345,5 @@ test("check scripts are forced to capture and lose real credentials; .env.exampl
   assert.match(loader, /delete process\.env\[name\]/);
   assert.match(loader, /delete process\.env\.PHONE_DATA_KEY/);
   const example = readFileSync(".env.example", "utf8");
-  for (const v of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "TWILIO_FALLBACK_NUMBER", "PHONE_DATA_KEY"]) assert.match(example, new RegExp(`^${v}=$`, "m"), v);
+  for (const v of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "TWILIO_TWIML_APP_SID", "TWILIO_FALLBACK_NUMBER", "PHONE_DATA_KEY"]) assert.match(example, new RegExp(`^${v}=$`, "m"), v);
 });

@@ -38,6 +38,8 @@ export interface Instructions {
   /** RSVP requests that move to the survivor, and the open ones closed because of the merge. */
   requests: { move: string[]; withdraw: { id: string; eventId: string; rule: RequestWithdrawRule }[] };
   callLogs: string[];
+  /** Board dialer records of calls to the dropped household. */
+  phoneCalls: string[];
   boardRoles: { move: string[]; merged: { keepRoleId: string; dropRoleId: string }[] };
   invitationsSent: number;
   other: {
@@ -88,6 +90,7 @@ const loadRecord = (db: Db, id: string) =>
       emailAliases: { select: { email: true } },
       rsvpRequests: { select: { id: true, eventId: true, status: true, createdAt: true } },
       callLogs: { select: { id: true } },
+      phoneCalls: { select: { id: true } },
     },
   });
 type Loaded = NonNullable<Awaited<ReturnType<typeof loadRecord>>>;
@@ -237,6 +240,7 @@ export async function planMerge(db: Db, aId: string, bId: string, opts: MergeOpt
     identities: drop.identities.map((i) => i.id),
     requests,
     callLogs: drop.callLogs.map((c) => c.id),
+    phoneCalls: drop.phoneCalls.map((c) => c.id),
     boardRoles,
     invitationsSent: drop.invitations.length,
     other: { emailLogs, communicationLogs, eventQuestions, assistanceApplications, legacyFamilyMembers, familyMemberships, preferences, volunteer, family },
@@ -248,7 +252,7 @@ export async function planMerge(db: Db, aId: string, bId: string, opts: MergeOpt
     { label: "Invitations (including removed ones)", count: invitations.move.length },
     { label: "Household members", count: members.move.length },
     { label: "RSVP requests", count: requests.move.length },
-    { label: "Call history", count: drop.callLogs.length },
+    { label: "Call history", count: drop.callLogs.length + drop.phoneCalls.length },
     { label: "Consent records (original rows, original dates)", count: drop.consentRecords.length },
     { label: "Sign-in identities", count: drop.identities.length },
     { label: "Board roles", count: boardRoles.move.length },

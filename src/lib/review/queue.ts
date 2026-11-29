@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { listDuplicatePairs } from "@/lib/identity/duplicates";
 import { PATIENT_ONLY } from "@/lib/patients/query";
+import { isOutcomeFor, type DialOutcome } from "@/lib/dialer/rules";
 import { reviewFlags, type ReviewFlags } from "./rules";
 
 export interface ReviewRow {
@@ -17,6 +18,8 @@ export interface ReviewRow {
   duplicates: { id: string; name: string; reasons: string[] }[];
   /** The stored free-text address of an unstructured one, shown so the officer can fix it on a call. */
   unstructuredAddress: string | null;
+  /** The latest call from this queue (the board dialer). The full list is the household's review history. */
+  lastCall: { at: string; outcome: DialOutcome | null } | null;
 }
 
 /** Pending and on-hold households, oldest first. For officers with canManageUsers only (the page and API check). */
@@ -37,6 +40,14 @@ export async function loadReviewQueue(): Promise<ReviewRow[]> {
     listDuplicatePairs(),
     prisma.patient.findMany({ where: { ...waiting, statedDiagnoses: { isEmpty: true } }, select: { id: true } }),
   ]);
+  const calls = rows.length
+    ? await prisma.phoneCall.findMany({
+        where: { householdId: { in: rows.map((r) => r.id) }, purpose: "verification", callSid: { not: null } }, orderBy: { createdAt: "desc" },
+        select: { householdId: true, createdAt: true, outcome: true },
+      })
+    : [];
+  const lastCall = new Map<string, ReviewRow["lastCall"]>();
+  for (const c of calls) if (!lastCall.has(c.householdId)) lastCall.set(c.householdId, { at: c.createdAt.toISOString(), outcome: isOutcomeFor("verification", c.outcome) ? c.outcome : null });
   const noAffectedIds = new Set(noAffected.map((p) => p.id));
   const dupOf = new Map<string, ReviewRow["duplicates"]>();
   for (const p of pairs) {
@@ -59,6 +70,7 @@ export async function loadReviewQueue(): Promise<ReviewRow[]> {
       email: r.email, phone: cp?.phone ?? null, createdAt: r.createdAt.toISOString(), source: r.source,
       status: r.reviewStatus === "on_hold" ? "on_hold" : "pending_review", holdReason: r.reviewHoldReason,
       flags, duplicates, unstructuredAddress: flags.unstructuredAddress ? cp?.addressLine1 ?? null : null,
+      lastCall: lastCall.get(r.id) ?? null,
     };
   });
 }

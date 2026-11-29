@@ -45,7 +45,8 @@ export const FEATURES: Record<FeatureKey, FeatureDef> = {
   site_announcements: { key: "site_announcements", implemented: true, coveredByPolicy: 2, label: { en: "Site announcements", es: "Anuncios del sitio" } },
   // OFF never means the number stops answering: calls go to the fallback number and nothing is recorded (lib/phone/system.ts)
   phone_system: { key: "phone_system", implemented: true, coveredByPolicy: 3, label: { en: "Phone line (menu, call forwarding and voicemail)", es: "Línea telefónica (menú, desvío de llamadas y mensajes de voz)" } },
-  phone_dialer: { key: "phone_dialer", implemented: false, coveredByPolicy: 3, label: { en: "Board calls from the website", es: "Llamadas de la junta desde el sitio web" } },
+  // OFF: no call buttons, no browser tokens, and the dialer webhooks refuse (lib/dialer)
+  phone_dialer: { key: "phone_dialer", implemented: true, coveredByPolicy: 3, label: { en: "Board calls from the website", es: "Llamadas de la junta desde el sitio web" } },
   // Counting actions (custom web analytics events). Off means no event is sent; page views are not affected.
   analytics_events: { key: "analytics_events", implemented: true, coveredByPolicy: 3, label: { en: "Counting actions on public pages (web analytics)", es: "Conteo de acciones en las páginas públicas (estadísticas web)" } },
   volunteers: { key: "volunteers", implemented: false, coveredByPolicy: 2, label: { en: "Volunteer sign-up", es: "Registro de voluntarios" } },

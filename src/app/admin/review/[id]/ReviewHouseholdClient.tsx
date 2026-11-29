@@ -5,6 +5,10 @@ import Link from "next/link";
 import toast from "react-hot-toast";
 import { HOLD_REASONS, HOLD_REASON_LABEL } from "@/lib/review/rules";
 import type { ReviewerHousehold } from "@/lib/review/reviewer";
+import type { ReviewHistoryEntry } from "@/lib/review/history";
+import ReviewHistory from "@/components/admin/review/ReviewHistory";
+import CallButton from "@/components/dialer/CallButton";
+import { useDialer } from "@/components/dialer/DialerProvider";
 
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
 const card = "rounded-2xl border border-neutral-200 bg-white p-5 space-y-2";
@@ -18,12 +22,16 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
   const [reason, setReason] = useState("");
   const [confirming, setConfirming] = useState<string | null>(null);
   const [consent, setConsent] = useState({ data: false, adult: false, media: false });
+  const [history, setHistory] = useState<ReviewHistoryEntry[]>([]);
+  const { savedCount } = useDialer(); // a saved call result shows at once
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/admin/review/${id}`);
-    setH(res.ok ? (await res.json()).household : null);
+    const d = res.ok ? await res.json() : null;
+    setH(d?.household ?? null);
+    setHistory(d?.history ?? []);
   }, [id]);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, savedCount]);
 
   async function change(status: string, why?: string) {
     setBusy(true);
@@ -50,6 +58,8 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
       <div className={card}>
         <h2 className="font-semibold text-neutral-900">Contact</h2>
         <p className="text-sm text-neutral-700">{h.email ?? "no email"} · {h.phone ?? "no phone"} · prefers {h.language === "es" ? "Spanish" : "English"}</p>
+        {/* from the review queue only: households waiting for review */}
+        {h.phone && h.status !== "approved" && <CallButton target={{ householdId: h.id, purpose: "verification", name: h.name }} />}
         <p className="text-sm text-neutral-700">
           {h.address ? (h.address.unstructured ? <>Address (one line, fix on a call): <span className="font-mono">{h.address.line1}</span></> : [h.address.line1, h.address.line2, `${h.address.city ?? ""}, ${h.address.state ?? ""} ${h.address.zip ?? ""}`].filter(Boolean).join(", ")) : "No address"}
         </p>
@@ -99,6 +109,11 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
             <button className={`${btn} border border-neutral-300`} onClick={() => setHolding(true)}>{h.status === "on_hold" ? "Change hold reason" : "Hold…"}</button>
           </div>
         )}
+      </div>
+
+      <div className={card}>
+        <h2 className="font-semibold text-neutral-900">Review history</h2>
+        <ReviewHistory entries={history} />
       </div>
     </div>
   );

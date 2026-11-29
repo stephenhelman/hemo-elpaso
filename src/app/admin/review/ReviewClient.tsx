@@ -4,6 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import MergeDialog from "@/components/admin/merge/MergeDialog";
+import CallButton from "@/components/dialer/CallButton";
+import { useDialer } from "@/components/dialer/DialerProvider";
+import { formatShortDate } from "@/lib/datetime";
+import { OUTCOME_TEXT } from "@/translation/dialer";
 import { HOLD_REASONS, HOLD_REASON_LABEL } from "@/lib/review/rules";
 import type { ReviewRow } from "@/lib/review/queue";
 
@@ -21,11 +25,13 @@ export default function ReviewClient() {
   const [holding, setHolding] = useState<{ id: string; reason: string } | null>(null);
   const [merging, setMerging] = useState<{ aId: string; bId: string } | null>(null);
 
+  const { savedCount } = useDialer(); // a saved call result shows at once
+
   const load = useCallback(async () => {
     const res = await fetch("/api/admin/review");
     if (res.ok) { const d = await res.json(); setRows(d.rows); setCanManage(d.canManage === true); }
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); }, [load, savedCount]);
 
   // President/VP open the full patient record; reviewers open the reviewer view (contact details and members only).
   const home = (id: string) => (canManage ? `/admin/patients/${id}` : `/admin/review/${id}`);
@@ -70,6 +76,7 @@ export default function ReviewClient() {
                   </span>
                 </div>
                 {active.length > 0 && <div className="flex flex-wrap gap-2">{active.map((k) => <span key={k} className="text-xs font-semibold bg-amber-100 text-amber-900 rounded-full px-2 py-1">{FLAG_LABEL[k]}</span>)}</div>}
+                {r.lastCall && <p className="text-sm text-neutral-700">Last call {formatShortDate(r.lastCall.at)}: {r.lastCall.outcome ? OUTCOME_TEXT[r.lastCall.outcome].en : "no result saved"}</p>}
                 {r.unstructuredAddress && <p className="text-sm text-neutral-700">Address on file (one line, fix on a call): <span className="font-mono">{r.unstructuredAddress}</span></p>}
                 {r.duplicates.length > 0 && (
                   <ul className="text-sm text-neutral-700 space-y-1">
@@ -92,6 +99,7 @@ export default function ReviewClient() {
                   </div>
                 ) : (
                   <div className="flex flex-wrap gap-2">
+                    {r.phone && <CallButton target={{ householdId: r.id, purpose: "verification", name: r.name }} />}
                     <button className={`${btn} bg-primary text-white`} disabled={busy === r.id} onClick={() => change(r.id, "approved")}>Approve</button>
                     <button className={`${btn} border border-neutral-300`} onClick={() => setHolding({ id: r.id, reason: r.holdReason ?? "" })}>{r.status === "on_hold" ? "Change hold reason" : "Hold…"}</button>
                     {r.status === "on_hold" && <button className={`${btn} border border-neutral-300`} disabled={busy === r.id} onClick={() => change(r.id, "pending_review")}>Back to pending</button>}

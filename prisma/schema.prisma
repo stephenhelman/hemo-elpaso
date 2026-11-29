@@ -380,6 +380,8 @@ model Patient {
   rsvpRequestsDecided  RsvpRequest[]        @relation("RequestDecider")
   callLogs             InvitationCallLog[]  @relation("CallHousehold")
   callsMade            InvitationCallLog[]  @relation("CallCaller")
+  phoneCalls           PhoneCall[]          @relation("PhoneCallHousehold")
+  phoneCallsMade       PhoneCall[]          @relation("PhoneCallUser")
   rsvpAccessLinks      RsvpAccessLink[]
   duplicateDismissalsA DuplicateDismissal[] @relation("DismissalA")
   duplicateDismissalsB DuplicateDismissal[] @relation("DismissalB")
@@ -465,6 +467,7 @@ model HouseholdMember {
   createdAt             DateTime             @default(now())
   updatedAt             DateTime             @updatedAt
   consentRecords        ConsentRecord[]
+  phoneCalls            PhoneCall[]
   rsvpAttendees         RsvpAttendee[]
   identities            UserIdentity[]       @relation("IdentityMember")
   guardianOf            MemberGuardianship[] @relation("GuardianAdult")
@@ -1180,6 +1183,8 @@ enum AuditAction {
   VOICEMAIL_SEARCHED
   VOICEMAIL_DELETED
   VOICEMAIL_CALLER_VIEWED
+  PHONE_DIALER_CALL
+  PHONE_DIALER_OUTCOME
 }
 
 model AuditLog {
@@ -1785,4 +1790,37 @@ model PhoneVoicemail {
   @@index([callerHash, createdAt])
   @@index([status, createdAt])
   @@map("phone_voicemails")
+}
+
+/// One row per call made with the board dialer (lib/dialer). Ids, codes and times only: NEVER a phone number (the
+/// family's stays on their record, the board member's duty number stays in the phone routing).
+/// callSid is the provider id of THIS call to a family, and what an outcome is saved against. Today it is the id of the
+/// board member's own leg (one leg, one family); a later held-line session would store each family's leg here.
+/// Rows are deleted after 1 year (lib/phone/definitions.ts CALL_RECORD_DAYS).
+model PhoneCall {
+  id              String           @id @default(uuid())
+  callSid         String?          @unique // null until the provider has the call
+  mode            String // browser | phone ("Ring my phone")
+  userId          String? // the board member who called
+  user            Patient?         @relation("PhoneCallUser", fields: [userId], references: [id], onDelete: SetNull)
+  householdId     String
+  household       Patient          @relation("PhoneCallHousehold", fields: [householdId], references: [id], onDelete: Cascade)
+  memberId        String? // an adult household member was called on their own number
+  member          HouseholdMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
+  purpose         String // invitation | confirmation | verification
+  eventId         String? // invitation and confirmation only
+  createdAt       DateTime         @default(now())
+  startedAt       DateTime? // the provider started the call
+  dialedAt        DateTime? // the family's number was dialed
+  answeredAt      DateTime?
+  endedAt         DateTime?
+  durationSeconds Int? // time connected with the family
+  dialStatus      String? // how it ended (lib/dialer/rules.ts DialStatus)
+  outcome         String? // what the board member recorded
+  outcomeAt       DateTime?
+
+  @@index([householdId, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+  @@map("phone_calls")
 }

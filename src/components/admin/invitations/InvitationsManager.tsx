@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Loader2, RefreshCw, Send, Trash2, UserPlus } from "lucide-react";
 import { diagnosisLabels } from "@/lib/patients/diagnoses";
+import CallButton from "@/components/dialer/CallButton";
 import type { CallListRow } from "@/lib/rsvp/call-list";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CONFIRM_BLOCK_TEXT, type CallOutcome, type ConfirmBlock } from "@/lib/rsvp/request-rules";
 import { REMOVAL_REASONS, REMOVAL_REASON_LABELS, type RemovalReason } from "@/lib/invitations/removal";
@@ -229,6 +230,7 @@ export default function InvitationsManager({
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="font-semibold">{c.name}</span>
                 <a className="text-primary hover:underline" href={`tel:${c.phone}`}>{c.phone}</a>
+                <CallButton target={{ householdId: c.patientId, purpose: c.purpose, eventId, name: c.name }} />
                 <span className="text-xs uppercase text-neutral-500">Speaks: {c.language === "es" ? "Spanish" : "English"}</span>
                 <span className="text-xs text-neutral-500">{c.familySize} {c.familySize === 1 ? "person" : "people"}</span>
                 <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${c.purpose === "confirmation" ? "bg-green-100 text-green-800" : "bg-blue-100 text-blue-800"}`}>{c.purpose === "confirmation" ? "Confirm their RSVP" : "Invite them"}</span>

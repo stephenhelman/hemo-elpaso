@@ -2,11 +2,13 @@ import { randomUUID } from "crypto";
 import { prisma } from "@/lib/db";
 import { PATIENT_ONLY } from "@/lib/patients/query";
 import { eventEndsAt } from "@/lib/rsvp/window";
+import { CALL_RECORD_DAYS } from "@/lib/phone/definitions";
 
 /**
  * Retention schedule (matches the Privacy Policy, "How long we keep it"):
  *   - event links and QR codes: cleared 30 days after the event ends
  *   - email delivery records: 1 year; access (audit) logs: 3 years
+ *   - records of calls from the board dialer: 1 year (calls that never reached the phone provider: 1 day)
  *   - households with no activity for 3 years: LISTED for the board (never deleted automatically)
  * Everything here logs counts only: no names, emails or ids.
  */
@@ -61,6 +63,20 @@ export async function purgeOldLogs(now = new Date()) {
   const emails = await prisma.emailLog.deleteMany({ where: { sentAt: { lt: new Date(now.getTime() - EMAIL_LOG_DAYS * DAY) } } });
   const audits = await prisma.auditLog.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - AUDIT_LOG_DAYS * DAY) } } });
   return { emailLogs: emails.count, auditLogs: audits.count };
+}
+
+/**
+ * Board dialer records (who called, when, the result): 1 year, like other call records. That includes the call list
+ * entries the dialer wrote; entries a board member logged by hand are not call records of the phone line and stay.
+ * A call that was asked for but never reached the provider (no call id) is nothing to keep: gone after a day.
+ */
+export async function purgeDialerCalls(now = new Date()) {
+  const cutoff = new Date(now.getTime() - CALL_RECORD_DAYS * DAY);
+  const [calls, callLogs] = await Promise.all([
+    prisma.phoneCall.deleteMany({ where: { OR: [{ createdAt: { lt: cutoff } }, { callSid: null, createdAt: { lt: new Date(now.getTime() - DAY) } }] } }),
+    prisma.invitationCallLog.deleteMany({ where: { source: "dialer", calledAt: { lt: cutoff } } }),
+  ]);
+  return { dialerCalls: calls.count, dialerCallLogs: callLogs.count };
 }
 
 /**

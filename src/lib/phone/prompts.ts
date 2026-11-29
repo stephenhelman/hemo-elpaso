@@ -49,6 +49,16 @@ export const PROMPT_TEXT = {
   screen_officer: { en: `A call from ${ORG_NAME}, for an officer.`, es: `Llamada de ${ORG_NAME} para un directivo.` },
   accept: { en: "Press 1 to accept.", es: "Oprima 1 para contestar." },
   connecting: { en: "Connecting.", es: "Comunicando." },
+  // the board dialer, "Ring my phone": heard only by the board member. No names: this can land in their voicemail.
+  dialer_screen: {
+    en: `This is ${ORG_NAME}. Press 1 to call the family you chose.`,
+    es: `Le llama ${ORG_NAME}. Oprima 1 para llamar a la familia que eligió.`,
+  },
+  dialer_not_accepted: { en: "No call was made. Goodbye.", es: "No se hizo ninguna llamada. Adiós." },
+  dialer_unavailable: { en: "This call can no longer be placed. Check the website. Goodbye.", es: "Esta llamada ya no se puede hacer. Revise el sitio web. Adiós." },
+  dialer_busy: { en: "The line is busy.", es: "La línea está ocupada." },
+  dialer_no_answer: { en: "Nobody answered.", es: "Nadie contestó." },
+  dialer_failed: { en: "The call did not go through.", es: "La llamada no se pudo completar." },
   // confirming a duty number
   verify: {
     en: `This is ${ORG_NAME}, confirming this number for phone duty. Enter the 6 digit code.`,
