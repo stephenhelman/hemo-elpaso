@@ -4,6 +4,7 @@
  */
 import { PLACEHOLDERS, PLACEHOLDER_KEYS, type PlaceholderKey } from "./meta";
 import { FEATURE_KEYS, type FeatureKey } from "@/lib/features/registry";
+import { statusKeys, statusTokens } from "./status";
 import type { LegalDoc } from "./types";
 
 export interface Unit { doc: string; lang: "en" | "es"; text: string; features: FeatureKey[]; placeholders: PlaceholderKey[] }
@@ -12,7 +13,8 @@ export function unitsOf(name: string, doc: LegalDoc): Unit[] {
   const out: Unit[] = [];
   for (const lang of ["en", "es"] as const) {
     const push = (text: string) => {
-      const features = FEATURE_KEYS.filter((k) => text.includes(`{STATUS:${k}}`));
+      const named = statusTokens(text).flatMap(statusKeys);
+      const features = FEATURE_KEYS.filter((k) => named.includes(k));
       const placeholders = PLACEHOLDER_KEYS.filter((k) => text.includes(`{${k}}`));
       out.push({ doc: name, lang, text, features, placeholders });
     };
@@ -30,7 +32,7 @@ export function unknownStatusTokens(name: string, doc: LegalDoc): string[] {
   const bad: string[] = [];
   for (const lang of ["en", "es"] as const) {
     const all = JSON.stringify(doc[lang].blocks);
-    for (const m of Array.from(all.matchAll(/\{STATUS:([a-z_]+)\}/g))) if (!(FEATURE_KEYS as readonly string[]).includes(m[1])) bad.push(`${name}.${lang}: ${m[1]}`);
+    for (const key of statusTokens(all).flatMap(statusKeys)) if (!(FEATURE_KEYS as readonly string[]).includes(key)) bad.push(`${name}.${lang}: ${key}`);
   }
   return bad;
 }

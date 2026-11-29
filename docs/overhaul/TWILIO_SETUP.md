@@ -140,7 +140,7 @@ than the backup are deleted after a day).
 | Checked on the server, at the start and again before dialing | Permission, the "Board calls from the website" switch, current contact consent (yes), not merged, a US number stored as `+1` and ten digits |
 | Calling hours | A warning outside 9 a.m. to 8 p.m. Mountain Time. It does not block |
 | Recording | None, ever |
-| Stored | `phone_calls`: ids, purpose, times, length, how it ended, the result. No numbers. Deleted after 1 year (daily job), with the call list entries the dialer wrote. Twilio's own records are deleted after 1 year by the same job |
+| Stored | `phone_calls`: ids, purpose, times, length, how it ended, the result. No numbers. Deleted after 1 year (daily job), as is every call list entry, hand-logged ones too. Twilio's own records are deleted after 1 year by the same job |
 | Limits | 60 calls an hour per person; an hour at most per call |
 
 ### Per-minute cost
@@ -185,8 +185,8 @@ Signed in as vicepresident@ (owner). The account must be upgraded and the number
    Preview no Twilio variables. Redeploy.
 5. **In the site:** optionally give the Secretary and Treasurer the permission; check that whoever wants "Ring my phone"
    has a verified duty number; then admin@ → Settings → Feature toggles → **Board calls from the website**. Turn the
-   "Phone line" toggle on first: families who call back reach the menu, and the policy's "Phone call records: 1 year" row
-   is shown as available only with that toggle.
+   "Phone line" toggle on first, so families who call back reach the menu. (The policy's "Phone call records: 1 year"
+   row shows as available with either toggle.)
 
 Switching the toggle off removes the buttons at the next page load, and at once stops new tokens and new dialing. A call
 already connected is not cut off.

@@ -1,10 +1,14 @@
 /** Run: npm run check:legal (pure, no DB). Policy content rules: versions, toggle binding, placeholders, consent v3, notices, phone. */
+import "./_react-global";
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import RichText from "../src/components/legal/RichText";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { PLACEHOLDERS, PLACEHOLDER_KEYS, LIVE_POLICY_VERSION } from "../src/content/legal/meta";
 import { placeholdersBlocking, unitsOf, unknownStatusTokens, unresolvedPlaceholders } from "../src/content/legal/analyze";
-import { statusLabel } from "../src/content/legal/status";
+import { statusKeys, statusLabel, tokenStatus, type StatusMap } from "../src/content/legal/status";
 import { CALL_RECORD_DAYS, VOICEMAIL_RECORD_DAYS, VOICEMAIL_RETENTION_DAYS } from "../src/lib/phone/definitions";
 import { privacy } from "../src/content/legal/privacy";
 import { terms } from "../src/content/legal/terms";
@@ -87,7 +91,7 @@ test("placeholders: EN and ES use the same ones; unknown {TOKENS} are not left i
   }
   const known = new Set(["EMAIL", "PHONE", "HOST", ...PLACEHOLDER_KEYS]);
   for (const d of Object.values(docs)) for (const lang of ["en", "es"] as const) {
-    for (const m of Array.from(JSON.stringify(d[lang].blocks).matchAll(/\{([A-Z_]+)(?::[a-z_]+)?\}/g))) {
+    for (const m of Array.from(JSON.stringify(d[lang].blocks).matchAll(/\{([A-Z_]+)(?::[a-z_|]+)?\}/g))) {
       assert.ok(known.has(m[1]) || m[1] === "STATUS", `unknown token {${m[1]}}`);
     }
   }
@@ -124,6 +128,38 @@ test("status labels: Not yet available / Available since <date>, in both languag
   assert.equal(statusLabel(undefined, "es"), "Aún no disponible");
   assert.equal(statusLabel({ enabled: true, since: "2027-03-05" }, "en"), "Available since March 5, 2027");
   assert.equal(statusLabel({ enabled: true, since: "2027-03-05" }, "es"), "Disponible desde 5 de marzo de 2027");
+});
+
+const drawn = (text: string, locale: "en" | "es", statuses?: StatusMap) =>
+  renderToStaticMarkup(createElement(RichText, { text, locale, statuses })).replace(/<[^>]+>/g, "").replace(/&#x27;/g, "'");
+
+test("no raw {TOKEN} reaches a reader: every legal paragraph, bullet and row, as drawn", () => {
+  for (const u of units) assert.deepEqual(drawn(u.text, u.lang).match(/\{[A-Z_]+(:[a-z_|]+)?\}/g), null, `${u.doc}.${u.lang}: ${u.text.slice(0, 60)}`);
+  const voicemail = units.filter((u) => u.placeholders.includes("VOICEMAIL_RETENTION"));
+  assert.equal(voicemail.length, 4);
+  for (const u of voicemail) assert.ok(drawn(u.text, u.lang).includes(PLACEHOLDERS.VOICEMAIL_RETENTION.value![u.lang]), u.text.slice(0, 60));
+});
+
+test("the call records row is available while EITHER phone switch is on, since the earlier date", () => {
+  const token = "{STATUS:phone_system|phone_dialer}";
+  assert.deepEqual(statusKeys(token), ["phone_system", "phone_dialer"]);
+  const on = (since: string) => ({ enabled: true, since }), off = { enabled: false, since: null };
+  const map = (system: { enabled: boolean; since: string | null }, dialer: typeof system) => ({ phone_system: system, phone_dialer: dialer }) as StatusMap;
+  assert.deepEqual(tokenStatus(token, map(off, off)), off);
+  assert.deepEqual(tokenStatus(token, map(on("2027-01-05"), off)), on("2027-01-05"));
+  assert.deepEqual(tokenStatus(token, map(off, on("2027-02-01"))), on("2027-02-01"));
+  assert.deepEqual(tokenStatus(token, map(on("2027-03-01"), on("2027-02-01"))), on("2027-02-01"));
+  assert.deepEqual(tokenStatus(token, undefined), off);
+  for (const [lang, head, yes, no] of [["en", /^Phone call records /, "Available since February 1, 2027", "Not yet available"], ["es", /^Registros de llamadas /, "Disponible desde 1 de febrero de 2027", "Aún no disponible"]] as const) {
+    const row = units.find((u) => u.doc === "privacy" && u.lang === lang && head.test(u.text))!;
+    assert.deepEqual([...row.features].sort(), ["phone_dialer", "phone_system"]);
+    assert.ok(drawn(row.text, lang, map(off, on("2027-02-01"))).includes(yes), `${lang}: dialer only`);
+    assert.ok(drawn(row.text, lang, map(on("2027-02-01"), off)).includes(yes), `${lang}: phone line only`);
+    assert.ok(drawn(row.text, lang, map(off, off)).includes(no), `${lang}: both off`);
+  }
+  // every other phone statement still follows one switch
+  const shared = units.filter((u) => u.text.includes("|phone_dialer}"));
+  assert.equal(shared.length, 2, "only the two call records rows");
 });
 
 test("the legal page, print view and RichText all render statuses from the live toggles", () => {

@@ -1,11 +1,12 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { PRIVACY_EMAIL, SITE_PHONE, SITE_URL, siteHost } from "@/lib/site";
-import { PLACEHOLDERS, type PlaceholderKey } from "@/content/legal/meta";
-import { statusLabel, type StatusMap } from "@/content/legal/status";
-import type { FeatureKey } from "@/lib/features/registry";
+import { PLACEHOLDERS, PLACEHOLDER_KEYS, type PlaceholderKey } from "@/content/legal/meta";
+import { STATUS_TOKEN, statusLabel, tokenStatus, type StatusMap } from "@/content/legal/status";
 
-const TOKEN = /(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\)|\{(?:EMAIL|PHONE|HOST|BACKUP|TRANSCRIPT|ADDRESS|PROCESSOR|ASSISTANCE_RETENTION|STATUS:[a-z_]+)\})/g;
+// Every placeholder of content/legal/meta.ts is listed from there, so a new one can't reach the page unfilled.
+const TOKEN = new RegExp(`(\\*\\*[^*]+\\*\\*|\\[[^\\]]+\\]\\([^)]+\\)|\\{(?:EMAIL|PHONE|HOST|${PLACEHOLDER_KEYS.join("|")})\\}|${STATUS_TOKEN})`, "g");
+const isPlaceholder = (part: string) => (PLACEHOLDER_KEYS as string[]).includes(part.slice(1, -1)) && part.startsWith("{") && part.endsWith("}");
 const linkClass = "text-primary-700 underline underline-offset-2 hover:text-primary-800";
 
 /**
@@ -24,17 +25,17 @@ export default function RichText({ text, locale, newTab = false, privacyEmail = 
     } else if (part === "{HOST}") {
       out.push(<span key={i}>{siteHost() || new URL(SITE_URL).host}</span>);
     } else if (part.startsWith("{STATUS:")) {
-      const on = !!statuses?.[part.slice(8, -1) as FeatureKey]?.enabled;
+      const status = tokenStatus(part, statuses);
       out.push(
-        <span key={i} className={`legal-status inline-block rounded-full px-2 py-0.5 text-xs font-semibold align-middle ${on ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
-          {statusLabel(statuses?.[part.slice(8, -1) as FeatureKey], locale)}
+        <span key={i} className={`legal-status inline-block rounded-full px-2 py-0.5 text-xs font-semibold align-middle ${status.enabled ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800"}`}>
+          {statusLabel(status, locale)}
         </span>,
       );
     } else if (part === "{ADDRESS}") {
       // Optional: left out of the sentence while unset.
       const v = PLACEHOLDERS.ADDRESS.value;
       if (v) out.push(<span key={i}>{v[locale]} · </span>);
-    } else if (/^\{(BACKUP|TRANSCRIPT|PROCESSOR|ASSISTANCE_RETENTION)\}$/.test(part)) {
+    } else if (isPlaceholder(part)) {
       const v = PLACEHOLDERS[part.slice(1, -1) as PlaceholderKey].value;
       out.push(<span key={i}>{v ? v[locale] : locale === "es" ? "por definir" : "to be set"}</span>);
     } else if (part.startsWith("**")) {

@@ -1397,7 +1397,7 @@ The policy wording below is what /privacy shows. The new spoken line "closed" is
 | how we use it | To answer your phone calls and return your voicemail. {STATUS:phone_system} | Para contestar sus llamadas y responder a sus mensajes de voz. {STATUS:phone_system} |
 | table row 1 | Twilio: Answers and connects our calls and stores voicemails. {STATUS:phone_system} Calls from our board through the website. {STATUS:phone_dialer} Sends text messages. {STATUS:sms} | Twilio: Contesta y comunica nuestras llamadas y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms} |
 | table row 2 | Voicemail recordings {STATUS:phone_system}: No more than {VOICEMAIL_RETENTION}, then deleted | Grabaciones de mensajes de voz {STATUS:phone_system}: No más de {VOICEMAIL_RETENTION}; después se borran |
-| table row 3 | Phone call records (number, time and length), and the time and length of a deleted voicemail {STATUS:phone_system}: 1 year | Registros de llamadas (número, hora y duración), y la hora y duración de un mensaje de voz borrado {STATUS:phone_system}: 1 año |
+| table row 3 | Phone call records (number, time and length), and the time and length of a deleted voicemail {STATUS:phone_system\|phone_dialer}: 1 year | Registros de llamadas (número, hora y duración), y la hora y duración de un mensaje de voz borrado {STATUS:phone_system\|phone_dialer}: 1 año |
 | {VOICEMAIL_RETENTION} | 30 days | 30 días |
 
 ### Elsewhere
