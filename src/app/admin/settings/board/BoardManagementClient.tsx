@@ -207,6 +207,7 @@ export default function BoardManagementClient({
         {/* Invite board member form */}
         {showInviteForm && canAssign && (
           <InviteBoardMemberForm
+            invitedMsg={boardRoleText[locale].invited}
             roleAddressMsg={roleText.record}
             hiddenMsg={hiddenMsg}
             onSuccess={() => {
@@ -778,9 +779,11 @@ function AssignRoleForm({
 function InviteBoardMemberForm({
   onSuccess,
   onCancel,
+  invitedMsg,
   roleAddressMsg,
   hiddenMsg,
 }: {
+  invitedMsg: (name: string, role: string, email: string) => string;
   roleAddressMsg: string;
   hiddenMsg: string;
   onSuccess: () => void;
@@ -808,10 +811,7 @@ function InviteBoardMemberForm({
       });
       const data = await res.json();
       if (res.ok) {
-        toast.success(
-          `${firstName} invited as ${ROLE_LABELS[role]}. Add ${email} to the Auth0 allow-list so they can sign in.`,
-          { duration: 10000 },
-        );
+        toast.success(invitedMsg(firstName, ROLE_LABELS[role], email), { duration: 10000 });
         onSuccess();
       } else {
         toast.error(data.error === "role_address" ? roleAddressMsg : data.error === "email_hidden_chars" ? hiddenMsg : data.error || "Failed to invite board member");

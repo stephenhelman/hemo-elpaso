@@ -22,6 +22,7 @@ import { emailDomain } from "../src/lib/site";
 import { PLEDGE_TEXT, PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
 import { assignBoardRole } from "../src/lib/board/assign";
+import { backgroundSettled } from "../src/lib/background";
 import { NO_SETTINGS, canRing, orgEmailChanged, ringGaps, ringNumber, setupGaps, type MemberFacts } from "../src/lib/phone/eligibility";
 import { checkSettings, markPledgesLeft, memberFacts, myPhoneView, onOrgEmailChange, readSettings, saveMySettings } from "../src/lib/phone/members";
 import { checkSignature, pledgeTextHash, signPledge } from "../src/lib/phone/pledge";
@@ -56,6 +57,7 @@ before(async () => {
   await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
 });
 after(async () => {
+  await backgroundSettled(); // officer notices still on their way
   await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
   if (routingBefore !== undefined) await prisma.appSetting.create({ data: { key: ROUTING_KEY, value: routingBefore as Prisma.InputJsonValue } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: patients } }, { resourceType: "ConfidentialityPledge", createdAt: { gte: startedAt } }] } });

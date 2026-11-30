@@ -1,6 +1,7 @@
 import { AuditAction } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { announceOrgEmailChanged, announceOrgSignInUnlinked } from "@/lib/board/notices";
 import { emailDomain, mailbox } from "@/lib/site";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
 import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
@@ -38,7 +39,8 @@ export async function roleAddressOnBoardRecord(record: { id: string; role: strin
 /**
  * Set the org email on a board record. The next sign-in with that Google Workspace account links itself (verified
  * email matches exactly one record). Refused for a record that has household data (President/VP handles those) and
- * when another record already uses the address (it would make the sign-in ambiguous).
+ * when another record already uses the address (it would make the sign-in ambiguous). Every change tells the officers;
+ * when it also cleared phone eligibility, they get that notice too.
  */
 export async function setBoardOrgEmail(patientId: string, rawEmail: string, actor: Actor): Promise<Result<{ email: string }>> {
   const v = validateOrgEmail(rawEmail);
@@ -53,6 +55,7 @@ export async function setBoardOrgEmail(patientId: string, rawEmail: string, acto
     await audit({ actorType: "board", actorPatientId: actor.id, action: AuditAction.BOARD_ORG_EMAIL_CHANGED, resourceType: "Patient", resourceId: patientId, details: "Org email set on a board record", changes: { patientId } }, tx);
     return onOrgEmailChange(tx, { patientId, before: rec.email, after: v.email, actor: { type: "board", id: actor.id } });
   });
+  announceOrgEmailChanged({ actorId: actor.id, patientId });
   if (cleared) await announceCleared(patientId);
   return { ok: true, email: v.email };
 }
@@ -67,7 +70,9 @@ export async function unlinkBoardOrgIdentity(patientId: string, identityId: stri
   const ident = await prisma.userIdentity.findFirst({ where: { id: identityId, patientId } });
   if (!ident) return { ok: false, status: 404, error: "identity_not_found" };
   if (!isOrgIdentity(ident, emailDomain())) return { ok: false, status: 403, error: "not_an_org_identity" };
-  return doUnlink(ident.id, patientId, { id: actor.id });
+  const result = await doUnlink(ident.id, patientId, { id: actor.id });
+  if (result.ok) announceOrgSignInUnlinked({ actorId: actor.id, patientId, identityId: ident.id });
+  return result;
 }
 
 // ---- President / VP (canManageUsers). Anything that touches family data. ----------------------------------------
