@@ -3,7 +3,8 @@
  *
  *   /voice                      greeting and menu (twice, then goodbye)
  *   /voice/menu                 the choice: ring the person on duty, with screening, or go to voicemail
- *   /voice/screen               on the answering phone only: "press 1 to accept"; anything else hangs up that leg
+ *   /voice/screen               on the answering phone only: "press 1 to accept"; anything else hangs up that leg.
+ *                               Spoken in that person's language (./answerer.ts), or both when it isn't known
  *   /voice/dial-result          after the dial: nothing more if the two were connected, else voicemail
  *   /voice/voicemail            the voicemail greeting and the beep, or "call again" when no message can be taken
  *   /voice/voicemail/done       thanks, after the caller finishes
@@ -89,16 +90,18 @@ export async function menuChoice(
   });
 }
 
-/** Played to whoever picked up. A voicemail greeting presses nothing, so the leg is hung up and the caller moves on. */
-export function screen(tw: VoiceTwiml, option: OptionKey): VoiceTwiml {
-  const langs = OPTIONS[option].languages;
+/**
+ * Played to whoever picked up, in THEIR language (the caller's choice of line is named in the words). A voicemail
+ * greeting presses nothing, so the leg is hung up and the caller moves on.
+ */
+export function screen(tw: VoiceTwiml, option: OptionKey, langs: readonly VoiceLang[] = BOTH): VoiceTwiml {
   const ask = [...prompts(`screen_${option}`, langs), ...prompts("accept", langs)];
   return tw.gather({ action: `${PHONE_PATHS.accept}?o=${option}`, digits: 1, timeoutSeconds: 8 }, [...ask, ...ask]).hangup();
 }
 
 /** "1" ends the screening TwiML without hanging up, which connects the two. Anything else refuses the call. */
-export function screenAnswer(tw: VoiceTwiml, digit: string | undefined, option: OptionKey): VoiceTwiml {
-  return digit === "1" ? tw.say(...prompts("connecting", OPTIONS[option].languages)) : tw.hangup();
+export function screenAnswer(tw: VoiceTwiml, digit: string | undefined, langs: readonly VoiceLang[] = BOTH): VoiceTwiml {
+  return digit === "1" ? tw.say(...prompts("connecting", langs)) : tw.hangup();
 }
 
 /**
@@ -129,7 +132,7 @@ export function switchedOff(tw: VoiceTwiml, deps: { to: string | null; callerId:
     screenPath: `${PHONE_PATHS.screen}?o=${FALLBACK_OPTION}`, actionPath: `${PHONE_PATHS.dialResult}?o=${FALLBACK_OPTION}`,
   });
 }
-/** The fallback is announced to whoever answers, and speaks to the caller, in both languages. */
+/** The fallback is announced as an officer call; its caller is spoken to in both languages. */
 const FALLBACK_OPTION: OptionKey = "officer";
 
 export function verifyPrompt(tw: VoiceTwiml, numberId: string, waiting: boolean): VoiceTwiml {

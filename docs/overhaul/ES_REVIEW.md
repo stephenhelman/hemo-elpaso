@@ -1246,7 +1246,7 @@ say the same words.
 | screen_spanish | A call from Hemophilia Outreach of El Paso, for the Spanish line. | Llamada de Hemophilia Outreach of El Paso para la línea en español. |
 | screen_officer | A call from Hemophilia Outreach of El Paso, for an officer. | Llamada de Hemophilia Outreach of El Paso para un directivo. |
 | accept | Press 1 to accept. | Oprima 1 para contestar. |
-| connecting | Connecting. | Comunicando. |
+| connecting | Connecting. | Conectando. |
 | verify | This is Hemophilia Outreach of El Paso, confirming this number for phone duty. Enter the 6 digit code. | Le llama Hemophilia Outreach of El Paso para confirmar este número de guardia. Marque el código de 6 dígitos. |
 | verified | Thank you. This number is confirmed. Goodbye. | Gracias. Este número quedó confirmado. Adiós. |
 | wrong_code | That code is not correct. | Ese código no es correcto. |
@@ -1664,3 +1664,13 @@ usted, like the rest of the policy.
 | officer email (unlinked) | Record {actor} unlinked a HOEP sign-in (sign-in record {identityId}) from the board record {record}. | El registro {actor} desvinculó un inicio de sesión de HOEP (registro de inicio de sesión {identityId}) del registro de la junta {record}. |
 | officer email, active roles | Active roles: {roles}. | Cargos activos: {roles}. |
 | officer email, no active roles | Active roles: none. | Cargos activos: ninguno. |
+
+## Screening language (fix/screening-language)
+
+**NEEDS REVIEW** (pending a fluent board member's confirmation). One spoken word changed: "Comunicando" can sound like
+"the line is busy". The screening prompt and "Press 1" are unchanged; who hears them in Spanish changed.
+
+| Key (`src/lib/phone/prompts.ts`) | Heard by | English | Spanish (new) | Was |
+| --- | --- | --- | --- | --- |
+| connecting | The person who answers, after pressing 1 | Connecting. | Conectando. | Comunicando. |
+

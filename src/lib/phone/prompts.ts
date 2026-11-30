@@ -43,12 +43,12 @@ export const PROMPT_TEXT = {
   },
   voicemail_thanks: { en: "Thank you. Your message was recorded. Goodbye.", es: "Gracias. Su mensaje quedó grabado. Adiós." },
   voicemail_none: { en: "We did not get a message. Please call again. Goodbye.", es: "No recibimos ningún mensaje. Por favor llame de nuevo. Adiós." },
-  // heard only by the person answering a forwarded call
+  // heard only by the person answering a forwarded call, in their own language (./answerer.ts)
   screen_events: { en: `A call from ${ORG_NAME}, for the events line.`, es: `Llamada de ${ORG_NAME} para la línea de eventos.` },
   screen_spanish: { en: `A call from ${ORG_NAME}, for the Spanish line.`, es: `Llamada de ${ORG_NAME} para la línea en español.` },
   screen_officer: { en: `A call from ${ORG_NAME}, for an officer.`, es: `Llamada de ${ORG_NAME} para un directivo.` },
   accept: { en: "Press 1 to accept.", es: "Oprima 1 para contestar." },
-  connecting: { en: "Connecting.", es: "Comunicando." },
+  connecting: { en: "Connecting.", es: "Conectando." },
   // the board dialer, "Ring my phone": heard only by the board member. No names: this can land in their voicemail.
   dialer_screen: {
     en: `This is ${ORG_NAME}. Press 1 to call the family you chose.`,
