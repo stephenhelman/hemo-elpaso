@@ -16,6 +16,8 @@ import { emailDomain, mailbox } from "../src/lib/site";
 import { isRoleAddress } from "../src/lib/identity/role-addresses";
 import { DEFAULT_MATRIX } from "../src/lib/permission-catalog";
 import { matrixToCells } from "../src/lib/permission-rules";
+import { hasHiddenChars } from "../src/lib/email/hidden-chars";
+import { emailInputText } from "../src/translation/emailInput";
 
 async function main() {
   const [emailArg, firstName, lastName, roleArg] = process.argv.slice(2);
@@ -24,6 +26,7 @@ async function main() {
     console.error("Usage: npx tsx scripts/bootstrap-officer.ts <email> <firstName> <lastName> [ROLE]");
     process.exit(1);
   }
+  if (hasHiddenChars(emailArg)) { console.error(emailInputText.en.hidden); process.exit(1); }
   const email = emailArg.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { console.error("Invalid email"); process.exit(1); }
   if (email === mailbox("admin").toLowerCase()) { console.error("The organizational admin account can never be an officer."); process.exit(1); }

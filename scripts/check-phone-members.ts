@@ -25,7 +25,15 @@ import { assignBoardRole } from "../src/lib/board/assign";
 import { NO_SETTINGS, canRing, orgEmailChanged, ringGaps, ringNumber, setupGaps, type MemberFacts } from "../src/lib/phone/eligibility";
 import { checkSettings, markPledgesLeft, memberFacts, myPhoneView, onOrgEmailChange, readSettings, saveMySettings } from "../src/lib/phone/members";
 import { checkSignature, pledgeTextHash, signPledge } from "../src/lib/phone/pledge";
-import { ROUTING_KEY, readRouting } from "../src/lib/phone/store";
+import { ROUTING_KEY, readRouting, removeNumbersOf } from "../src/lib/phone/store";
+import { noticeLines, notifyNumbersRemoved } from "../src/lib/phone/notify";
+import { numberToRing } from "../src/lib/phone/service";
+import { menuChoice } from "../src/lib/phone/ivr";
+import type { OptionKey } from "../src/lib/phone/definitions";
+import { VoiceTwiml } from "../src/lib/twilio/twiml";
+import { reachFrom } from "../src/lib/twilio/mode";
+import { isLastActiveRole } from "../src/lib/board/last-role";
+import { boardRoleText } from "../src/translation/boardRoles";
 import { dutyNumberFor } from "../src/lib/dialer/actor";
 import { setBoardOrgEmail } from "../src/lib/identity/admin";
 import { mergePeople } from "../src/lib/identity/merge";
@@ -416,4 +424,152 @@ test("a merge that replaces the survivor's own HOEP email clears eligibility", a
   assert.equal(r.keptId, keep);
   await assertCleared(keep, n.id);
   assert.equal(noticesAbout(/Phone settings cleared/), 1);
+});
+
+// a pledge of someone who had left the board
+const LEFT = new Date("2026-02-03T00:00:00Z");
+const leftPledge = (patientId: string, o: { version?: string; voidedAt?: Date; voidReason?: string } = {}) =>
+  prisma.confidentialityPledge.create({ data: { patientId, version: PLEDGE_VERSION, language: "en", signedName: "Left", personName: `pledger ${tag}`, leftAt: LEFT, ...o } });
+const pledgeRow = (id: string) => prisma.confidentialityPledge.findUniqueOrThrow({ where: { id } });
+const outside = (n: string) => `${tag}.${n}@example.org`;
+
+test("a merge that brings a board role to someone who had left: the counting pledge is no longer 'left'; a voided one keeps its date", async () => {
+  const actor = await person("merger3");
+  const home = await person("returnhome", { board: false, household: true, email: outside("returnhome") });
+  const counting = await leftPledge(home), voided = await leftPledge(home, { version: "0", voidedAt: new Date(), voidReason: "ORG_EMAIL_CHANGED" });
+  const r = await mergePeople(await person("returnrole"), home, actor);
+  assert.ok(r.ok && r.keptId === home, JSON.stringify(r));
+  assert.equal((await pledgeRow(counting.id)).leftAt, null);
+  assert.deepEqual((await pledgeRow(voided.id)).leftAt, LEFT);
+  assert.equal((await memberFacts(home)).facts.pledged, true);
+});
+
+test("a merge that moves a 'left' pledge onto someone on the board clears it too", async () => {
+  const actor = await person("merger4");
+  const keep = await person("boardkeep", { household: true }), drop = await person("leftdrop", { board: false, email: outside("leftdrop") });
+  const pledge = await leftPledge(drop);
+  const r = await mergePeople(keep, drop, actor, keep);
+  assert.ok(r.ok && r.keptId === keep, JSON.stringify(r));
+  const after = await pledgeRow(pledge.id);
+  assert.deepEqual([after.patientId, after.leftAt], [keep, null]);
+});
+
+test("a merge that leaves nobody on the board keeps the date", async () => {
+  const actor = await person("merger5");
+  const home = await person("quiethome", { board: false, household: true, email: outside("quiethome") });
+  const drop = await person("quietdrop", { board: false, email: outside("quietdrop") });
+  const pledge = await leftPledge(drop);
+  const r = await mergePeople(home, drop, actor);
+  assert.ok(r.ok && r.keptId === home, JSON.stringify(r));
+  const after = await pledgeRow(pledge.id);
+  assert.deepEqual([after.patientId, after.leftAt], [home, LEFT]);
+});
+
+test("a pledge voided by the same merge (the survivor's HOEP email is replaced) keeps its date", async () => {
+  const actor = await person("merger6");
+  const home = await person("rehomed", { board: false, household: true });
+  const pledge = await leftPledge(home);
+  const r = await mergePeople(await person("rehomedrole"), home, actor, home, { primaryEmail: "other" });
+  assert.ok(r.ok && r.keptId === home, JSON.stringify(r));
+  const after = await pledgeRow(pledge.id);
+  assert.deepEqual([after.voidReason, after.leftAt], ["ORG_EMAIL_CHANGED", LEFT]);
+});
+
+// ───────────────────────── leaving: the duty numbers go ─────────────────────────
+async function assignTo(options: Partial<Record<OptionKey, string>>) {
+  const routing = await readRouting();
+  for (const [key, numberId] of Object.entries(options)) routing.options[key as OptionKey].numberId = numberId;
+  await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue } });
+}
+/** What the role removal route does for someone's last role. */
+const leave = (id: string, actorId: string) =>
+  prisma.$transaction(async (tx) => {
+    await tx.boardRole.updateMany({ where: { patientId: id }, data: { active: false } });
+    return removeNumbersOf(tx, id, actorId, "left_board");
+  });
+const removals = (actorId: string) => prisma.auditLog.findMany({ where: { patientId: actorId, action: "PHONE_NUMBER_REMOVED" } });
+
+test("leaving the board: all their numbers go and their menu options go to voicemail; nobody else's change", async () => {
+  const actor = await person("remover"), leaver = await person("departing"), stayer = await person("staying");
+  const first = await giveNumber(leaver), second = await giveNumber(leaver, null), other = await giveNumber(stayer);
+  await assignTo({ events: first.id, spanish: other.id, officer: first.id });
+  assert.equal(await numberToRing("events"), first.number);
+  const count = (await readRouting()).numbers.length;
+
+  const removed = await leave(leaver, actor);
+  const routing = await readRouting();
+  assert.equal(routing.numbers.length, count - 2);
+  assert.ok(!routing.numbers.some((n) => n.ownerId === leaver));
+  assert.deepEqual([routing.options.events.numberId, routing.options.officer.numberId, routing.options.spanish.numberId], [null, null, other.id]);
+  assert.equal(await numberToRing("events"), null);
+  const call = await menuChoice(new VoiceTwiml(reachFrom({})), "1", 1, { numberFor: (o) => numberToRing(o), callerId: "+19155550100" });
+  assert.match(call.toString(), /<Redirect method="POST">\/api\/twilio\/voice\/voicemail\?o=events<\/Redirect>/);
+
+  const rows = await removals(actor);
+  assert.deepEqual(rows.map((r) => r.resourceId).sort(), [first.id, second.id].sort(), "one audit row per number");
+  assert.ok(rows.every((r) => (r.changes as { why: string }).why === "left_board"));
+  await assertAuditIsIdsOnly([actor]);
+
+  clearEmailOutbox();
+  assert.equal(await notifyNumbersRemoved(removed, "Admin Check"), true);
+  assert.equal(noticesAbout(/Phone settings changed/), 2, "one notice per number, as for a manual removal");
+  const html = emailOutbox().map((m) => m.html).join("\n");
+  for (const s of [
+    `departing ${tag}`, "Admin Check removed the duty number", "Their last board role was removed.", "Now unassigned", "While the phone line is on, those calls go to voicemail.",
+    "Se retiró su último cargo en la junta.", "Ahora sin asignar", "esas llamadas pasan a mensaje de voz.",
+  ]) assert.ok(html.includes(s), s);
+  assert.ok(!html.includes(first.number.slice(2)) && !html.includes(second.number.slice(2)), "numbers are masked");
+});
+
+test("deleting a record: its numbers go first, while the name can still be read", async () => {
+  const actor = await person("deleter"), gone = await person("erased", { household: true });
+  const n = await giveNumber(gone);
+  await assignTo({ events: n.id });
+  const removed = await prisma.$transaction(async (tx) => {
+    const r = await removeNumbersOf(tx, gone, actor, "record_deleted");
+    await tx.patient.delete({ where: { id: gone } });
+    return r;
+  });
+  assert.ok(!(await readRouting()).numbers.some((x) => x.ownerId === gone));
+  const line = noticeLines(removed.notices[0], "President Check", removed.people);
+  assert.ok(line.en.includes(`erased ${tag}`) && line.en.includes("Their record was deleted. Now unassigned: 1 · Events (English)."), line.en);
+  assert.ok(line.es.includes("Se eliminó su registro. Ahora sin asignar: 1 · Eventos (inglés)."), line.es);
+});
+
+test("no routing, or none of their numbers: nothing is written and nobody is told", async () => {
+  const actor = await person("noop"), nobody = await person("numberless");
+  const stored = () => prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } });
+  await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
+  assert.deepEqual(await leave(nobody, actor), { notices: [], people: [] });
+  assert.equal(await stored(), null, "no row is made");
+  await giveNumber(await person("bystander2"));
+  const unchanged = await stored();
+  assert.deepEqual(await leave(nobody, actor), { notices: [], people: [] });
+  assert.deepEqual(await stored(), unchanged);
+  clearEmailOutbox();
+  assert.equal(await notifyNumbersRemoved({ notices: [], people: [] }, "Admin Check"), true);
+  assert.equal(emailOutbox().length, 0);
+  assert.equal((await removals(actor)).length, 0);
+});
+
+test("the removal is all or nothing with the change it belongs to", async () => {
+  const actor = await person("rollback"), me = await person("unmoved");
+  const n = await giveNumber(me);
+  await assignTo({ officer: n.id });
+  const before = await readRouting();
+  await assert.rejects(prisma.$transaction(async (tx) => {
+    assert.equal((await removeNumbersOf(tx, me, actor, "left_board")).notices.length, 1);
+    throw new Error("the rest of the change failed");
+  }), /the rest of the change failed/);
+  assert.deepEqual(await readRouting(), before);
+  assert.equal((await removals(actor)).length, 0);
+});
+
+test("the board page warns only before removing someone's last active role", () => {
+  const r = (id: string, patientId: string, active = true) => ({ id, active, patient: { id: patientId } });
+  const roles = [r("1", "a"), r("2", "a"), r("3", "b"), r("4", "b", false)];
+  assert.deepEqual(["1", "2", "3", "unknown"].map((id) => isLastActiveRole(roles, id)), [false, false, true, false]);
+  assert.equal(boardRoleText.en.lastRole, "This also removes their duty numbers. To change someone's role, add the new one first.");
+  assert.equal(boardRoleText.es.lastRole, "Esto también elimina sus números de guardia. Para cambiar el cargo de una persona, agregue primero el nuevo.");
+  assert.ok(readFileSync("src/app/admin/settings/board/BoardManagementClient.tsx", "utf8").includes('isLastActiveRole(boardRoles, roleId) ? ` ${boardRoleText[locale].lastRole}` : ""'));
 });

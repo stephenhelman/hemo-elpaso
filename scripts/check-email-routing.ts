@@ -49,6 +49,12 @@ test("role addresses and typed addresses on the domain are accepted, normalized 
   const v = validateRecipients("contact.volunteer", [" Secretary@HemoElPaso.org ", "secretary@hemoelpaso.org", "volunteers@hemoelpaso.org"], D);
   assert.deepEqual(v.ok && v.value, ["secretary@hemoelpaso.org", "volunteers@hemoelpaso.org"]);
 });
+test("a hidden character is refused, including one trim() would have dropped", () => {
+  for (const a of [`info​@${D}`, `info@${D}﻿`, `﻿info@${D}`]) {
+    assert.deepEqual(validateRecipients("contact.general", [a], D), { ok: false, error: "email_hidden_chars" }, JSON.stringify(a));
+  }
+  assert.deepEqual(resolveRecipients("contact.general", [`info@${D}﻿`], D), defaultRecipients("contact.general", D), "a stored one is not used");
+});
 test("at least one recipient is required", () => {
   for (const k of ROUTE_KEYS) for (const bad of [[], ["", "  "], null, "a@b.c", [1]]) assert.equal(validateRecipients(k, bad, D).ok, false, `${k} ${JSON.stringify(bad)}`);
 });

@@ -8,6 +8,7 @@ import { CONFIRM_TOKEN_DAYS } from "./constants";
 import { purgedMemberData, recomputeHousehold } from "./sync";
 import { dropMemberFromRsvps } from "@/lib/rsvp/attendees";
 import { generateToken } from "@/lib/tokens";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 
 /** The member behind a still-valid link (pending, token not expired), or null. */
 export async function resolveConfirmToken(raw: unknown) {
@@ -43,6 +44,7 @@ export async function confirmMember(raw: string, i: ConfirmInput): Promise<{ ok:
 
   const firstName = cleanText(i.firstName, 100);
   if (!firstName) return { ok: false, field: "firstName" };
+  if (hasHiddenChars(i.email)) return { ok: false, field: "emailHidden" };
   const email = normalizeEmail(i.email);
   if (email && !isValidEmail(email)) return { ok: false, field: "email" };
   if (i.consentData !== true) return { ok: false, field: "consentData" };

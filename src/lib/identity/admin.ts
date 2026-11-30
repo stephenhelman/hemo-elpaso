@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { emailDomain, mailbox } from "@/lib/site";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE } from "@/lib/patients/query";
 import { announceCleared, onOrgEmailChange } from "@/lib/phone/members";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import { isRoleAddress } from "./role-addresses";
 import { isOrgEmail, isOrgIdentity, normalizeEmail } from "./rules";
 
@@ -13,7 +14,8 @@ export interface Actor { id: string }
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** A board record's sign-in address must be a person's own org address: never the admin mailbox or another role address. */
-export function validateOrgEmail(raw: string): { ok: true; email: string } | { ok: false; error: "invalid_email" | "not_org_email" | "admin_mailbox" | "role_address" } {
+export function validateOrgEmail(raw: string): { ok: true; email: string } | { ok: false; error: "invalid_email" | "email_hidden_chars" | "not_org_email" | "admin_mailbox" | "role_address" } {
+  if (hasHiddenChars(raw)) return { ok: false, error: "email_hidden_chars" };
   const email = normalizeEmail(raw);
   if (!EMAIL_RE.test(email)) return { ok: false, error: "invalid_email" };
   if (!isOrgEmail(email, emailDomain())) return { ok: false, error: "not_org_email" };

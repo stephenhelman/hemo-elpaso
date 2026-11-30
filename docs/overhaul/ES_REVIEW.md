@@ -1635,3 +1635,16 @@ usted, like the rest of the policy.
 | privacy: How long we keep it, information | Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates) | Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas) |
 | privacy: How long we keep it, how long | Kept permanently, including after the member leaves the board or asks us to delete their record | Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro |
 
+## Duty numbers and hidden characters (fix/cleanup-routing-emails)
+
+**NEEDS REVIEW.** Each hidden-character message has two Spanish versions to match the page it appears on.
+
+| Key | Where it shows | English | Spanish |
+| --- | --- | --- | --- |
+| emailInput.hidden (usted) | Admin pages, contact form, family page | That email address has a hidden character in it (it often comes from copy and paste). Delete the address and type it again. | Ese correo electrónico tiene un carácter oculto (suele venir de copiar y pegar). Borre la dirección y escríbala de nuevo. |
+| emailInput.hiddenInformal (tú) | Registration, member confirmation, RSVP window | That email address has a hidden character in it (it often comes from copy and paste). Delete the address and type it again. | Ese correo electrónico tiene un carácter oculto (suele venir de copiar y pegar). Borra la dirección y escríbela de nuevo. |
+| boardRoles.lastRole (usted) | Settings → Board, removing someone's last role | This also removes their duty numbers. To change someone's role, add the new one first. | Esto también elimina sus números de guardia. Para cambiar el cargo de una persona, agregue primero el nuevo. |
+| officer email, left the board | Officer notice, after “removed the duty number …” | Their last board role was removed. | Se retiró su último cargo en la junta. |
+| officer email, record deleted | Officer notice, after “removed the duty number …” | Their record was deleted. | Se eliminó su registro. |
+| officer email, voicemail | Officer notice, when a menu option was using the number | While the phone line is on, those calls go to voicemail. | Mientras la línea telefónica esté activada, esas llamadas pasan a mensaje de voz. |
+

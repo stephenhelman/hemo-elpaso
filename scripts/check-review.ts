@@ -345,6 +345,14 @@ test("emailed link: refused on events the household can't RSVP to, and rate limi
   assert.equal(await prisma.auditLog.deleteMany({ where: { ipAddress: { in: [ipHash, `rl-${tag}`] } } }).then((r) => r.count > 0), true);
 });
 
+test("emailed link: an address with a hidden character is answered as such, and nothing is looked up or logged", async () => {
+  const ipHash = `hidden-${tag}`;
+  for (const email of [`${tag}.l2​-ok@example.org`, `${tag}.l2-ok@example.org﻿`]) {
+    assert.equal(await requestRsvpLink({ eventId: "none", email, ipHash }), "email_hidden_chars", JSON.stringify(email));
+  }
+  assert.equal(await prisma.auditLog.count({ where: { ipAddress: ipHash } }), 0);
+});
+
 test("emailed link: a bad Turnstile token is refused before anything else", async () => {
   process.env.TURNSTILE_SECRET_KEY = "secret";
   try {

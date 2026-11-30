@@ -12,6 +12,7 @@
  * Resend-verified domain, and a wrong one makes every send fail.
  */
 import { ROLE_LOCALS } from "../identity/role-addresses";
+import { hasHiddenChars } from "../email/hidden-chars";
 
 export const ROUTE_KEYS = [
   "contact.general",
@@ -134,7 +135,7 @@ export function routeForContactReason(reason: string): RouteKey {
   return isRouteKey(k) ? k : "contact.other";
 }
 
-export type ValidationError = "not_a_list" | "empty" | "too_many" | "invalid_address" | "external_domain" | "not_allowed" | "needs_one";
+export type ValidationError = "not_a_list" | "empty" | "too_many" | "invalid_address" | "external_domain" | "not_allowed" | "needs_one" | "email_hidden_chars";
 export type Validation = { ok: true; value: string[] } | { ok: false; error: ValidationError; address?: string };
 
 const LOCAL_RE = /^[a-z0-9][a-z0-9._+-]{0,63}$/;
@@ -144,6 +145,7 @@ export const MAX_RECIPIENTS = 8;
 export function validateRecipients(key: RouteKey, input: unknown, domain: string): Validation {
   const def = ROUTE_DEFS[key];
   if (!Array.isArray(input) || input.some((v) => typeof v !== "string")) return { ok: false, error: "not_a_list" };
+  if ((input as string[]).some(hasHiddenChars)) return { ok: false, error: "email_hidden_chars" };
   const list = Array.from(new Set((input as string[]).map((s) => s.trim().toLowerCase()).filter(Boolean)));
   if (list.length === 0) return { ok: false, error: "empty" };
   if (list.length > MAX_RECIPIENTS) return { ok: false, error: "too_many" };

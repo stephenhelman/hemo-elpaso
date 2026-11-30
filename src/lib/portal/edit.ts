@@ -18,6 +18,7 @@ import { setFlyerDelivery } from "@/lib/flyers/delivery";
 import { setAlsoSendTo, setPhoneCanText } from "@/lib/households/contact-prefs";
 import { sendLoggedEmail } from "@/lib/email/send";
 import { getRouteRecipients } from "@/lib/email-routing";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import { emailDomain, siteUrl } from "@/lib/site";
 import { actorMemberId, can, EMAIL_CHANGES_PER_HOUR, type GuardianshipFacts } from "./permissions";
 import { auditFamily, bad, forbidden, notFound, type EditResult, type PortalCtx } from "./context";
@@ -141,6 +142,7 @@ export const EMAIL_NEUTRAL_MESSAGE = { en: "If this address can be used, we’ve
  * must never match two people. The only visible failure is a malformed address.
  */
 export async function requestEmailChange(ctx: PortalCtx, raw: unknown): Promise<EditResult<{ message: typeof EMAIL_NEUTRAL_MESSAGE }>> {
+  if (hasHiddenChars(raw)) return bad("emailHidden");
   const email = normalizeEmail(raw);
   if (!email || !isValidEmail(email)) return bad("email");
   const me = ctx.actor.kind === "member" ? await actingMember(ctx) : null;

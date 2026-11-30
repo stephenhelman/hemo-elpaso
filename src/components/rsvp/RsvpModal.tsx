@@ -6,6 +6,7 @@ import { CheckCircle, ChevronRight, Loader2, X } from "lucide-react";
 import AttendeeChecklist, { allChecked, attendeesValid, type AttendeeState } from "@/components/household/AttendeeChecklist";
 import TurnstileWidget from "@/components/form/TurnstileWidget";
 import { rsvpModalTranslation } from "@/translation/rsvpModal";
+import { emailInputText } from "@/translation/emailInput";
 import { eventNotices } from "@/content/consent";
 import { withPhone } from "@/lib/site";
 import { trackEvent } from "@/lib/analytics";
@@ -101,7 +102,7 @@ export default function RsvpModal({
       const res = await fetch("/api/rsvp/request-link", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ eventId, email, website, turnstileToken: token }) });
       const data = await res.json().catch(() => ({}));
       if (res.ok) { trackEvent({ name: "rsvp_submitted", event: eventSlug, type: "link_sent" }); setStep("sent"); return; } // the same answer for every household
-      setMsg(data.error === "email" ? t.badEmail : data.error === "captcha" ? t.captcha : data.error === "rate_limited" ? t.rateLimited : t.error);
+      setMsg(data.error === "email" ? t.badEmail : data.error === "email_hidden_chars" ? emailInputText[locale].hiddenInformal : data.error === "captcha" ? t.captcha : data.error === "rate_limited" ? t.rateLimited : t.error);
       setResetKey((k) => k + 1);
     } catch { setMsg(t.error); } finally { setBusy(false); }
   }

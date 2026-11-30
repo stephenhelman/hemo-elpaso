@@ -6,6 +6,7 @@ import { deliverEmail } from "@/lib/email/send";
 import { render } from "@react-email/render";
 import CheckInConfirmation from "@/messages/CheckInConfirmation";
 import { AuditAction } from "@prisma/client";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 
 const EMAIL_FROM =
   process.env.EMAIL_FROM || `HOEP Events <${mailbox("events")}>`;
@@ -26,6 +27,9 @@ export async function POST(
         { error: "Test email required" },
         { status: 400 },
       );
+    }
+    if (hasHiddenChars(testEmail)) {
+      return NextResponse.json({ error: "email_hidden_chars" }, { status: 400 });
     }
 
     // Get template

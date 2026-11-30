@@ -9,6 +9,7 @@ import { generateToken, hashToken } from "@/lib/tokens";
 import { validateMembers, type ValidatedMember } from "@/lib/households/members";
 import { recomputeHousehold } from "@/lib/households/sync";
 import { CONFIRM_TOKEN_DAYS } from "@/lib/households/constants";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import {
   cleanText,
   isValidEmail,
@@ -79,6 +80,7 @@ export function validatePatientInput(
   if (!firstName) return { ok: false, field: "firstName" };
   if (!lastName) return { ok: false, field: "lastName" };
 
+  if (hasHiddenChars(i.email)) return { ok: false, field: "emailHidden" };
   const email = normalizeEmail(i.email);
   if (email && !isValidEmail(email)) return { ok: false, field: "email" };
   const phoneRaw = cleanText(i.phone, 40);

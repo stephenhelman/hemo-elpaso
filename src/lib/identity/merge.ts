@@ -4,7 +4,7 @@ import { auditData, type AuditValue } from "@/lib/audit";
 import { CONSENT_TEXT_VERSION } from "@/content/consent";
 import { recomputeHousehold } from "@/lib/households/sync";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
-import { announceCleared, onOrgEmailChange, repointPhoneMember } from "@/lib/phone/members";
+import { announceCleared, markPledgesReturned, onOrgEmailChange, repointPhoneMember } from "@/lib/phone/members";
 import { repointDutyOwner } from "@/lib/phone/store";
 import { emailDomain } from "@/lib/site";
 import { isRoleAddress } from "./role-addresses";
@@ -284,6 +284,9 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   await recomputeHousehold(tx, keepId);
   // A merge is one person, so eligibility follows them. Only if the SURVIVOR's own org email is replaced is it cleared.
   after.phoneCleared = await onOrgEmailChange(tx, { patientId: keepId, before: keep.email, after: ins.email.primary, actor: { type: "board", id: actorId } });
+  // On the board after this merge: a pledge that still counts is no longer "left". After the email check, so a pledge
+  // voided just above keeps its date.
+  if ((await tx.boardRole.count({ where: { patientId: keepId, active: true } })) > 0) await markPledgesReturned(tx, keepId);
 
   // the other address stays a sign-in alias (matching only; never emailed). The dropped record's own aliases follow.
   const aliasSet = new Set<string>([...(ins.email.alias ? [ins.email.alias] : []), ...(await tx.patientAlias.findMany({ where: { patientId: dropId }, select: { email: true } })).map((a) => a.email)]);

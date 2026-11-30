@@ -52,6 +52,20 @@ test("every phi permission is held only by PRESIDENT / VICE_PRESIDENT in the def
   }
 });
 
+test("the data inventory says who holds what, as the code defaults do", () => {
+  const lines = readFileSync("docs/legal/DATA_INVENTORY.md", "utf8").split("\n");
+  const who = (p: Permission) => lines.find((l) => l.startsWith(`| \`${p}\` |`))!.split("|")[2].trim();
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canAssignBoardRoles"), ["ADMIN"]);
+  assert.equal(who("canAssignBoardRoles"), "Admin (settings account) only");
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canViewAuditLogs"), ["PRESIDENT", "VICE_PRESIDENT"]);
+  assert.equal(who("canViewAuditLogs"), "President, VP");
+  for (const p of ["canManageUsers", "canViewPHI"] as const) {
+    assert.deepEqual(holders(DEFAULT_MATRIX, p), ["PRESIDENT", "VICE_PRESIDENT"], p);
+    assert.match(who(p), /\(never admin\)/, p);
+  }
+  assert.ok(lines.some((l) => l.startsWith("| First name, last name, email |") && l.includes("board/invite") && l.includes("Entered by the settings account (admin@) only")));
+});
+
 test("admin holds no data permission, and exactly the settings ones", () => {
   for (const p of data) assert.equal(DEFAULT_MATRIX.ADMIN.includes(p), false, p);
   for (const p of ADMIN_ONLY_PERMISSIONS) assert.ok(DEFAULT_MATRIX.ADMIN.includes(p), p);

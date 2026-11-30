@@ -22,9 +22,15 @@ import { emailDomain, mailbox } from "../src/lib/site";
 import { isRoleAddress } from "../src/lib/identity/role-addresses";
 import { DEFAULT_MATRIX } from "../src/lib/permission-catalog";
 import { matrixToCells } from "../src/lib/permission-rules";
+import { hasHiddenChars } from "../src/lib/email/hidden-chars";
+import { emailInputText } from "../src/translation/emailInput";
 
 async function main() {
   const [emailArg, firstArg, lastArg] = process.argv.slice(2);
+  if (hasHiddenChars(emailArg)) {
+    console.error(emailInputText.en.hidden);
+    process.exit(1);
+  }
   const email = (emailArg ?? mailbox("admin")).trim().toLowerCase();
   const firstName = firstArg ?? "HOEP";
   const lastName = lastArg ?? "Admin";

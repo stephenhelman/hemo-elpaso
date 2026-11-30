@@ -1,3 +1,5 @@
+import { emailInputText } from "./emailInput";
+
 export const adminEditTemplateTranslation = {
   en: {
     templateInfo: "Template Information",
@@ -128,6 +130,7 @@ export const adminEmailRoutingTranslation = {
       needs_one: "Choose exactly one address.",
       too_many: "Too many recipients.",
       invalid_address: "That is not a valid address.",
+      email_hidden_chars: emailInputText.en.hidden,
       external_domain: "Only addresses on @{domain} are allowed.",
       not_allowed: "That address is not allowed for this setting.",
       not_a_list: "Invalid request.",
@@ -170,6 +173,7 @@ export const adminEmailRoutingTranslation = {
       needs_one: "Elija exactamente una dirección.",
       too_many: "Demasiados destinatarios.",
       invalid_address: "Esa no es una dirección válida.",
+      email_hidden_chars: emailInputText.es.hidden,
       external_domain: "Solo se permiten direcciones @{domain}.",
       not_allowed: "Esa dirección no está permitida para este ajuste.",
       not_a_list: "Solicitud no válida.",

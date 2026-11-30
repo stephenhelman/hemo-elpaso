@@ -98,6 +98,7 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 **D. Vercel, Production**
 - [ ] `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_PHONE_NUMBER`, `TWILIO_FALLBACK_NUMBER`, `PHONE_DATA_KEY`
       (a copy of the key kept safely); `TWILIO_MODE` unset; redeployed. Preview has none of them.
+- [ ] `TWILIO_FALLBACK_NUMBER` must belong to a current officer; change it in Vercel when that person leaves.
 - [ ] `CRON_SECRET` is set and `/api/cron/retention` shows 200 in the logs.
 
 **E. In the site**

@@ -17,9 +17,12 @@ export type ChangeAction =
   | "PHONE_NUMBER_ADDED" | "PHONE_NUMBER_REMOVED" | "PHONE_VERIFY_CALL" | "PHONE_NUMBER_VERIFIED" | "PHONE_VERIFY_FAILED"
   | "PHONE_ROUTING_CHANGED" | "PHONE_DUTY_SWAPPED";
 
+/** Why a number went without anyone removing it by hand (./store.ts removeNumbersOf). */
+export type LeftReason = "left_board" | "record_deleted";
+
 /** What the officers are told. Ids only; names and masked numbers are filled in when the email is written. */
 export type Notice =
-  | { kind: "added" | "verified" | "removed"; ownerId: string; number: string; cleared?: OptionKey[] }
+  | { kind: "added" | "verified" | "removed"; ownerId: string; number: string; cleared?: OptionKey[]; why?: LeftReason }
   | { kind: "duty"; option: OptionKey; from: { ownerId: string; number: string } | null; to: { ownerId: string; number: string } | null }
   | { kind: "hours"; option: OptionKey };
 

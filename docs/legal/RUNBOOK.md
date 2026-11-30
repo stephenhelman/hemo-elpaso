@@ -14,7 +14,7 @@ For board use only, not published. Every request is handled by the President or 
 | --- | --- |
 | See my information | Open the household in the admin. Send a plain summary of what's on file. Leave out board notes and logs |
 | Correct it | Edit the household record. Confirm back to them |
-| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
+| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. Their phone duty numbers are removed with the record. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
 | Delete my voicemails | See "Deleting a caller's voicemails" below. Confirm back |
 | Remove one household member | Use Remove member on the household page. Confirm back |
 | Remove a photo | Find it in the event's photos and delete it (unapprove is not enough). Check social media posts too. Confirm back |
@@ -105,6 +105,10 @@ Setting someone up, in this order:
   means a new version and everyone signs again.
 - Whoever holds the fallback number (`TWILIO_FALLBACK_NUMBER`) signs the pledge too; the site can't check that one.
 - Someone leaves the board: remove the role (they stop being rung at once) and suspend their Workspace account.
+  Removing their **last** role also removes their duty numbers: a menu option that used one goes to voicemail while the
+  phone line is on, and the officers are emailed. If the fallback number is theirs, change it in Vercel.
+- Changing someone's role: add the new one **before** removing the old one, or their numbers are removed and must be
+  added and verified again.
 
 ## Calls from the website: day to day
 

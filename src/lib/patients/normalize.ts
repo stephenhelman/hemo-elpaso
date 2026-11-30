@@ -1,3 +1,5 @@
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
+
 /** Emails are stored lowercased and trimmed. */
 export function normalizeEmail(input: unknown): string | null {
   if (typeof input !== "string") return null;
@@ -6,8 +8,9 @@ export function normalizeEmail(input: unknown): string | null {
 }
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Also refuses hidden characters. Callers check the text as typed first, to say why (and before trim() drops one). */
 export function isValidEmail(v: string) {
-  return v.length <= 254 && EMAIL_RE.test(v);
+  return v.length <= 254 && EMAIL_RE.test(v) && !hasHiddenChars(v);
 }
 
 /**

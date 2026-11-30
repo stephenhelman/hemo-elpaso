@@ -8,7 +8,7 @@ import { prisma } from "@/lib/db";
 import { auditData, type ActorType } from "@/lib/audit";
 import { mailbox } from "@/lib/site";
 import { emptyRouting, parseRouting, type Routing } from "./definitions";
-import type { Applied, Change } from "./change";
+import { removeNumber, type Applied, type Change, type LeftReason, type Notice } from "./change";
 
 export const ROUTING_KEY = "phone.routing";
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -66,6 +66,39 @@ export async function unverifyNumbersOf(tx: Prisma.TransactionClient, ownerId: s
   for (const n of mine) Object.assign(n, { verifiedAt: null, challenge: null });
   await tx.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue } });
   return mine.length;
+}
+
+/** What the officers are told after the commit (./notify.ts notifyNumbersRemoved). */
+export interface NumbersRemoved { notices: Notice[]; people: BoardPerson[] }
+
+/**
+ * They left the board, or their record is being deleted: their duty numbers go, and a menu option that used one is left
+ * unassigned. The same change and audit entry as a manual removal. Call inside the caller's transaction, BEFORE a delete.
+ */
+export async function removeNumbersOf(tx: Prisma.TransactionClient, ownerId: string, actorId: string, why: LeftReason): Promise<NumbersRemoved> {
+  const none: NumbersRemoved = { notices: [], people: [] };
+  if (!(await tx.appSetting.findUnique({ where: { key: ROUTING_KEY }, select: { key: true } }))) return none;
+  await tx.$queryRaw`SELECT "key" FROM app_settings WHERE "key" = ${ROUTING_KEY} FOR UPDATE`;
+  let routing = await readRouting(tx);
+  const notices: Notice[] = [];
+  for (const { id } of routing.numbers.filter((n) => n.ownerId === ownerId)) {
+    const r = removeNumber(routing, id);
+    if (!r.ok || !r.notice || r.notice.kind === "duty" || r.notice.kind === "hours") continue;
+    routing = r.routing;
+    notices.push({ ...r.notice, why });
+    await tx.auditLog.create({
+      data: auditData({
+        actorType: "board", actorPatientId: actorId, action: AuditAction[r.audit.action], resourceType: "PhoneRouting",
+        resourceId: r.audit.resourceId, details: "Phone routing", changes: { ...r.audit.changes, why },
+      }),
+    });
+  }
+  if (notices.length === 0) return none;
+  await tx.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue, updatedBy: actorId } });
+  // their name is read now: they are off the board (or gone) by the time the notice is written
+  const p = await tx.patient.findUnique({ where: { id: ownerId }, select: { contactProfile: { select: { firstName: true, lastName: true } } } });
+  const name = [p?.contactProfile?.firstName, p?.contactProfile?.lastName].filter(Boolean).join(" ");
+  return { notices, people: name ? [{ id: ownerId, name }] : [] };
 }
 
 /** A household merge folded one person into another: their duty numbers follow (lib/identity/merge.ts). */

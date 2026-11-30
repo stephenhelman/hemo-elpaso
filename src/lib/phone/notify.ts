@@ -3,8 +3,14 @@ import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { prisma } from "@/lib/db";
 import { maskNumber } from "@/lib/twilio/mode";
 import { OPTIONS } from "./definitions";
-import type { Notice } from "./change";
-import type { BoardPerson } from "./store";
+import type { LeftReason, Notice } from "./change";
+import type { BoardPerson, NumbersRemoved } from "./store";
+
+const WHY: Record<LeftReason, { en: string; es: string }> = {
+  left_board: { en: " Their last board role was removed.", es: " Se retiró su último cargo en la junta." },
+  record_deleted: { en: " Their record was deleted.", es: " Se eliminó su registro." },
+};
+const TO_VOICEMAIL = { en: " While the phone line is on, those calls go to voicemail.", es: " Mientras la línea telefónica esté activada, esas llamadas pasan a mensaje de voz." };
 
 export function noticeLines(notice: Notice, actorName: string, people: BoardPerson[]) {
   const name = (id: string) => people.find((p) => p.id === id)?.name ?? "a former board member";
@@ -24,7 +30,19 @@ export function noticeLines(notice: Notice, actorName: string, people: BoardPers
   const cleared = (lang: "en" | "es") => (notice.cleared?.length ? ` ${lang === "en" ? "Now unassigned" : "Ahora sin asignar"}: ${notice.cleared.map((k) => OPTIONS[k].label[lang]).join(", ")}.` : "");
   if (notice.kind === "added") return { en: `${actorName} added the duty number ${target}. It can't be rung until it is verified.`, es: `${actorName} agregó el número de guardia ${target}. No puede recibir llamadas hasta que se verifique.` };
   if (notice.kind === "verified") return { en: `The duty number ${target} was verified by phone.`, es: `El número de guardia ${target} se verificó por teléfono.` };
-  return { en: `${actorName} removed the duty number ${target}.${cleared("en")}`, es: `${actorName} eliminó el número de guardia ${target}.${cleared("es")}` };
+  const why = notice.why ? WHY[notice.why] : null;
+  const voicemail = why && notice.cleared?.length ? TO_VOICEMAIL : null;
+  return {
+    en: `${actorName} removed the duty number ${target}.${why?.en ?? ""}${cleared("en")}${voicemail?.en ?? ""}`,
+    es: `${actorName} eliminó el número de guardia ${target}.${why?.es ?? ""}${cleared("es")}${voicemail?.es ?? ""}`,
+  };
+}
+
+/** One notice per number, as for a manual removal. Never throws. True = all were accepted, or there were none. */
+export async function notifyNumbersRemoved(removed: NumbersRemoved, actorName: string): Promise<boolean> {
+  let sent = true;
+  for (const notice of removed.notices) sent = (await notifyRoutingChange(notice, actorName, removed.people)) && sent;
+  return sent;
 }
 
 export function notifyRoutingChange(notice: Notice, actorName: string, people: BoardPerson[]): Promise<boolean> {

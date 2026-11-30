@@ -6,6 +6,7 @@ import { Send, CheckCircle, AlertCircle } from "lucide-react";
 import HoepCard from "@/components/ui/HoepCard";
 import LegalLinks from "@/components/legal/LegalLinks";
 import { contactFormTranslation } from "@/translation/contactPage";
+import { emailInputText } from "@/translation/emailInput";
 import { trackEvent } from "@/lib/analytics";
 import { Lang } from "@/types";
 
@@ -89,10 +90,12 @@ export default function ContactForm({ locale, heading, sub, turnstileSiteKey = n
         (window as any).turnstile?.reset(widgetId.current ?? undefined);
         setToken("");
         setError(
-          data.error ||
-            (locale === "es"
-              ? "Error al enviar. Por favor intente de nuevo."
-              : "Failed to send. Please try again."),
+          data.error === "email_hidden_chars"
+            ? emailInputText[locale].hidden
+            : data.error ||
+                (locale === "es"
+                  ? "Error al enviar. Por favor intente de nuevo."
+                  : "Failed to send. Please try again."),
         );
       }
     } catch {

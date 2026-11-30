@@ -1,3 +1,5 @@
+import { emailInputText } from "./emailInput";
+
 export const confirmPageTranslation = {
   en: {
     title: "Confirm your details",
@@ -28,6 +30,7 @@ export const confirmPageTranslation = {
     errors: {
       firstName: "Please enter your first name.",
       email: "Please enter a valid email address.",
+      emailHidden: emailInputText.en.hiddenInformal,
       consentData: "You need to agree to the data and contact consent to confirm.",
       adult: "You need to confirm that you are 18 or older.",
       generic: "Something went wrong. Please try again.",
@@ -62,6 +65,7 @@ export const confirmPageTranslation = {
     errors: {
       firstName: "Por favor escribe tu nombre.",
       email: "Por favor escribe un correo electrónico válido.",
+      emailHidden: emailInputText.es.hiddenInformal,
       consentData: "Debes aceptar el consentimiento de datos y contacto para confirmar.",
       adult: "Debes confirmar que tienes 18 años o más.",
       generic: "Algo salió mal. Inténtalo de nuevo.",
