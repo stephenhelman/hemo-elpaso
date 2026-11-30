@@ -1648,3 +1648,19 @@ usted, like the rest of the policy.
 | officer email, record deleted | Officer notice, after “removed the duty number …” | Their record was deleted. | Se eliminó su registro. |
 | officer email, voicemail | Officer notice, when a menu option was using the number | While the phone line is on, those calls go to voicemail. | Mientras la línea telefónica esté activada, esas llamadas pasan a mensaje de voz. |
 
+
+## Board invite message and officer notices (fix/reliable-notices)
+
+**NEEDS REVIEW.** The invite message is written in usted and shown on Settings → Board after inviting a board member; its role name stays in English, like the rest of that page. The officer notices show role codes (for example SECRETARY) and record ids.
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| boardRoles.invited | {name} invited as {role}. The Google account {email} can now sign in. Nothing else to set up. | Se invitó a {name} como {role}. La cuenta de Google {email} ya puede iniciar sesión. No hay que configurar nada más. |
+| officer email subject (send-as) | Board send-as address changed | Cambió la dirección de envío de un cargo |
+| officer email (send-as) | Record {actor} changed the send-as address of the role {role} (role record {roleId}). | El registro {actor} cambió la dirección de envío del cargo {role} (registro del cargo {roleId}). |
+| officer email subject (HOEP email) | Board HOEP email changed | Cambió el correo de HOEP en un registro de la junta |
+| officer email (HOEP email) | Record {actor} changed the HOEP email on the board record {record}. | El registro {actor} cambió el correo de HOEP en el registro de la junta {record}. |
+| officer email subject (unlinked) | Board HOEP sign-in unlinked | Se desvinculó un inicio de sesión de HOEP |
+| officer email (unlinked) | Record {actor} unlinked a HOEP sign-in (sign-in record {identityId}) from the board record {record}. | El registro {actor} desvinculó un inicio de sesión de HOEP (registro de inicio de sesión {identityId}) del registro de la junta {record}. |
+| officer email, active roles | Active roles: {roles}. | Cargos activos: {roles}. |
+| officer email, no active roles | Active roles: none. | Cargos activos: ninguno. |

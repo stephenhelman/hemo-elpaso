@@ -29,6 +29,7 @@ import { ROLE_LOCALS as ROUTING_LOCALS } from "../src/lib/email-routing/definiti
 import { roleAddressOnBoardRecord } from "../src/lib/identity/admin";
 import { planMerge } from "../src/lib/identity/merge-plan";
 import { assignBoardRole } from "../src/lib/board/assign";
+import { backgroundSettled } from "../src/lib/background";
 import { BOARD_ONLY, HOUSEHOLD_EVIDENCE, PATIENT_ONLY, listPatients } from "../src/lib/patients/query";
 import { listInactiveHouseholds } from "../src/lib/retention";
 import { matchPatientsForEvent } from "../src/lib/invitations/match";
@@ -65,6 +66,8 @@ async function setRequireOrg(v: boolean) {
 }
 
 after(async () => {
+  await backgroundSettled(); // officer notices still on their way
+  await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
   if (settingTouched) {
     if (savedSetting) await prisma.appSetting.update({ where: { key: REQUIRE_ORG_KEY }, data: { value: savedSetting.value as object } });
     else await prisma.appSetting.deleteMany({ where: { key: REQUIRE_ORG_KEY } });

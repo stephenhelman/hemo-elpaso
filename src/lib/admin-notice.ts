@@ -22,7 +22,8 @@ export async function notifyOfficersOfAdminAction(n: AdminNotice): Promise<boole
       subject: `${n.subjectEn} / ${n.subjectEs}`, html,
     });
     return res.ok;
-  } catch {
+  } catch (e) {
+    console.error("officer notice failed", { task: "admin-change-notice", error: e instanceof Error ? e.name : "unknown" });
     return false;
   }
 }

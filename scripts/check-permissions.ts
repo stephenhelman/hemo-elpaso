@@ -59,6 +59,8 @@ test("the data inventory says who holds what, as the code defaults do", () => {
   assert.equal(who("canAssignBoardRoles"), "Admin (settings account) only");
   assert.deepEqual(holders(DEFAULT_MATRIX, "canViewAuditLogs"), ["PRESIDENT", "VICE_PRESIDENT"]);
   assert.equal(who("canViewAuditLogs"), "President, VP");
+  assert.deepEqual([...holders(DEFAULT_MATRIX, "canEditSiteContent")].sort(), ["ADMIN", "PRESIDENT", "SECRETARY", "TREASURER", "VICE_PRESIDENT"]);
+  assert.equal(who("canEditSiteContent"), "President, VP, Secretary, Treasurer, Admin (settings account)");
   for (const p of ["canManageUsers", "canViewPHI"] as const) {
     assert.deepEqual(holders(DEFAULT_MATRIX, p), ["PRESIDENT", "VICE_PRESIDENT"], p);
     assert.match(who(p), /\(never admin\)/, p);

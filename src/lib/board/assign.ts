@@ -3,6 +3,8 @@ import { AuditAction, BoardRoleType } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { sendEmail } from "@/lib/email-service";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
+import { audit } from "@/lib/audit";
+import { inBackground } from "@/lib/background";
 import { isRoleAddress, titleLocal } from "@/lib/identity/role-addresses";
 import { markPledgesReturned } from "@/lib/phone/members";
 import { hasHiddenChars } from "@/lib/email/hidden-chars";
@@ -112,13 +114,16 @@ export async function assignBoardRole(params: {
     },
   });
 
-  void notifyOfficersOfAdminAction({
+  inBackground("board-role-assigned-notice", () => notifyOfficersOfAdminAction({
     subjectEn: "Board role assigned", subjectEs: "Cargo de la junta asignado",
     linesEn: [`${admin.email} assigned the role ${role} (record ${boardRole.id}).`],
     linesEs: [`${admin.email} asignó el cargo ${role} (registro ${boardRole.id}).`],
-  });
+  }));
 
-  // Part B — send onboarding email + create BoardOnboarding record
+  // Part B — onboarding email, then the BoardOnboarding record and an audit entry saying what happened to the send.
+  // "sent" only when the email really went out; a captured one (EMAIL_MODE) is "skipped".
+  let status: "sent" | "skipped" | "failed" = "failed";
+  let reason: "no_recipient" | "template_disabled" | "captured" | null = null;
   try {
     const lang = (boardRole.patient.preferredLanguage === "es" ? "es" : "en") as "en" | "es";
     const roleTitles = ROLE_TITLE[role as BoardRoleType];
@@ -130,7 +135,7 @@ export async function assignBoardRole(params: {
       : (boardRole.patient.email ?? "");
     const dashboardUrl = `${siteUrl()}/admin/dashboard`;
 
-    await sendEmail({
+    const res = await sendEmail({
       templateType: "BOARD_ROLE_ASSIGNED",
       recipient: boardRole.patient.email,
       data: { patientName, roleTitle, roleEmail, dashboardUrl, lang },
@@ -138,24 +143,39 @@ export async function assignBoardRole(params: {
       fromEmail: `HOEP <${mailbox("noreply")}>`,
     });
 
-    await prisma.boardOnboarding.upsert({
-      where: { boardRoleId: boardRole.id },
-      update: { emailSentAt: new Date() },
-      create: { boardRoleId: boardRole.id, emailSentAt: new Date() },
-    });
-
-    await prisma.auditLog.create({
-      data: {
-        patientId: admin.id,
-        action: AuditAction.BOARD_ROLE_ONBOARDING_SENT,
-        resourceType: "BoardRole",
-        resourceId: boardRole.id,
-        details: `Onboarding email sent to ${boardRole.patient.email} for role ${role}`,
-      },
-    });
+    if ("skipped" in res) {
+      status = "skipped";
+      reason = res.reason === "no-recipient" ? "no_recipient" : "template_disabled";
+    } else if (res.captured) {
+      status = "skipped";
+      reason = "captured";
+    } else {
+      status = "sent";
+    }
   } catch (emailError) {
     console.error("Failed to send board role onboarding email:", emailError);
     // Do not fail the API response — role assignment succeeded
+  }
+
+  try {
+    const sentAt = status === "sent" ? { emailSentAt: new Date() } : {};
+    await prisma.boardOnboarding.upsert({
+      where: { boardRoleId: boardRole.id },
+      update: sentAt,
+      create: { boardRoleId: boardRole.id, ...sentAt },
+    });
+
+    await audit({
+      actorType: "board",
+      actorPatientId: admin.id,
+      action: AuditAction.BOARD_ROLE_ONBOARDING_SENT,
+      resourceType: "BoardRole",
+      resourceId: boardRole.id,
+      details: `Onboarding email ${status} for role ${role}`,
+      changes: { patientId: boardRole.patientId, role, status, reason },
+    });
+  } catch (e) {
+    console.error("board role onboarding record failed", { task: "board-onboarding-record", error: e instanceof Error ? e.name : "unknown" });
   }
 
   return { ok: true, boardRole };

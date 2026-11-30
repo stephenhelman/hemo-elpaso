@@ -190,7 +190,7 @@ These tables/columns still exist (migrations are additive-only, rule 1) and may 
 | `canViewAuditLogs` | President, VP | `/admin/audit-logs` (actor name/email, action, details) |
 | `canAssignBoardRoles` | Admin (settings account) only | Invite/assign/remove board members; change a board record's HOEP email |
 | `canManageEmailTemplates` | President, VP | Email templates, test sends (to any address) |
-| `canEditSiteContent` | President, VP, Secretary, Treasurer | Sanity Studio |
+| `canEditSiteContent` | President, VP, Secretary, Treasurer, Admin (settings account) | Sanity Studio |
 | `canViewAdminDashboard` | **Every** board role | Dashboard shows counts and the 10 most recent RSVPs with patient names (`src/app/admin/dashboard/page.tsx`), the events list, the event photo list, and the `/api/translate` DeepL endpoint |
 
 Everyone outside the board has **no account and no access**. Patients and household members cannot log in; they act only through emailed links (token = credential, 256-bit, hashed in the DB).
