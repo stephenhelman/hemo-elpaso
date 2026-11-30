@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { assignBoardRole } from "@/lib/board/assign";
 import { audit } from "@/lib/audit";
 import { validateOrgEmail } from "@/lib/identity/admin";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 
 /**
  * Create a board member's record: name + org email (an @<mail domain> Google Workspace address) + role. The
@@ -30,6 +31,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: v.error === "admin_mailbox" ? "admin_cannot_hold_board_role" : v.error }, { status: v.error === "admin_mailbox" ? 409 : 400 });
   }
   const email = v.email;
+  // checked here too: refused only by assignBoardRole, the new record would already exist
+  if (hasHiddenChars(fromEmail)) return NextResponse.json({ error: "email_hidden_chars" }, { status: 400 });
   if (!Object.values(BoardRoleType).includes(role)) {
     return NextResponse.json({ error: "Invalid role" }, { status: 400 });
   }

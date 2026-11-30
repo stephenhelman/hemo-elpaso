@@ -3,6 +3,7 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import { Loader2 } from "lucide-react";
+import { emailInputText } from "@/translation/emailInput";
 
 const input = "w-full px-3 py-2.5 border border-neutral-300 rounded-lg text-sm";
 
@@ -23,7 +24,11 @@ export default function WalkInForm({ eventId, onDone }: { eventId: string; onDon
           headcount: v.headcount, language: v.language, consentDataAndContact: v.consentData, consentMedia: v.consentMedia }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(data.field ? `Check the ${data.field} field` : data.error ?? "Failed"); return; }
+      if (!res.ok) {
+        // this form has no language of its own, so the hidden-character message is given in both
+        toast.error(data.field === "emailHidden" ? `${emailInputText.en.hidden} / ${emailInputText.es.hidden}` : data.field ? `Check the ${data.field} field` : data.error ?? "Failed");
+        return;
+      }
       toast.success("Walk-in checked in");
       setV({ firstName: "", lastName: "", phone: "", email: "", headcount: 1, language: "en", consentData: false, consentMedia: false });
       onDone();

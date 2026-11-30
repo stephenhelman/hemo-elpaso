@@ -1,5 +1,6 @@
 import { cleanText, isValidEmail, normalizeEmail } from "@/lib/patients/normalize";
 import { sanitizeDiagnoses } from "@/lib/patients/diagnoses";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import {
   AGE_GROUPS,
   MAX_HOUSEHOLD_SIZE,
@@ -31,7 +32,8 @@ export type MembersResult =
  * - every slot is complete: first name, relationship, age group
  * - an 18_plus member needs an email OR confirmByPhone (never both: phone wins)
  * - adults never carry diagnoses; minors never carry email or confirmByPhone
- * Field names in failures are generic ("members") so the client can show one message.
+ * Field names in failures are generic ("members") so the client can show one message; the exception is "emailHidden",
+ * because nobody can see what is wrong with such an address.
  */
 export function validateMembers(rawMembers: unknown, householdSize: unknown): MembersResult {
   const size = Number(householdSize);
@@ -52,6 +54,7 @@ export function validateMembers(rawMembers: unknown, householdSize: unknown): Me
 
     if (isAdultGroup(ageGroup)) {
       const confirmByPhone = m.confirmByPhone === true;
+      if (!confirmByPhone && hasHiddenChars(m.email)) return { ok: false, field: "emailHidden" };
       const email = confirmByPhone ? null : normalizeEmail(m.email);
       if (!confirmByPhone && (!email || !isValidEmail(email))) return { ok: false, field: "members" };
       members.push({

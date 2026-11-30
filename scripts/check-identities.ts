@@ -34,6 +34,17 @@ import { listInactiveHouseholds } from "../src/lib/retention";
 import { matchPatientsForEvent } from "../src/lib/invitations/match";
 import { SESSION_CONFIG, SESSION_ABSOLUTE_DAYS, SESSION_IDLE_HOURS } from "../src/lib/auth0-config";
 import { readFileSync } from "node:fs";
+import { hasHiddenChars } from "../src/lib/email/hidden-chars";
+import { isValidEmail } from "../src/lib/patients/normalize";
+import { validatePatientInput } from "../src/lib/patients/create";
+import { validateMembers } from "../src/lib/households/members";
+import { confirmMember } from "../src/lib/households/confirm";
+import { generateToken, hashToken } from "../src/lib/tokens";
+import { emailInputText } from "../src/translation/emailInput";
+import { registerInfoTranslation } from "../src/translation/registerInfoPage";
+import { confirmPageTranslation } from "../src/translation/confirmPage";
+import { adminEmailRoutingTranslation } from "../src/translation/adminSettings";
+import { editText } from "../src/lib/portal/edit-text";
 
 delete process.env.RESEND_API_KEY; // the ambiguous-sign-in notice must never send a real email from a test
 
@@ -185,6 +196,66 @@ test("role addresses: refused in any case, with spaces or +tag; a person's own a
   assert.deepEqual(validateOrgEmail(`admin+x@${D}`), { ok: false, error: "role_address" });
   for (const fine of [`pat.president@${D}`, `presidente@${D}`, `pat+president@${D}`, `ana@${D}`]) assert.equal(validateOrgEmail(fine).ok, true, fine);
   for (const outside of ["president@gmail.com", "president@mail.hemoelpaso.org", "", null]) assert.equal(isRoleAddress(outside, D), false, String(outside));
+});
+
+// ── Hidden characters in email addresses ─────────────────────────────────────
+const HIDDEN_CHARS = ["​", "‌", "‍", "⁠", "﻿", "­", "‎", "‏", "‪", "‫", "‬", "‭", "‮", "⁦", "⁧", "⁨", "⁩", "\u0000"];
+
+test("hidden characters: found anywhere in the text as typed; ordinary addresses and surrounding space are fine", () => {
+  for (const c of HIDDEN_CHARS) for (const a of [`pat${c}.x@${D}`, `pat@hemo${c}elpaso.org`, `${c}pat@${D}`, `pat@${D}${c}`]) assert.equal(hasHiddenChars(a), true, JSON.stringify(a));
+  assert.equal(hasHiddenChars(`pat\tx@${D}`), true, "a tab inside");
+  for (const fine of [`pat@${D}`, `  pat@${D}  `, `\tpat@${D}\r\n`, `José.Peña+x@${D}`, ""]) assert.equal(hasHiddenChars(fine), false, JSON.stringify(fine));
+  for (const other of [null, undefined, 3, ["a​"]]) assert.equal(hasHiddenChars(other), false);
+});
+
+test("hidden characters: every shared validator refuses the address and says why; nothing is stripped and kept", () => {
+  const bad = `pat​@${D}`;
+  assert.equal(isValidEmail(bad), false);
+  for (const a of [bad, `pat@${D}﻿`]) assert.deepEqual(validateOrgEmail(a), { ok: false, error: "email_hidden_chars" });
+  const base = { firstName: "A", lastName: "B", phone: "9155550123", address: null, language: "en", familySize: 1, diagnoses: [], consentDataAndContact: true, consentMedia: false, attestation: true };
+  assert.equal(validatePatientInput({ ...base, email: "pat@example.org" }).ok, true);
+  // with a phone given, an address silently dropped would pass: it must not
+  for (const email of [bad, "﻿pat@example.org", "​"]) assert.deepEqual(validatePatientInput({ ...base, email }), { ok: false, field: "emailHidden" }, JSON.stringify(email));
+  const member = { firstName: "C", relationship: "sibling", ageGroup: "18_plus", email: "c@example.org﻿" };
+  assert.deepEqual(validateMembers([member], 2), { ok: false, field: "emailHidden" });
+  assert.deepEqual(validatePatientInput({ ...base, email: null, familySize: 2, members: [member] }), { ok: false, field: "emailHidden" });
+  assert.equal(validateMembers([{ ...member, confirmByPhone: true }], 2).ok, true, "confirmed by phone: the address is not used");
+});
+
+test("hidden characters: a board record's email, a send-as address and a member's confirmation write nothing", async () => {
+  const p = await boardOnly("hidden1");
+  const before = await record(p);
+  assert.deepEqual(await setBoardOrgEmail(p, `hid​den@${D}`, { id: p }), { ok: false, status: 400, error: "email_hidden_chars" });
+  const assigned = await assignBoardRole({ patientId: p, role: "YOUTH_COORDINATOR", fromEmail: `youth­@${D}`, admin: { id: p, email: `x@${D}` } });
+  assert.deepEqual(assigned, { ok: false, status: 400, error: "email_hidden_chars" });
+  assert.deepEqual(await record(p), before);
+  assert.equal(await prisma.boardRole.count({ where: { patientId: p } }), 1);
+
+  const home = await family("hidden2");
+  const raw = generateToken();
+  const m = await prisma.householdMember.create({ data: { patientId: home, firstName: "Mo", relationship: "sibling", ageGroup: "18_plus", status: "pending", confirmTokenHash: hashToken(raw), confirmTokenExpiresAt: new Date(Date.now() + DAY) } });
+  const answer = { firstName: "Mo", lastName: null, email: "mo@example.org﻿", diagnoses: [], consentData: true, consentMedia: false, adult: true };
+  assert.deepEqual(await confirmMember(raw, answer), { ok: false, field: "emailHidden" });
+  assert.deepEqual(await prisma.householdMember.findUniqueOrThrow({ where: { id: m.id }, select: { status: true, email: true } }), { status: "pending", email: null });
+});
+
+test("hidden characters: the routes and scripts with their own checks use it, and every page has the message", () => {
+  const callers = [
+    "src/app/api/contact/route.ts", "src/app/api/admin/settings/email-templates/[id]/test/route.ts", "src/app/api/admin/settings/board/invite/route.ts",
+    "src/app/api/admin/settings/board/[roleId]/route.ts", "scripts/bootstrap-officer.ts", "scripts/bootstrap-admin.ts",
+  ];
+  for (const f of callers) assert.match(readFileSync(f, "utf8"), /hasHiddenChars\((email|testEmail|fromEmail|emailArg)\)/, f);
+  const invite = readFileSync("src/app/api/admin/settings/board/invite/route.ts", "utf8");
+  assert.ok(invite.indexOf("hasHiddenChars(fromEmail)") < invite.indexOf("prisma.patient.create("), "refused before a record is made");
+
+  assert.match(emailInputText.es.hidden, /Borre la dirección y escríbala/);
+  assert.match(emailInputText.es.hiddenInformal, /Borra la dirección y escríbela/);
+  for (const l of ["en", "es"] as const) {
+    assert.equal(registerInfoTranslation[l].errors.emailHidden, emailInputText[l].hiddenInformal, `${l}: registration`);
+    assert.equal(confirmPageTranslation[l].errors.emailHidden, emailInputText[l].hiddenInformal, `${l}: confirmation`);
+    assert.equal(editText[l].errors.emailHidden, emailInputText[l].hidden, `${l}: family page`);
+    assert.equal(adminEmailRoutingTranslation[l].errors.email_hidden_chars, emailInputText[l].hidden, `${l}: email routing`);
+  }
 });
 
 test("one list of role addresses: email routing uses it, and every board role's mailbox is on it", () => {

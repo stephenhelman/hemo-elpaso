@@ -95,7 +95,7 @@ Nothing from this form is written to the database. It is emailed (via Resend) to
 
 | Field | Where | Notes |
 | --- | --- | --- |
-| First name, last name, email | `POST /api/admin/settings/board/invite` → `patients` row with `role = "board"` + `contact_profiles` | Entered by a President/VP |
+| First name, last name, email | `POST /api/admin/settings/board/invite` → `patients` row with `role = "board"` + `contact_profiles` | Entered by the settings account (admin@) only |
 | Role, optional org mailbox (`fromEmail`), `assignedBy` (assigner's email), `assignedAt`, `active` | `board_roles` (`prisma/schema.prisma:161`) | |
 | Sign-in identities (`user_identities`): Auth0 subject id, provider, email as the provider gave it, verified flag, how/when linked | Linked on first sign-in by verified email (`src/lib/identity/link.ts`). Sign-ins that match no household are kept 30 days (retention cron), then deleted. `patients.auth0Id` is deprecated and no longer written | Auth0 itself also holds the login profile |
 | Onboarding email sent time | `board_onboardings` | |
@@ -161,7 +161,7 @@ These tables/columns still exist (migrations are additive-only, rule 1) and may 
 | Board dialer calls | Neon: `phone_calls` (provider call id, browser or own phone, board member id, household id, adult member id, purpose, event id, times, length, how it ended, result CODE) | Calls made from the website (`src/lib/dialer/`). No phone numbers, no notes, no recording. Shown in the household's review history (review calls). Deleted after 1 year, or with the household. The caller's browser keeps only the call's id for the open tab, so an unsaved result survives a reload |
 | "Also send invitations to" | Neon: `patients.alsoSendToMemberIds` (ids of confirmed adults) | Any confirmed adult or the President/VP can change it; each change is audited with ids only. The addresses themselves stay on the member rows |
 | "Can this number get texts?" | Neon: `patients.phoneCanText`, `household_members.phoneCanText` (yes / no / not stated) | Stored only, for the future texting work; reset when the number changes. Audited with the field name only |
-| Phone duty numbers | Neon: `app_settings` row `phone.routing` (board members' phone numbers, who answers each menu option, hours, a hashed verification code) | Entered by the settings account; masked on every screen, email and log; never in the audit log. Removed by the settings account. Twilio keeps its own call records (phone system not yet announced: policy v3 pending) |
+| Phone duty numbers | Neon: `app_settings` row `phone.routing` (board members' phone numbers, who answers each menu option, hours, a hashed verification code) | Entered by the settings account; masked on every screen, email and log; never in the audit log. Removed by the settings account, and automatically when the person's last board role is removed or their record is deleted. Twilio keeps its own call records (phone system not yet announced: policy v3 pending) |
 | Board members' phone line settings | Neon: `phone_members` (board member id, languages for calls, "available for calls", weekly hours, which duty number to ring by id; no number) | Entered by each board member on Admin → My phone; only their own. Deleted if their organization email changes or their record is deleted |
 | Confidentiality pledges | Neon: `confidentiality_pledges` (board member id, **name**, **HOEP email at signing**, pledge version and text hash, language, **typed name**, date signed, date left, date voided and why) | Signed by the board member. The signature is never edited; voided if their organization email changes. **Kept indefinitely**, including after they leave the board or their record is deleted (the id is then cleared) |
 | Voicemail audio | **Twilio only** (never in our database or R2). Fetched with account credentials (HTTP auth on media must be on) | Left by a caller after the greeting (recorded, no medical details, 911), 120 seconds at most, not transcribed. May contain health information. President/VP only |
@@ -177,18 +177,18 @@ These tables/columns still exist (migrations are additive-only, rule 1) and may 
 
 ### 2b. Who can access what (admin)
 
-`/admin/*` and `/api/admin/*` require an Auth0 session whose identity is an @<mail domain> Google Workspace account of a person with role `admin` or an active board role (`src/middleware.ts` → `/api/session/access`; any other sign-in is a family session and gets `/portal` only). Each route then enforces a permission (`src/lib/permissions.ts`). A board user with no active role has no permissions. Role `admin` (super admin) has every permission.
+`/admin/*` and `/api/admin/*` require an Auth0 session whose identity is an @<mail domain> Google Workspace account of a person with role `admin` or an active board role (`src/middleware.ts` → `/api/session/access`; any other sign-in is a family session and gets `/portal` only). Each route then enforces a permission (`src/lib/permissions.ts`). A board user with no active role has no permissions. Role `admin` (the settings account) holds the settings permissions and `canEditSiteContent` only, never a data permission. The table shows the code defaults (`src/lib/permission-catalog.ts`).
 
 | Permission | Roles that have it | What it unlocks |
 | --- | --- | --- |
-| `canManageUsers` | President, Vice President (+ admin) | Patients directory: list, search, detail, edit, add, delete, merge, household actions, CSV export (`src/app/api/admin/patients/*`). Every detail view writes a `PATIENT_VIEWED` audit row |
-| `canViewPHI` | President, VP (+ admin). Narrowed from also Secretary and Treasurer on 2026-11-23 to match the Privacy Policy; `scripts/check-permissions.ts` enforces it | Seeing and editing diagnoses (patient detail, invitation lists). **CSV export includes diagnoses only for role `admin`** (`withDx = admin.isSuperAdmin` in `src/app/api/admin/patients/export/route.ts`) |
+| `canManageUsers` | President, Vice President (never admin) | Patients directory: list, search, detail, edit, add, delete, merge, household actions, CSV export (`src/app/api/admin/patients/*`). Every detail view writes a `PATIENT_VIEWED` audit row |
+| `canViewPHI` | President, VP (never admin). Narrowed from also Secretary and Treasurer on 2026-11-23 to match the Privacy Policy; `scripts/check-permissions.ts` enforces it | Seeing and editing diagnoses (patient detail, invitation lists). **CSV export includes diagnoses only for holders of this permission** (`withDx` in `src/app/api/admin/patients/export/route.ts`) |
 | `canManageEvents` | President, VP | Events, invitations, sending, check-in console, RSVP add, photo approve/delete, patient name/email/phone **search** (`/api/admin/patients/search`), attendee page and sign-in sheet (names, relationships, NO PHOTOS flag) |
 | `canViewEventStats` | President, VP, Secretary, Treasurer, Events Coordinator, Sponsor Liaison | `/admin/attendance` and `/admin/events/[id]/stats`: checked-in attendees with **full email and phone**, plus a client-side CSV export (`src/app/admin/attendance/page.tsx:24`, `src/components/admin/stats/AttendeeListExport.tsx`) |
 | `canUseDialer` | President, VP; assignable to Secretary and Treasurer only | Call a family from the website (HOEP's number): the invitation call list also needs `canManageEvents`, the review queue `canManageUsers` or `canReviewRegistrations`. No health information. Each call and result is audited (ids only) |
 | `canListenVoicemail` | President, VP (locked to those two) | Admin → Voicemail: play, show a caller's number, mark handled, find by number, delete. Every play, number view, search and deletion is audited (ids only) |
-| `canViewAuditLogs` | President, VP, Treasurer | `/admin/audit-logs` (actor name/email, action, details) |
-| `canAssignBoardRoles` | President, VP | Invite/assign/remove board members |
+| `canViewAuditLogs` | President, VP | `/admin/audit-logs` (actor name/email, action, details) |
+| `canAssignBoardRoles` | Admin (settings account) only | Invite/assign/remove board members; change a board record's HOEP email |
 | `canManageEmailTemplates` | President, VP | Email templates, test sends (to any address) |
 | `canEditSiteContent` | President, VP, Secretary, Treasurer | Sanity Studio |
 | `canViewAdminDashboard` | **Every** board role | Dashboard shows counts and the 10 most recent RSVPs with patient names (`src/app/admin/dashboard/page.tsx`), the events list, the event photo list, and the `/api/translate` DeepL endpoint |
@@ -261,7 +261,7 @@ There is **no public or self-service route** and no written procedure. A person 
 
 Individual household members can be removed with `DELETE /api/admin/patients/[id]/members/[memberId]` (their consent records cascade).
 
-**Not covered by this process:** copies in Resend, Vercel logs, Neon backups/history, the contact-form email in HOEP mailboxes, published photos (not linked to a person, so a person's photos cannot be found automatically), and Auth0 or Sanity records. Board members cannot be deleted through this route (`PATIENT_ONLY` excludes them).
+**Not covered by this process:** copies in Resend, Vercel logs, Neon backups/history, the contact-form email in HOEP mailboxes, published photos (not linked to a person, so a person's photos cannot be found automatically), and Auth0 or Sanity records. A board record with no household data cannot be deleted through this route (`PATIENT_ONLY` excludes it).
 
 Consent withdrawal: a board member can edit consents on the patient page (adds a new `granted: false` row, method `phone`). Effect: invitations are blocked. Transactional emails to people with an active RSVP (confirmation, reminder, cancellation) still go out. The recipient can also use the unsubscribe link in an invitation, which sets `emailOptOut` (invitations only) and does **not** touch consent records.
 

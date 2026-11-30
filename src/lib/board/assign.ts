@@ -5,6 +5,7 @@ import { sendEmail } from "@/lib/email-service";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { isRoleAddress, titleLocal } from "@/lib/identity/role-addresses";
 import { markPledgesReturned } from "@/lib/phone/members";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 
 /** The settings-only account: Patient.role "admin", or the organizational admin mailbox (admin@<mail domain>). */
 export function isAdminAccount(p: { role: string; email: string | null } | null): boolean {
@@ -42,6 +43,7 @@ export async function assignBoardRole(params: {
   admin: { id: string; email: string };
 }): Promise<AssignResult> {
   const { patientId, role, fromEmail, admin } = params;
+  if (hasHiddenChars(fromEmail)) return { ok: false, status: 400, error: "email_hidden_chars" };
 
   // The settings-only admin account (and the org admin mailbox) can never hold a board role (separation of duties).
   const target = await prisma.patient.findUnique({ where: { id: patientId }, select: { role: true, email: true } });

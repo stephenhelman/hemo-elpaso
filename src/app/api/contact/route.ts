@@ -5,6 +5,7 @@ import ContactAutoReply from "@/messages/ContactAutoReply";
 import { getContactRecipient } from "@/lib/contact-routing";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { sendLoggedEmail } from "@/lib/email/send";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 
 const MIN_SUBMIT_MS = 3000;
 const LINK_RE = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|net|org|io|ru|xyz|info|biz|top|site|online|link|co|us|me|ly)\b/i;
@@ -50,6 +51,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Email validation
+    if (hasHiddenChars(email)) {
+      return NextResponse.json({ error: "email_hidden_chars" }, { status: 400 });
+    }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
       return NextResponse.json(

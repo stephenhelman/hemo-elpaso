@@ -1,3 +1,5 @@
+import { emailInputText } from "./emailInput";
+
 export const registerInfoTranslation = {
   en: {
     title: "Register for Information",
@@ -48,6 +50,7 @@ export const registerInfoTranslation = {
       firstName: "Please enter your first name.",
       lastName: "Please enter your last name.",
       email: "Please enter a valid email address.",
+      emailHidden: emailInputText.en.hiddenInformal,
       phone: "Please enter a valid phone number.",
       contact: "Please provide an email or a phone number.",
       flyerDelivery: "That flyer choice isn’t available. If you chose email, add an email address first.",
@@ -109,6 +112,7 @@ export const registerInfoTranslation = {
       firstName: "Ingresa tu nombre.",
       lastName: "Ingresa tu apellido.",
       email: "Ingresa un correo electrónico válido.",
+      emailHidden: emailInputText.es.hiddenInformal,
       phone: "Ingresa un número de teléfono válido.",
       contact: "Proporciona un correo electrónico o un teléfono.",
       flyerDelivery: "Esa opción de volantes no está disponible. Si eligió correo electrónico, agregue primero un correo.",

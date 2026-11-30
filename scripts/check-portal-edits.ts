@@ -474,6 +474,20 @@ test("an email change needs the link: neutral answer either way, the link only w
   assert.equal((await prisma.patient.findUnique({ where: { id: h.id } }))?.email, em("newp"), "the primary's is unchanged");
 });
 
+test("an address with a hidden character is refused everywhere on the family page, and nothing is saved", async () => {
+  const h = await household("hc");
+  const teen = await h.mem("Teen", { age: "13_17" });
+  const hidden = `a​.${em("hc")}`;
+  const refused = { ok: false, status: 400, error: "invalid", field: "emailHidden" };
+  assert.deepEqual(await requestEmailChange(primary(h.id), hidden), refused);
+  assert.deepEqual(await requestEmailChange(primary(h.id), `${em("hcbom")}﻿`), refused);
+  assert.equal(await prisma.emailChangeRequest.count({ where: { patientId: h.id } }), 0);
+  assert.deepEqual(await addMember(primary(h.id), { firstName: "Hi", lastName: "D", relationship: "sibling", ageGroup: "18_plus", email: hidden }), refused);
+  assert.deepEqual(await convertMinor(primary(h.id), teen.id, { email: hidden }), refused);
+  const members = await prisma.householdMember.findMany({ where: { patientId: h.id }, select: { firstName: true, ageGroup: true, email: true } });
+  assert.deepEqual(members, [{ firstName: "Teen", ageGroup: "13_17", email: null }]);
+});
+
 test("a request to delete: only the right person, link-only email, logged, deletes nothing, once a day", async () => {
   const h = await household("dl");
   const a = await h.mem("A", { age: "18_plus", status: "confirmed", email: em("dla"), rel: "spouse_partner" });

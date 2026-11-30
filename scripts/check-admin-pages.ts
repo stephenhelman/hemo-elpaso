@@ -30,7 +30,7 @@ import { createHmac, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { prisma } from "../src/lib/db";
-import { ROUTING_KEY } from "../src/lib/phone/store";
+import { ROUTING_KEY, readRouting } from "../src/lib/phone/store";
 import { encryptCaller } from "../src/lib/phone/caller";
 import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
 import { PLEDGE_VERSION } from "../src/content/legal/pledge";
@@ -327,7 +327,7 @@ test("production build: My phone is each board member's own; admin@ has none; a 
   assert.ok((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, "new address: the pledge is voided");
 });
 
-test("production build: a signed pledge survives removing the role and deleting the record", async () => {
+test("production build: a signed pledge survives removing the role and deleting the record; the duty numbers go", async (t) => {
   // board roles are the settings account's; the patient page is the President's
   const adminEmail = `${tag}.keepadmin@${domain}`;
   const account = await prisma.patient.create({ data: { email: adminEmail, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Keep", lastName: tag } } } });
@@ -356,10 +356,29 @@ test("production build: a signed pledge survives removing the role and deleting 
   notBroken(html, "settings/board");
   assert.ok(html.includes("record email") && html.includes(`president@${domain}`) && html.includes(`signin@${domain}`), "the read-only list of refused addresses");
 
+  // one duty number on the events line; the stored routing is put back whatever happens
+  const routingWas = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
+  t.after(async () => {
+    await prisma.auditLog.deleteMany({ where: { resourceType: "PhoneRouting", resourceId: { in: ["keep-1", "keep-2"] } } });
+    if (routingWas === undefined) await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
+    else await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routingWas as never } });
+  });
+  const giveDuty = async (id: string) => {
+    const value = {
+      numbers: [{ id, ownerId: person.id, number: "+19155550163", addedAt: new Date().toISOString(), verifiedAt: new Date().toISOString(), challenge: null }],
+      options: { events: { numberId: id, hours: null }, spanish: { numberId: null, hours: null }, officer: { numberId: null, hours: null } },
+    };
+    await prisma.appSetting.upsert({ where: { key: ROUTING_KEY }, create: { key: ROUTING_KEY, value }, update: { value } });
+  };
+  const duty = async () => { const r = await readRouting(); return [r.numbers.map((n) => n.id), r.options.events.numberId]; };
+  await giveDuty("keep-1");
+
   assert.equal((await remove(0)).status, 200);
   assert.deepEqual([(await pledge()).leftAt, await role()], [null, "board"], "another role is still active");
+  assert.deepEqual(await duty(), [["keep-1"], "keep-1"], "and the number stays");
   const last = await remove(1);
   assert.deepEqual([last.status, (await last.json()).demoted, await role()], [200, true, "patient"]);
+  assert.deepEqual(await duty(), [[], null], "the last role takes the number with it");
   const left = await pledge();
   assert.ok(left.leftAt && !left.voidedAt, "left, not voided");
 
@@ -371,8 +390,12 @@ test("production build: a signed pledge survives removing the role and deleting 
   const edit = await send("PATCH", `/api/admin/patients/${person.id}`, { firstName: "Keeper", lastName: tag, email: ` Treasurer+${tag}@${domain.toUpperCase()} `, phone: "+19155550195", language: "en", diagnoses: [] }, president);
   assert.deepEqual([edit.status, (await edit.json()).error], [400, "role_address"]);
 
+  await giveDuty("keep-2"); // on the board again, with a number, when the record is deleted
   assert.equal((await send("DELETE", `/api/admin/patients/${person.id}`, { confirm: "DELETE" }, president)).status, 200);
   assert.equal(await prisma.patient.count({ where: { id: person.id } }), 0);
+  assert.deepEqual(await duty(), [[], null], "deleting the record takes the number too");
+  const removals = await prisma.auditLog.findMany({ where: { resourceType: "PhoneRouting", action: "PHONE_NUMBER_REMOVED", resourceId: { in: ["keep-1", "keep-2"] } }, orderBy: { resourceId: "asc" } });
+  assert.deepEqual(removals.map((r) => (r.changes as { why: string }).why), ["left_board", "record_deleted"]);
   const kept = await pledge();
   assert.deepEqual([kept.patientId, kept.personName, kept.orgEmail, kept.voidedAt], [null, `Keeper ${tag}`, person.email, null]);
   assert.ok(kept.leftAt);

@@ -4,6 +4,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { AlertTriangle } from "lucide-react";
 import { adminEmailRoutingTranslation } from "@/translation/adminSettings";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import type { Lang } from "@/types";
 
 export interface RouteView {
@@ -66,6 +67,7 @@ function RouteCard({ route, domain, locale }: { route: RouteView; domain: string
 
   const toggle = (a: string) => setValue((v) => (v.includes(a) ? v.filter((x) => x !== a) : [...v, a]));
   const addTyped = () => {
+    if (hasHiddenChars(typed)) return toast.error(errMsg("email_hidden_chars")); // as typed: trim() would drop some
     const local = typed.trim().toLowerCase().replace(new RegExp(`@${domain.replace(/\./g, "\\.")}$`), "");
     if (!/^[a-z0-9][a-z0-9._+-]{0,63}$/.test(local)) return toast.error(errMsg("invalid_address"));
     const a = `${local}@${domain}`;

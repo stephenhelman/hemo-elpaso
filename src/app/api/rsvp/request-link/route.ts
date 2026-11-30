@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
   });
   await pad();
   if (outcome === "invalid_email") return NextResponse.json({ ok: false, error: "email" }, { status: 400 });
+  if (outcome === "email_hidden_chars") return NextResponse.json({ ok: false, error: outcome }, { status: 400 });
   if (outcome === "rate_limited") return NextResponse.json({ ok: false, error: "rate_limited" }, { status: 429 });
   return NextResponse.json({ ok: true });
 }

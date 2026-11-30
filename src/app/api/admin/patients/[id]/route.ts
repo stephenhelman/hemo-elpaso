@@ -12,6 +12,9 @@ import { addressColumns } from "@/lib/address/validate";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
 import { announceCleared, lockPerson, markPledgesLeft, onOrgEmailChange } from "@/lib/phone/members";
 import { roleAddressOnBoardRecord } from "@/lib/identity/admin";
+import { removeNumbersOf } from "@/lib/phone/store";
+import { notifyNumbersRemoved } from "@/lib/phone/notify";
+import { actorFor } from "@/lib/email-routing/actor";
 
 type Ctx = { params: { id: string } };
 
@@ -112,11 +115,15 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   ]);
 
   // Duplicates flagged against this row lose the pointer (FK SET NULL).
-  await prisma.$transaction(async (tx) => {
+  const actor = await actorFor(admin!);
+  const numbers = await prisma.$transaction(async (tx) => {
     await lockPerson(tx, existing.id);
     await markPledgesLeft(tx, existing.id);
+    const removed = await removeNumbersOf(tx, existing.id, admin!.id, "record_deleted"); // while the name can still be read
     await tx.patient.delete({ where: { id: existing.id } }); // pledges stay (SET NULL)
+    return removed;
   });
+  await notifyNumbersRemoved(numbers, actor.name);
 
   await auditPatient(
     admin!.id,

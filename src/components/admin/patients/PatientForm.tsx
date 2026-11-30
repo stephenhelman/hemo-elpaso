@@ -17,6 +17,7 @@ import HouseholdSection, {
 import { householdTranslation } from "@/translation/household";
 import RichText from "@/components/legal/RichText";
 import { consentText } from "@/content/consent";
+import { emailInputText } from "@/translation/emailInput";
 import type { Lang } from "@/types";
 
 export interface PatientFormValues {
@@ -106,6 +107,8 @@ export default function PatientForm({
         toast.error(
           data.error === "role_address"
             ? t.roleAddressError
+            : data.field === "emailHidden"
+            ? emailInputText[locale].hidden
             : data.field === "contact"
             ? t.contactError
             : data.field === "members" || data.field === "familySize"

@@ -8,6 +8,7 @@ import { siteUrl, withLang } from "@/lib/site";
 import { sendLoggedEmail } from "@/lib/email/send";
 import { currentConsents, PATIENT_ONLY } from "@/lib/patients/query";
 import { isValidEmail, normalizeEmail } from "@/lib/patients/normalize";
+import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import { eventHasEnded } from "@/lib/rsvp/window";
 import RsvpAccessLinkEmail from "@/messages/RsvpAccessLinkEmail";
 import { decideRsvpPath } from "@/lib/rsvp/request-rules";
@@ -20,7 +21,7 @@ export const LINK_TTL_MS = 7 * 24 * 60 * 60_000;
 /** Every answer takes at least this long, so a registered address can't be told apart by response time. */
 export const MIN_RESPONSE_MS = 1500;
 
-export type LinkOutcome = "sent" | "unknown_email" | "not_eligible" | "household_limited" | "send_failed" | "rate_limited" | "invalid_email" | "no_event";
+export type LinkOutcome = "sent" | "unknown_email" | "not_eligible" | "household_limited" | "send_failed" | "rate_limited" | "invalid_email" | "email_hidden_chars" | "no_event";
 
 /** Salted hash of the caller's IP: enough to rate-limit, not enough to identify a person. */
 export function hashIp(ip: string | null): string | null {
@@ -31,7 +32,8 @@ export function hashIp(ip: string | null): string | null {
 
 /**
  * Handle one "email me an RSVP link" request. The CALLER shows the same neutral answer for every outcome except
- * invalid_email and rate_limited (which depend only on the input and the caller, never on who is registered).
+ * invalid_email, email_hidden_chars and rate_limited (which depend only on the input and the caller, never on who is
+ * registered).
  * Audit rows: ids and the outcome code only. The typed address is never stored or logged.
  */
 export async function requestRsvpLink(input: { eventId: unknown; email: unknown; ipHash: string | null; now?: Date }): Promise<LinkOutcome> {
@@ -45,6 +47,7 @@ export async function requestRsvpLink(input: { eventId: unknown; email: unknown;
       },
     });
 
+  if (hasHiddenChars(input.email)) return "email_hidden_chars";
   const email = normalizeEmail(input.email);
   if (!email || !isValidEmail(email)) return "invalid_email";
 
