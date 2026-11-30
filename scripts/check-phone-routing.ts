@@ -5,6 +5,7 @@
  *  - permissions: admin@ manages; President and VP swap; nobody else does either
  *  - duty numbers: US only, verified by a code typed on the called phone, masked everywhere
  *  - the menu: options ring the person on duty, with press-1 screening; otherwise on to voicemail (check:phone-voicemail)
+ *  - screening is spoken in the language of the number's owner, or both when that isn't known
  *  - after a dial, only DialBridged says the two talked (never the parent call's status, or DialCallStatus alone)
  *  - every change is audited without numbers and emailed to all four officers
  *  - the webhooks end to end, with signed requests
@@ -33,10 +34,11 @@ import {
 import { addNumber, answerChallenge, assignDuty, hashCode, removeNumber, setHours, startChallenge, type Change } from "../src/lib/phone/change";
 import { dialConnected, dialResult, greeting, menuChoice, screen, screenAnswer, switchedOff } from "../src/lib/phone/ivr";
 import { phoneSystemOn } from "../src/lib/phone/system";
+import { answererLanguages } from "../src/lib/phone/answerer";
 import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
 import { holdsPhoneNumber, withoutIds } from "./_no-numbers";
 import { addDutyNumber, changeDuty, changeHours, numberToRing, removeDutyNumber, startVerification } from "../src/lib/phone/service";
-import { ROUTING_KEY, boardPeople, readRouting } from "../src/lib/phone/store";
+import { ROUTING_KEY, boardPeople, readRouting, unverifyNumbersOf } from "../src/lib/phone/store";
 import { phoneView } from "../src/lib/phone/view";
 import { mergePeople } from "../src/lib/identity/merge";
 import { POST as voice } from "../src/app/api/twilio/voice/route";
@@ -246,10 +248,34 @@ test("press-1 screening: only 1 connects; silence (a voicemail) hangs up that le
   const s = screen(tw(), "officer").toString();
   assert.ok(s.includes("Press 1 to accept.") && s.includes("Oprima 1 para contestar."));
   assert.match(s, /<\/Gather><Hangup\/><\/Response>$/, "no key: the leg is hung up");
-  assert.ok(!screenAnswer(tw(), "1", "events").toString().includes("<Hangup/>"));
-  for (const d of ["2", "0", "#", "", undefined]) assert.match(screenAnswer(tw(), d, "events").toString(), /<Response><Hangup\/><\/Response>/, String(d));
+  assert.ok(!screenAnswer(tw(), "1").toString().includes("<Hangup/>"));
+  for (const d of ["2", "0", "#", "", undefined]) assert.match(screenAnswer(tw(), d, ["es"]).toString(), /<Response><Hangup\/><\/Response>/, String(d));
   assert.match(dialResult(tw(), { DialBridged: "true" }, "events").toString(), /<Response><Hangup\/><\/Response>/);
   assert.match(dialResult(tw(), { DialBridged: "false" }, "officer").toString(), /voicemail\?o=officer/);
+});
+
+test("screening is spoken in the answering person's language, whichever line the caller chose", () => {
+  const words = { en: ["A call from", "Press 1 to accept.", "Connecting."], es: ["Llamada de", "Oprima 1 para contestar.", "Conectando."] } as const;
+  const line = { events: { en: "for the events line", es: "para la línea de eventos" }, spanish: { en: "for the Spanish line", es: "para la línea en español" }, officer: { en: "for an officer", es: "para un directivo" } } as const;
+  for (const option of ["events", "spanish", "officer"] as const) {
+    for (const [lang, other] of [["en", "es"], ["es", "en"]] as const) {
+      const said = screen(tw(), option, [lang]).toString() + screenAnswer(tw(), "1", [lang]).toString();
+      for (const w of [...words[lang], line[option][lang]]) assert.ok(said.includes(w), `${option} ${lang}: ${w}`);
+      for (const w of words[other]) assert.ok(!said.includes(w), `${option} ${lang}: must not say ${w}`);
+    }
+    const both = screen(tw(), option).toString() + screenAnswer(tw(), "1").toString();
+    for (const w of [...words.en, ...words.es, line[option].en, line[option].es]) assert.ok(both.includes(w), `${option}, not known: ${w}`);
+  }
+});
+
+test("a language that isn't known, can't be read or is slow means both: never silent", async () => {
+  const both = ["en", "es"];
+  assert.deepEqual(await answererLanguages(ONE, async () => "es"), ["es"]);
+  assert.deepEqual(await answererLanguages(ONE, async () => "en"), ["en"]);
+  assert.deepEqual(await answererLanguages(ONE, async () => null), both);
+  assert.deepEqual(await answererLanguages(undefined, async () => { throw new Error("not asked"); }), both);
+  assert.deepEqual(await answererLanguages(ONE, async () => { throw new Error("database down"); }), both);
+  assert.deepEqual(await answererLanguages(ONE, () => new Promise(() => {}), 20), both, "a stuck read");
 });
 
 // Seen in a live test: a forwarded call answered WITHOUT pressing 1 showed status "completed" on the parent call.
@@ -372,6 +398,40 @@ test("an incoming call, end to end: capture rings nobody; the allowlist rings on
   assert.match(await hit(dialResultRoute, "/api/twilio/voice/dial-result?o=events", { CallStatus: "completed", DialCallStatus: "completed", DialBridged: "false" }), /voicemail\?o=events/, "screened out is not connected");
   assert.match(await hit(dialResultRoute, "/api/twilio/voice/dial-result?o=events", { CallStatus: "in-progress", DialCallStatus: "completed", DialBridged: "true" }), /<Response><Hangup\/><\/Response>/);
   assert.match(await hit(menu, "/api/twilio/voice/menu?try=1", { Digits: "2" }), /voicemail\?o=spanish/, "nobody on the Spanish line");
+});
+
+test("screening, end to end: the owner of the number that was rung decides the language", async () => {
+  const screening = async (to: string) => ({
+    ask: await hit(screenRoute, "/api/twilio/voice/screen?o=events", { To: to }),
+    connect: await hit(acceptRoute, "/api/twilio/voice/screen/accept?o=events", { To: to, Digits: "1" }),
+  });
+  const both = (s: { ask: string; connect: string }, why: string) => {
+    for (const w of ["Press 1 to accept.", "Oprima 1 para contestar."]) assert.ok(s.ask.includes(w), `${why}: ${w}`);
+    for (const w of ["Connecting.", "Conectando."]) assert.ok(s.connect.includes(w), `${why}: ${w}`);
+  };
+  const language = (preferredLanguage: string) => prisma.patient.update({ where: { id: owner1 }, data: { preferredLanguage } });
+  try {
+    await language("es");
+    const spanish = await screening(ONE);
+    assert.ok(spanish.ask.includes("para la línea de eventos") && spanish.ask.includes("Oprima 1 para contestar.") && !spanish.ask.includes('language="en-US"'));
+    assert.ok(spanish.connect.includes("Conectando.") && !spanish.connect.includes("Connecting."));
+    both(await screening(TWO), "another person's number");
+    both(await screening(FALLBACK), "a number nobody listed");
+
+    await language("en"); // the default on every record: not a known preference
+    both(await screening(ONE), "default language");
+
+    await language("es");
+    const saved = (await prisma.appSetting.findUniqueOrThrow({ where: { key: ROUTING_KEY } })).value as Prisma.InputJsonValue;
+    await prisma.$transaction((tx) => unverifyNumbersOf(tx, owner1));
+    try {
+      both(await screening(ONE), "an unverified number");
+    } finally {
+      await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: saved } });
+    }
+  } finally {
+    await language("en");
+  }
 });
 
 test("if the routing can't be read, only the fallback number rings", async () => {

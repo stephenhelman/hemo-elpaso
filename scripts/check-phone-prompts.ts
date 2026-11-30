@@ -26,7 +26,7 @@ const live = () => new VoiceTwiml(reachFrom({ TWILIO_MODE: "allowlist" }));
 function everything(): string[] {
   return [
     greeting(live(), 1), greeting(live(), 2), closed(live()), switchedOff(live(), { to: null, callerId: "+19155550100" }),
-    ...OPTION_KEYS.flatMap((o) => [screen(live(), o), screenAnswer(live(), "1", o), unanswered(live(), o), voicemailPrompt(live(), o, true), voicemailPrompt(live(), o, false), voicemailDone(live(), o, "12")]),
+    ...OPTION_KEYS.flatMap((o) => [screen(live(), o), screenAnswer(live(), "1"), unanswered(live(), o), voicemailPrompt(live(), o, true), voicemailPrompt(live(), o, false), voicemailDone(live(), o, "12")]),
     verifyPrompt(live(), "n", true), verifyPrompt(live(), "n", false), verifyAnswer(live(), "n", "verified"), verifyAnswer(live(), "n", "wrong"), verifyAnswer(live(), "n", "locked"),
   ].map((t) => t.toString());
 }
