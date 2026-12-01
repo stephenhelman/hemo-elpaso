@@ -73,8 +73,13 @@ export async function testOption(
   const option = /^[1-9]$/.test(digit) ? menuScript(menu, language)[Number(digit) - 1] : undefined;
   const tw = quiet();
   if (!option) tw.say(prompt("invalid", language));
-  else if (option.outcome.type === "ring") tw.say(prompt(`test_ring_${await ringing(option.id)}`, language));
-  else if (option.outcome.type === "message") tw.say(...option.outcome.says.map(line));
+  else if (option.outcome.type === "ring") {
+    const now = await ringing(option.id);
+    tw.say(prompt(`test_ring_${now}`, language));
+    // the option's own greeting for when nobody answers is read when the call would go to voicemail, never recorded
+    if (now !== "open" && option.outcome.custom) tw.say(...option.outcome.unanswered.map(line), prompt("test_records_nothing", language));
+  } else if (option.outcome.type === "message") tw.say(...option.outcome.says.map(line));
+  else if (option.outcome.custom) tw.say(...option.outcome.says.map(line), prompt("test_records_nothing", language));
   else tw.say(...option.outcome.says.map(line), prompt("test_voicemail", language));
   return at.round >= TEST_MAX_ROUNDS ? finish(tw) : testMenu(menu, language, { ...at, round: at.round + 1 }, 1, tw);
 }

@@ -34,6 +34,8 @@ export const phoneMenuEditText = {
       screenHelp: "Follows the organization’s name, for example “for the events line”.",
       message: "Message to read",
       messagePublic: "Any caller can hear this. No names, diagnoses or personal phone numbers.",
+      noAnswer: "Greeting for voicemail (optional)",
+      noAnswerHelp: "Replaces only the opening line. The recording, medical and 911 notices are always added.",
       count: "{used} of {max}",
       save: "Save draft",
       discard: "Discard draft",
@@ -54,6 +56,7 @@ export const phoneMenuEditText = {
       has_address: "Leave out web and email addresses.",
       abbreviation: "Write “Hemophilia Outreach of El Paso” in full.",
       key_words: "Leave out “press” or “oprima”: the line adds the key.",
+      one_side: "Fill in both languages, or leave both blank.",
     } as Record<string, string>,
     warnings: {
       digits: "Four or more digits in a row are read as one number. Put spaces between them.",
@@ -182,6 +185,8 @@ export const phoneMenuEditText = {
       screenHelp: "Va después del nombre de la organización, por ejemplo “para la línea de eventos”.",
       message: "Mensaje que se leerá",
       messagePublic: "Cualquier persona que llame puede escuchar esto. Sin nombres, diagnósticos ni teléfonos personales.",
+      noAnswer: "Saludo para el mensaje de voz (opcional)",
+      noAnswerHelp: "Reemplaza solo la frase de apertura. Los avisos de grabación, médico y del 911 siempre se agregan.",
       count: "{used} de {max}",
       save: "Guardar borrador",
       discard: "Descartar borrador",
@@ -202,6 +207,7 @@ export const phoneMenuEditText = {
       has_address: "No incluya direcciones web ni de correo.",
       abbreviation: "Escriba “Hemophilia Outreach of El Paso” completo.",
       key_words: "No escriba “press” ni “oprima”: la línea agrega la tecla.",
+      one_side: "Llene ambos idiomas, o deje ambos en blanco.",
     } as Record<string, string>,
     warnings: {
       digits: "Cuatro o más dígitos seguidos se leen como un solo número. Sepárelos con espacios.",

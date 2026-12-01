@@ -33,6 +33,7 @@ export const PROMPT_TEXT = {
   test_ring_closed: { en: "In a live call, nobody would be rung now: it is outside this choice's hours. The caller would go to voicemail.", es: "En una llamada real, ahora no sonaría ningún teléfono: está fuera del horario de esta opción. La llamada pasaría a mensaje de voz." },
   test_ring_nobody: { en: "In a live call, nobody can be rung for this choice. The caller would go to voicemail.", es: "En una llamada real, nadie puede recibir llamadas para esta opción. La llamada pasaría a mensaje de voz." },
   test_voicemail: { en: "In a live call, the caller would leave a message here. A test records nothing.", es: "En una llamada real, aquí se dejaría un mensaje. En la prueba no se graba nada." },
+  test_records_nothing: { en: "A test records nothing.", es: "En la prueba no se graba nada." },
   test_back_language: { en: "To change language in this test, press 0.", es: "Para cambiar de idioma en esta prueba, oprima 0." },
   test_stale: { en: "This test can no longer be used. Check the website. Goodbye.", es: "Esta prueba ya no se puede usar. Revise el sitio web. Adiós." },
   test_end: { en: "End of the test. Goodbye.", es: "Fin de la prueba. Adiós." },
@@ -52,6 +53,13 @@ export const PROMPT_TEXT = {
   voicemail_greeting: {
     en: "Nobody can answer right now. You may leave a message. It will be recorded. Please leave out medical details. If this is a medical emergency, hang up and call 9 1 1. After the tone, say your name and phone number, then your message. You have up to 2 minutes. When you are done, press the pound key.",
     es: "En este momento nadie puede contestar. Puede dejar un mensaje, que se grabará. Por favor no incluya detalles médicos. Si es una emergencia médica, cuelgue y llame al 9 1 1. Después del tono, diga su nombre y su número de teléfono, y luego su mensaje. Tiene hasta 2 minutos. Cuando termine, oprima la tecla numeral.",
+  },
+  // follows a menu's own no-answer greeting (./menu/script.ts). A menu's greeting replaces only the opening of
+  // voicemail_greeting ("Nobody can answer right now. You may leave a message." / "En este momento nadie puede
+  // contestar. Puede dejar un mensaje"); these notices, which end at the tone, are always said after it.
+  voicemail_notices: {
+    en: "It will be recorded. Please leave out medical details. If this is a medical emergency, hang up and call 9 1 1. After the tone, say your name and phone number, then your message. You have up to 2 minutes. When you are done, press the pound key.",
+    es: "Su mensaje se grabará. Por favor no incluya detalles médicos. Si es una emergencia médica, cuelgue y llame al 9 1 1. Después del tono, diga su nombre y su número de teléfono, y luego su mensaje. Tiene hasta 2 minutos. Cuando termine, oprima la tecla numeral.",
   },
   voicemail_thanks: { en: "Thank you. Your message was recorded. Goodbye.", es: "Gracias. Su mensaje quedó grabado. Adiós." },
   voicemail_none: { en: "We did not get a message. Please call again. Goodbye.", es: "No recibimos ningún mensaje. Por favor llame de nuevo. Adiós." },

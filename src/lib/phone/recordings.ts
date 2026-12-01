@@ -9,6 +9,8 @@
  *
  * A recording must say everything the text says: for the voicemail greeting that includes that the message is recorded,
  * to leave out medical details, and to call 911 in an emergency. The "unanswered" prompt reads out the email address.
+ * A menu option's own voicemail greeting (new menu) is followed by "voicemail_notices", not by the
+ * whole "voicemail_greeting": record that one as well, or it is spoken.
  * The Twilio-hosted fallback (docs/overhaul/TWILIO_SETUP.md) is separate: change it in the Twilio console.
  */
 import type { VoiceLang } from "@/lib/twilio/twiml";

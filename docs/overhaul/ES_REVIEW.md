@@ -2025,6 +2025,7 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | `translation/phoneMenu.ts` | The number is not verified. | El número no está verificado. |
 | `translation/phoneMenu.ts` | The number’s owner is no longer on the board. | La persona dueña del número ya no está en la junta. |
 | `translation/phoneMenu.ts` | How this differs from today’s menu | En qué cambia respecto al menú actual |
+| `translation/phoneMenu.ts` | The greeting and the 911 line are read in English, then in Spanish, before the language step. | El saludo y el aviso del 911 se leen primero en inglés y luego en español, antes de elegir el idioma. |
 | `translation/phoneMenu.ts` | Callers choose a language first. The officer choice is then 2, not 3. | Primero se elige el idioma. Después, la opción para hablar con un directivo es la 2, no la 3. |
 | `translation/phoneMenu.ts` | A Spanish caller reaches an officer by pressing 2, then 2. | En español, para hablar con un directivo se oprime 2 y después 2. |
 | `translation/phoneMenu.ts` | Today’s Spanish line becomes the Spanish side of Events (key 1). A Spanish caller with another question chooses an officer. | La línea en español de hoy pasa a ser el lado en español de Eventos (tecla 1). Quien llame en español con otra pregunta elige hablar con un directivo. |
@@ -2226,3 +2227,26 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | `lib/phone/menu/notify.ts` | {actor} removed the phone menu test number {number}. | {actor} quitó el número de prueba del menú telefónico {número}. |
 | `lib/phone/menu/notify.ts` | The phone menu test number {number} was verified by phone. | El número de prueba del menú telefónico {número} se verificó por teléfono. |
 | `lib/phone/menu/notify.ts` | A test number only receives test calls. It never answers the phone line. | Un número de prueba solo recibe llamadas de prueba. Nunca atiende la línea telefónica. |
+
+## Phone menu: greeting for voicemail (feat/phone-menu-no-answer)
+
+**NEEDS REVIEW**, by a fluent board member. Also added above, under "How this differs from today's menu": the opening is now read in English, then in Spanish.
+
+### Spoken on the new menu and on its test call
+
+The shared voicemail greeting has two parts. Its opening (“Nobody can answer right now. You may leave a message.” / “En este momento nadie puede contestar. Puede dejar un mensaje.”) is the only part a menu option's own greeting replaces. The notices below are always said after it, and they lead to the tone. The shared greeting itself is unchanged. The Spanish notices begin “Su mensaje se grabará” where the full greeting says “, que se grabará”, so that they stand alone.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/prompts.ts` (new, said after an option's own greeting) | It will be recorded. Please leave out medical details. If this is a medical emergency, hang up and call 9 1 1. After the tone, say your name and phone number, then your message. You have up to 2 minutes. When you are done, press the pound key. | Su mensaje se grabará. Por favor no incluya detalles médicos. Si es una emergencia médica, cuelgue y llame al 9 1 1. Después del tono, diga su nombre y su número de teléfono, y luego su mensaje. Tiene hasta 2 minutos. Cuando termine, oprima la tecla numeral. |
+| `lib/phone/prompts.ts` (test call only) | A test records nothing. | En la prueba no se graba nada. |
+
+### Editing page
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuEdit.ts` | Greeting for voicemail (optional) | Saludo para el mensaje de voz (opcional) |
+| `translation/phoneMenuEdit.ts` | Replaces only the opening line. The recording, medical and 911 notices are always added. | Reemplaza solo la frase de apertura. Los avisos de grabación, médico y del 911 siempre se agregan. |
+| `translation/phoneMenuEdit.ts` | Fill in both languages, or leave both blank. | Llene ambos idiomas, o deje ambos en blanco. |
+
+The note under the field, “Any caller can hear this. No names, diagnoses or personal phone numbers.”, is the existing one for messages.

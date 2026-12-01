@@ -24,7 +24,7 @@ import { NextRequest } from "next/server";
 import { prisma } from "../src/lib/db";
 import { emptyRouting, parseRouting, type Routing } from "../src/lib/phone/definitions";
 import { emailDomain } from "../src/lib/site";
-import { promptText, type PromptId } from "../src/lib/phone/prompts";
+import { PROMPT_IDS, promptText, type PromptId } from "../src/lib/phone/prompts";
 import { ROUTING_KEY } from "../src/lib/phone/store";
 import { LIMITS, checkMenu, voicemailTag, type Issue, type MenuDefinition, type MenuOption } from "../src/lib/phone/menu/definition";
 import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
@@ -41,7 +41,7 @@ import { changeEntry, lineInput } from "../src/lib/phone/menu/duty";
 import { createDraft, discardDraft, saveDraft } from "../src/lib/phone/menu/drafts";
 import { setLineDuty, setLineHours } from "../src/lib/phone/menu/line-service";
 import { TEST_LIMITS, TEST_MAX_CALL_SECONDS, TEST_RING_SECONDS, TEST_TOKEN_TTL_MS, startMenuTest } from "../src/lib/phone/menu/test-call";
-import { TEST_MAX_ROUNDS, TEST_PATHS } from "../src/lib/phone/menu/test-player";
+import { TEST_MAX_ROUNDS, TEST_PATHS, testOption } from "../src/lib/phone/menu/test-player";
 import { readTestToken, signTestToken } from "../src/lib/phone/menu/test-token";
 import { addTestNumber, removeTestNumber, startTestNumberVerification } from "../src/lib/phone/test-number-service";
 import { readTestNumber } from "../src/lib/phone/test-number";
@@ -195,6 +195,145 @@ test("differences: matched by id, so a move is a move", () => {
   const retyped = diffMenus({ schema: 1, options: [voicemail] }, { schema: 1, options: [{ ...message, id: "o_msg" }] }).options[0];
   assert.deepEqual(retyped.fields.find((f) => f.field === "type"), { field: "type", before: "voicemail", after: "message" });
   assert.deepEqual(retyped.fields.find((f) => f.field === "en.text"), { field: "en.text", before: null, after: "We meet on Saturday." });
+});
+
+// ───────────────────────── the greeting for voicemail (noAnswer) ─────────────────────────
+const GREETING = { en: "Nobody is free for events right now. We will call you back.", es: "Nadie está libre para eventos ahora. Le devolveremos la llamada." };
+const mailGreeting = { en: "You have reached the message line.", es: "Llegó a la línea de mensajes." };
+/** Version 1's events option and a voicemail option, each with their own greeting in both languages. */
+const withGreetings = (): MenuDefinition => changed((m) => {
+  for (const lang of ["en", "es"] as const) { m.options[0][lang].noAnswer = GREETING[lang]; m.options[2][lang].noAnswer = mailGreeting[lang]; }
+}, threeKinds) as MenuDefinition;
+
+test("noAnswer: missing or blank is valid and is the same thing; versionOne() has none", () => {
+  assert.ok(!JSON.stringify(versionOne()).includes("noAnswer"));
+  assert.deepEqual(issues(withGreetings()), []);
+  const blank = checkMenu(changed((m) => { m.options[0].en.noAnswer = "   "; m.options[0].es.noAnswer = ""; m.options[2].en.noAnswer = ""; }, threeKinds), "complete");
+  assert.deepStrictEqual(blank, { ok: true, menu: threeKinds }, "a blank is dropped, never stored as an empty string");
+  const kept = checkMenu(withGreetings(), "complete");
+  assert.ok(kept.ok && (kept.menu.options[0] as { en: { noAnswer?: string } }).en.noAnswer === GREETING.en);
+  const cleaned = checkMenu(changed((m) => { m.options[0].en.noAnswer = "  Nobody  is free.\n "; m.options[0].es.noAnswer = "x"; }, threeKinds), "complete");
+  assert.ok(cleaned.ok && (cleaned.menu.options[0] as { en: { noAnswer?: string } }).en.noAnswer === "Nobody is free.");
+});
+
+test("noAnswer: both languages or neither at complete; a draft may have one", () => {
+  const oneSide = (kind: 0 | 2) => changed((m) => { m.options[kind].en.noAnswer = "Leave a note."; }, threeKinds);
+  has(oneSide(0), "options.0.es.noAnswer", "one_side");
+  has(oneSide(2), "options.2.es.noAnswer", "one_side");
+  assert.ok(checkMenu(oneSide(0), "draft").ok && checkMenu(oneSide(2), "draft").ok);
+  has(changed((m) => { m.options[0].es.noAnswer = "Deje una nota."; }, threeKinds), "options.0.en.noAnswer", "one_side");
+});
+
+test("noAnswer: only ring and voicemail options; the same limits and refusals as message text; warnings in the builder", () => {
+  has(changed((m) => { m.options[1].en.noAnswer = "x"; }, threeKinds), "options.1.en.noAnswer", "unknown_field");
+  const at = "options.0.en.noAnswer", set = (v: unknown) => changed((m) => { m.options[0].en.noAnswer = v; }, threeKinds);
+  assert.deepEqual(issues(changed((m) => { m.options[0].en.noAnswer = "a".repeat(LIMITS.noAnswer); m.options[0].es.noAnswer = "a"; }, threeKinds)), []);
+  has(set("a".repeat(LIMITS.noAnswer + 1)), at, "too_long");
+  for (const bad of ["Come 🎉", "a <break/>", "*stars*", "a\u0000b", "#1"]) has(set(bad), at, "bad_chars");
+  for (const bad of ["See www.example.org", "write info@example.org"]) has(set(bad), at, "has_address");
+  for (const bad of ["Call HOEP", "H.O.E.P. news"]) has(set(bad), at, "abbreviation");
+  has(set(7), at, "shape");
+  // a menu line may not say "press"; a greeting is words and may
+  assert.deepEqual(issues(changed((m) => { m.options[0].en.noAnswer = "Press the pound key when done."; m.options[0].es.noAnswer = "Listo."; }, threeKinds)), []);
+  for (const [text, warning] of [["Call us at 9155550100", "digits"], ["Open 9-5", "range"], ["Back SOON please", "capitals"], ["Call/leave a note", "slash"]] as const) assert.ok(warningsFor(text).includes(warning), text);
+});
+
+test("noAnswer: switching between ring and voicemail keeps it; a message drops it", () => {
+  const ring = withGreetings().options[0], mail = withGreetings().options[2];
+  assert.equal((withType(ring, "voicemail") as { en: { noAnswer?: string } }).en.noAnswer, GREETING.en);
+  assert.equal((withType(mail, "ring") as { es: { noAnswer?: string } }).es.noAnswer, mailGreeting.es);
+  assert.ok(!JSON.stringify(withType(ring, "message")).includes("noAnswer"));
+  assert.ok(!JSON.stringify(newOption("ring", "o_aaaaaaaa")).includes("noAnswer"));
+});
+
+test("noAnswer: the script says the option's words then the standard notices, or the shared greeting when there are none", () => {
+  const withOwn = withGreetings();
+  for (const lang of ["en", "es"] as const) {
+    const [ring, , mail] = menuScript(withOwn, lang), [plain, , plainMail] = menuScript(threeKinds, lang);
+    assert.ok(ring.outcome.type === "ring" && mail.outcome.type === "voicemail" && plain.outcome.type === "ring" && plainMail.outcome.type === "voicemail");
+    const always = [{ lang, text: promptText("voicemail_notices", lang), prompt: "voicemail_notices" }];
+    assert.deepEqual(ring.outcome.unanswered, [{ lang, text: GREETING[lang] }, ...always]);
+    assert.deepEqual(mail.outcome.says, [{ lang, text: mailGreeting[lang] }, ...always]);
+    assert.ok(ring.outcome.custom && mail.outcome.custom);
+    const shared = [{ lang, text: promptText("voicemail_greeting", lang), prompt: "voicemail_greeting" }];
+    assert.deepEqual(plain.outcome.unanswered, shared);
+    assert.deepEqual(plainMail.outcome.says, shared);
+    assert.ok(!("custom" in plain.outcome) && !("custom" in plainMail.outcome), "nothing extra without it");
+  }
+  assert.ok(!PROMPT_IDS.includes("leave_message" as PromptId), "no separate line before the tone: the notices lead to it");
+  for (const lang of ["en", "es"] as const) assert.ok(/(After the tone|Después del tono)/.test(promptText("voicemail_notices", lang)));
+  // one language side only (a draft): that side uses the greeting, the other the shared one
+  const half = changed((m) => { m.options[0].en.noAnswer = "Back soon."; }, threeKinds) as MenuDefinition;
+  const [en0] = menuScript(half, "en"), [es0] = menuScript(half, "es");
+  assert.ok(en0.outcome.type === "ring" && en0.outcome.unanswered[0].text === "Back soon." && es0.outcome.type === "ring" && es0.outcome.unanswered[0].prompt === "voicemail_greeting");
+});
+
+test("noAnswer: the shared voicemail greeting is word for word what the live line said before; a greeting replaces only its opening", () => {
+  // copied from prompts.ts as it was on main before the notices were split out; the live line plays exactly this
+  const before = {
+    en: "Nobody can answer right now. You may leave a message. It will be recorded. Please leave out medical details. If this is a medical emergency, hang up and call 9 1 1. After the tone, say your name and phone number, then your message. You have up to 2 minutes. When you are done, press the pound key.",
+    es: "En este momento nadie puede contestar. Puede dejar un mensaje, que se grabará. Por favor no incluya detalles médicos. Si es una emergencia médica, cuelgue y llame al 9 1 1. Después del tono, diga su nombre y su número de teléfono, y luego su mensaje. Tiene hasta 2 minutos. Cuando termine, oprima la tecla numeral.",
+  };
+  const opening = { en: "Nobody can answer right now. You may leave a message.", es: "En este momento nadie puede contestar. Puede dejar un mensaje" };
+  for (const lang of ["en", "es"] as const) {
+    assert.equal(promptText("voicemail_greeting", lang), before[lang]);
+    assert.ok(before[lang].startsWith(opening[lang]), "the opening is the first sentence only");
+    const notices = promptText("voicemail_notices", lang);
+    // every standard notice is still said after a greeting of the option's own
+    const items = lang === "en"
+      ? ["recorded", "medical details", "9 1 1", "your name and phone number", "up to 2 minutes", "pound key"]
+      : ["grabará", "detalles médicos", "9 1 1", "su nombre y su número de teléfono", "hasta 2 minutos", "tecla numeral"];
+    for (const item of items) assert.ok(notices.includes(item) && before[lang].includes(item), `${lang}: ${item}`);
+  }
+  // the live line's voicemail still plays that prompt, and a recording of it still replaces it
+  const live = readFileSync("src/lib/phone/ivr.ts", "utf8"), recorder = readFileSync("src/lib/phone/voicemail.ts", "utf8");
+  assert.ok(live.includes('"voicemail_greeting"') && !live.includes("voicemail_notices") && !recorder.includes("voicemail_notices"));
+  // with a greeting of its own, the shared greeting's opening is not said but its notices are; without one, all of it is
+  for (const lang of ["en", "es"] as const) {
+    const [ring] = menuScript(withGreetings(), lang), [plain] = menuScript(threeKinds, lang);
+    assert.ok(ring.outcome.type === "ring" && plain.outcome.type === "ring");
+    const said = ring.outcome.unanswered.map((l) => l.text).join(" ");
+    assert.ok(!said.includes(opening[lang]) && said.endsWith(promptText("voicemail_notices", lang)));
+    assert.equal(plain.outcome.unanswered.map((l) => l.text).join(" "), before[lang]);
+  }
+});
+
+test("noAnswer: a difference is reported, added, changed and removed", () => {
+  const before = threeKinds, after = withGreetings();
+  const d = diffMenus(before, after);
+  assert.deepEqual(d.options.find((o) => o.id === "events")!.fields.map((f) => [f.field, f.before, f.after]), [["en.noAnswer", null, GREETING.en], ["es.noAnswer", null, GREETING.es]]);
+  assert.deepEqual(diffMenus(after, before).options.find((o) => o.id === "events")!.fields.map((f) => [f.field, f.before, f.after]), [["en.noAnswer", GREETING.en, null], ["es.noAnswer", GREETING.es, null]]);
+  const edited = copy(after) as MenuDefinition & { options: { en: { noAnswer?: string } }[] };
+  edited.options[2].en.noAnswer = "Changed.";
+  assert.deepEqual(diffMenus(after, edited).options.find((o) => o.id === "o_msg")!.fields, [{ field: "en.noAnswer", before: mailGreeting.en, after: "Changed." }]);
+  assert.ok(diffMenus(versionOne(), versionOne()).same);
+});
+
+test("noAnswer: a test call reads it when the call would go to voicemail, and still emits no Record or Dial", async () => {
+  const menu = withGreetings();
+  const at = { token: "t", round: 1 };
+  const play = async (digit: string, ringing: "open" | "closed" | "nobody") => (await testOption(menu, "en", at, digit, 1, async () => ringing)).toString();
+  // ring: open rings (the greeting is not heard); closed and nobody read it, the notices, then "a test records nothing"
+  const open = await play("1", "open");
+  assert.ok(open.includes(promptText("test_ring_open", "en")) && !open.includes(GREETING.en));
+  for (const ringing of ["closed", "nobody"] as const) {
+    const xml = await play("1", ringing);
+    const order = [promptText(`test_ring_${ringing}`, "en"), GREETING.en, promptText("voicemail_notices", "en"), promptText("test_records_nothing", "en")].map((t) => xml.indexOf(t.replace(/'/g, "&apos;")));
+    assert.ok(order.every((i) => i >= 0) && order.every((i, k) => k === 0 || i > order[k - 1]), `${ringing}: ${xml}`);
+  }
+  // voicemail option: right away, never "test_voicemail"
+  const mail = await play("3", "open");
+  const order = [mailGreeting.en, promptText("voicemail_notices", "en"), promptText("test_records_nothing", "en")].map((t) => mail.indexOf(t));
+  assert.ok(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1])), mail);
+  assert.ok(!mail.includes(promptText("test_voicemail", "en")) && !mail.includes(promptText("voicemail_greeting", "en")));
+  // without it, as before: the shared greeting and the test line; a ring option says nothing more
+  const plain = (await testOption(threeKinds, "en", at, "3", 1, async () => "open")).toString();
+  assert.ok(plain.includes(promptText("voicemail_greeting", "en")) && plain.includes(promptText("test_voicemail", "en")));
+  assert.ok(!(await testOption(threeKinds, "en", at, "1", 1, async () => "nobody")).toString().includes(promptText("voicemail_greeting", "en")));
+  // Spanish side
+  const es = (await testOption(menu, "es", at, "3", 1, async () => "open")).toString();
+  assert.ok(es.includes(mailGreeting.es) && es.includes(promptText("voicemail_notices", "es")) && es.includes(promptText("test_records_nothing", "es")));
+  for (const xml of [open, mail, plain, es, await play("1", "closed")]) assert.ok(!/<(Dial|Record|Number|Client|Sip|Conference|Message)\b/.test(xml) && !/recordingStatusCallback|callerId/.test(xml), xml);
 });
 
 test("approval: the President only, never their own draft, never a President who is also Vice President", () => {

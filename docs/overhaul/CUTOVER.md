@@ -122,6 +122,8 @@ Version 1 of the new menu was made from today's menu by a database change; no pe
 - [ ] A person confirms the **hours** of every line, in both languages.
 - [ ] A person confirms the **language tags**: whoever would answer each line has that language on Admin → My phone.
 - [ ] The board has read "How this differs from today's menu".
+- [ ] The live call flow reads the menu's own voicemail greeting (`noAnswer`) and plays the opening in English, then in
+      Spanish (today's `ivr.ts` alternates line by line).
 - [ ] Before switching on, the Spanish side of the officer line must ring a Spanish speaker: tag the officer on duty as
       Spanish or assign a Spanish officer in the new-menu duty settings.
 

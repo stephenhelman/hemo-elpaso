@@ -9,7 +9,7 @@ export const MENU_SCHEMA = 1;
 export const MAX_OPTIONS = 5;
 export const MENU_LANGS = ["en", "es"] as const;
 export type MenuLang = (typeof MENU_LANGS)[number];
-export const LIMITS = { label: 40, menuText: 120, screen: 60, message: 600 } as const;
+export const LIMITS = { label: 40, menuText: 120, screen: 60, message: 600, noAnswer: 300 } as const;
 /** Ids a new option may not take: "spanish" marks the voicemail of today's menu's Spanish line. */
 export const RESERVED_IDS: readonly string[] = ["spanish"];
 
@@ -17,7 +17,13 @@ export interface Pair { en: string; es: string }
 /** label: for screens and the voicemail list. menuText: read aloud, then ", press N." is added. */
 export interface Side { label: string; menuText: string }
 /** screen: what the person ANSWERING hears about a call from this side, in their own language. */
-export interface RingSide extends Side { screen: Pair }
+export interface RingSide extends Side { screen: Pair; noAnswer?: string }
+/**
+ * noAnswer (ring and voicemail options, optional): the caller's own greeting when the call goes to voicemail. Missing or
+ * blank: the shared voicemail greeting. A fixed "leave your message after the tone" always follows it. Both languages
+ * or neither.
+ */
+export interface VoicemailSide extends Side { noAnswer?: string }
 export interface MessageSide extends Side { text: string }
 
 /** id: the duty line (./lines.ts) and the voicemail mailbox. Never reused for another meaning. */
@@ -30,7 +36,7 @@ export type RingOption = {
 };
 export type MessageOption = { id: string; type: "message"; en: MessageSide; es: MessageSide };
 export type VoicemailOption = {
-  id: string; type: "voicemail"; en: Side; es: Side;
+  id: string; type: "voicemail"; en: VoicemailSide; es: VoicemailSide;
   /** Reserved: whether a message may be assigned for a call back. */
   callback?: never;
 };
@@ -44,7 +50,7 @@ export const voicemailTag = (option: MenuOption, language: MenuLang) => ({ mailb
 
 export type IssueCode =
   | "shape" | "unknown_field" | "option_count" | "bad_id" | "duplicate_id" | "required" | "too_long" | "bad_chars"
-  | "has_address" | "abbreviation" | "key_words";
+  | "has_address" | "abbreviation" | "key_words" | "one_side";
 export interface Issue { path: string; code: IssueCode }
 export type Checked = { ok: true; menu: MenuDefinition } | { ok: false; issues: Issue[] };
 
@@ -105,16 +111,25 @@ export function checkMenu(input: unknown, mode: "draft" | "complete"): Checked {
       const value = raw[lang];
       if (!isObj(value)) bad(p, "shape");
       const s: Obj = isObj(value) ? value : {};
-      only(s, ["label", "menuText", ...(type === "ring" ? ["screen"] : type === "message" ? ["text"] : [])], p);
+      only(s, ["label", "menuText", ...(type === "ring" ? ["screen", "noAnswer"] : type === "message" ? ["text"] : ["noAnswer"])], p);
       const base = { label: text(s.label, LIMITS.label, `${p}.label`), menuText: text(s.menuText, LIMITS.menuText, `${p}.menuText`, true) };
       if (KEY_WORDS.test(base.menuText)) bad(`${p}.menuText`, "key_words");
       if (type === "message") return { ...base, text: text(s.text, LIMITS.message, `${p}.text`) };
-      if (type === "voicemail") return base;
+      // blank is the same as missing: the cleaned copy never holds an empty noAnswer
+      const blank = s.noAnswer === undefined || (typeof s.noAnswer === "string" && !s.noAnswer.trim());
+      const noAnswer = blank ? "" : text(s.noAnswer, LIMITS.noAnswer, `${p}.noAnswer`);
+      const extra = noAnswer ? { noAnswer } : {};
+      if (type === "voicemail") return { ...base, ...extra };
       const screen: Obj = isObj(s.screen) ? s.screen : {};
       only(screen, MENU_LANGS, `${p}.screen`);
-      return { ...base, screen: { en: text(screen.en, LIMITS.screen, `${p}.screen.en`, true), es: text(screen.es, LIMITS.screen, `${p}.screen.es`, true) } };
+      return { ...base, screen: { en: text(screen.en, LIMITS.screen, `${p}.screen.en`, true), es: text(screen.es, LIMITS.screen, `${p}.screen.es`, true) }, ...extra };
     };
-    options.push({ id, type, en: side("en"), es: side("es") } as MenuOption);
+    const en = side("en"), es = side("es");
+    if (mode === "complete" && type !== "message") {
+      const [hasEn, hasEs] = [en, es].map((x) => "noAnswer" in x);
+      if (hasEn !== hasEs) bad(`${at}.${hasEn ? "es" : "en"}.noAnswer`, "one_side");
+    }
+    options.push({ id, type, en, es } as MenuOption);
   });
 
   return issues.length ? { ok: false, issues } : { ok: true, menu: { schema: MENU_SCHEMA, options } };
