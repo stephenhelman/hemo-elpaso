@@ -13,7 +13,7 @@ import Preview from "./Preview";
 
 const TYPES: OptionType[] = ["ring", "message", "voicemail"];
 type Text = (typeof phoneMenuEditText)["en"];
-type Side = { label: string; menuText: string; text?: string; screen?: { en: string; es: string } };
+type Side = { label: string; menuText: string; text?: string; screen?: { en: string; es: string }; noAnswer?: string };
 
 function Field({ title, help, note, value, max, spoken, long, lang, issues, t, onChange }: {
   title: string; help?: string; note?: string; value: string; max: number; spoken?: boolean; long?: boolean; lang?: MenuLang; issues: Issue[]; t: Text; onChange: (v: string) => void;
@@ -124,6 +124,10 @@ export default function DraftEditor({ draft, testedOn, testNumber, capturedCount
                         <Field key={answerer} t={t} lang={answerer} spoken title={answerer === "es" ? t.draft.screenEs : t.draft.screenEn} help={t.draft.screenHelp} value={side.screen![answerer]} max={LIMITS.screen}
                           issues={issuesAt(`${at}.screen.${answerer}`)} onChange={(v) => setSide(i, lang, { screen: { ...side.screen!, [answerer]: v } })} />
                       ))}
+                      {option.type !== "message" && (
+                        <Field t={t} lang={lang} spoken long title={t.draft.noAnswer} help={t.draft.noAnswerHelp} note={t.draft.messagePublic} value={side.noAnswer ?? ""} max={LIMITS.noAnswer}
+                          issues={issuesAt(`${at}.noAnswer`)} onChange={(v) => setSide(i, lang, { noAnswer: v || undefined })} />
+                      )}
                       {option.type === "message" && (
                         <Field t={t} lang={lang} spoken long title={t.draft.message} note={t.draft.messagePublic} value={side.text!} max={LIMITS.message} issues={issuesAt(`${at}.text`)} onChange={(text) => setSide(i, lang, { text })} />
                       )}

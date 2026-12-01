@@ -293,6 +293,17 @@ These override anything above that says otherwise.
 | Test call | Ring 30 s, 10 min at most, token 12 min; 6 an hour and 20 a day; 20 choices per call. A new test, a save or a discard ends the call at its next key press |
 | Who is emailed | All four officers for duty, hours and test number changes. Saving, discarding and testing a draft email nobody |
 
+### Greeting for voicemail (`feat/phone-menu-no-answer`)
+
+| Topic | What it does |
+| --- | --- |
+| Field | Optional `noAnswer` (300 characters) on each side (en, es) of a ring or voicemail option. Missing or blank means the shared voicemail greeting. Both languages or neither at "complete"; a draft may have one. A blank is dropped when saved. `MENU_SCHEMA` stays 1; no migration |
+| Spoken | The option's words replace ONLY the opening sentence of the shared greeting ("Nobody can answer right now. You may leave a message."). Always after it, in that language: the standard notices (`prompts.ts` `voicemail_notices`: recorded, no medical details, 911, name and number, 2 minutes, pound), which end at the tone. Nothing else is added before the tone. Blank `noAnswer` is today's full `voicemail_greeting`, word for word (checked) |
+| Ring option | Heard after no answer, outside hours, or with nobody on duty |
+| Voicemail option | Heard right away |
+| Test call | A ring option that would go to voicemail (closed or nobody), and every voicemail option with its own text, reads it, the notices, then "A test records nothing." Records nothing. Without the field, as before |
+| Phase 4 | **The runtime must read `noAnswer`**: in the call flow where a ring option falls to voicemail (no answer, closed hours, nobody on duty) and where a voicemail option answers, play `menuScript(...)`'s `unanswered` or `says` instead of the shared greeting. Voicemail rows are still tagged `option id` and language |
+
 ### Duty and hours storage
 
 Two `app_settings` rows, each `{ "<optionId>": { "en": …, "es": … } }` (`src/lib/phone/menu/lines.ts`):
