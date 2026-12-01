@@ -7,6 +7,7 @@ import { formatShortDate } from "@/lib/datetime";
 import { menuPageView, type LineView, type MenuPageView } from "@/lib/phone/menu/view";
 import type { Spoken } from "@/lib/phone/menu/script";
 import { phoneMenuText } from "@/translation/phoneMenu";
+import StartDraftButton from "./StartDraftButton";
 
 export const dynamic = "force-dynamic";
 
@@ -77,11 +78,15 @@ function OptionCard({ option, t }: { option: Option; t: Text }) {
   );
 }
 
-/** Read only: the current menu version, and who would answer it. The live phone line does not use it yet. */
+/**
+ * The current menu version, who would answer it, the open draft and the history. Changes are on ./edit (the settings
+ * admin account). The live phone line does not use any of it yet.
+ */
 export default async function PhoneMenuPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManagePhoneRouting") && !admin.can("canSwapPhoneDuty")) redirect("/admin/dashboard");
+  const canEdit = admin.can("canManagePhoneRouting");
   const locale = await getBoardLocale(admin);
   const t = phoneMenuText[locale];
   const view = await menuPageView();
@@ -107,6 +112,14 @@ export default async function PhoneMenuPage() {
       )}
       {view.damaged && <p role="alert" className="text-sm text-red-700">{t.damaged}</p>}
 
+      {(view.draft || canEdit) && (
+        <section className={card}>
+          <p className="text-sm text-neutral-900">{view.draft ? fill(t.openDraft, { number: view.draft.number }) : t.noDraft}</p>
+          {view.draft && <p className={`text-sm ${view.draft.tested ? "text-green-800" : "text-amber-800"}`}>{view.draft.tested ? t.draftTested : t.draftUntested}</p>}
+          {canEdit && <Link href="/admin/settings/phone/menu/edit" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">{t.edit}</Link>}
+        </section>
+      )}
+
       <section className={card}>
         <h3 className="text-lg font-semibold text-neutral-900">{t.opening}</h3>
         <p className="text-sm text-neutral-600">{t.openingNote}</p>
@@ -124,6 +137,20 @@ export default async function PhoneMenuPage() {
             </section>
           ))}
         </div>
+      )}
+
+      {view.history.length > 0 && (
+        <section className={card}>
+          <h3 className="text-lg font-semibold text-neutral-900">{t.history}</h3>
+          <ul className="mt-2 divide-y divide-neutral-100">
+            {view.history.map((h) => (
+              <li key={h.id} className="flex flex-wrap items-center gap-3 py-2 text-sm text-neutral-700">
+                <span className="flex-1">{`${fill(t.version, { number: h.number })} · ${t.status[h.status] ?? h.status} · ${formatShortDate(h.date, locale)}`}</span>
+                {canEdit && !view.draft && <StartDraftButton fromId={h.id} label={t.copy} locale={locale} />}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {v?.origin === "migration" && (

@@ -280,6 +280,19 @@ These override anything above that says otherwise.
 | Notices | Submit: the President. Approve, reject, rollback: all four officers. Audit entries hold ids only |
 | Permissions (3c) | New `canApprovePhoneMenu` (President only) and `canRollBackPhoneMenu` (President and VP). Drafting uses `canManagePhoneRouting` |
 
+### Phase 3b as built (`feat/phone-menu-test-call`)
+
+| Topic | What it does |
+| --- | --- |
+| Editing | admin@ only, Settings → Phone → Phone menu → Edit. Every save is a new revision and clears "tested"; discard is final |
+| New option ids | `o_` and 8 characters. A save refuses other ids the draft and the current version don't already have |
+| Assigning duty | Refused unless the owner has chosen that language on My phone. Unverified, off the board and no pledge are warnings. Inherited lines are only warned about |
+| Test number | `app_settings` `phone.test_number`, owned by the settings account's record; not in `phone.routing`. The same phone may also be a board member's duty number |
+| Test mode (capture) | Outside production a test counts at once and the number need not be verified (verifying needs a real call). In production it never counts |
+| Allowlist mode | A test number that isn't on the list is refused, not counted |
+| Test call | Ring 30 s, 10 min at most, token 12 min; 6 an hour and 20 a day; 20 choices per call. A new test, a save or a discard ends the call at its next key press |
+| Who is emailed | All four officers for duty, hours and test number changes. Saving, discarding and testing a draft email nobody |
+
 ### Duty and hours storage
 
 Two `app_settings` rows, each `{ "<optionId>": { "en": …, "es": … } }` (`src/lib/phone/menu/lines.ts`):

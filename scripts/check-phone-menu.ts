@@ -7,18 +7,24 @@
  *  - the spoken script, the difference between two versions, and who may approve
  *  - who answers a line and when: stored outside versions, inherited from today's menu, never "any time" by accident
  *  - the database refuses a second open draft, a self-approval and an untested submit
- *  - the live phone line uses none of this, and nothing writes a version yet
+ *  - drafts: start, save (a new revision, no longer tested), discard (final); admin routes ask permission first
+ *  - new-menu duty and hours: the language rule, inheritance after an override, audit and officer email
+ *  - the test number: verified by a code call, never a duty target
+ *  - the test call end to end with signed requests: every step checks again; it can neither dial nor record
+ *  - the live phone line uses none of this
  */
 import "./_load-env";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { createHmac, randomUUID } from "node:crypto";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, normalize } from "node:path";
 import { after, before, test } from "node:test";
 import { Prisma } from "@prisma/client";
+import { NextRequest } from "next/server";
 import { prisma } from "../src/lib/db";
 import { emptyRouting, parseRouting, type Routing } from "../src/lib/phone/definitions";
-import { promptText } from "../src/lib/phone/prompts";
+import { emailDomain } from "../src/lib/site";
+import { promptText, type PromptId } from "../src/lib/phone/prompts";
 import { ROUTING_KEY } from "../src/lib/phone/store";
 import { LIMITS, checkMenu, voicemailTag, type Issue, type MenuDefinition, type MenuOption } from "../src/lib/phone/menu/definition";
 import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
@@ -27,20 +33,57 @@ import { diffMenus } from "../src/lib/phone/menu/diff";
 import { mayDecide, type Decider, type VersionFacts } from "../src/lib/phone/menu/rules";
 import { MENU_DUTY_KEY, MENU_HOURS_KEY, TEST_NUMBER_KEY, inheritedFrom, lineDestination, lineSettings, type LineSources } from "../src/lib/phone/menu/lines";
 import { currentMenu } from "../src/lib/phone/menu/store";
-import { menuPageView } from "../src/lib/phone/menu/view";
+import { menuEditView, menuPageView } from "../src/lib/phone/menu/view";
+import { NEW_OPTION_ID, moveOption, newOption, newOptionId, withType } from "../src/lib/phone/menu/editing";
+import { warningsFor } from "../src/lib/phone/menu/warnings";
+import { checkAssignment, lineGaps, type OwnerFacts } from "../src/lib/phone/menu/targets";
+import { changeEntry, lineInput } from "../src/lib/phone/menu/duty";
+import { createDraft, discardDraft, saveDraft } from "../src/lib/phone/menu/drafts";
+import { setLineDuty, setLineHours } from "../src/lib/phone/menu/line-service";
+import { TEST_LIMITS, TEST_MAX_CALL_SECONDS, TEST_RING_SECONDS, TEST_TOKEN_TTL_MS, startMenuTest } from "../src/lib/phone/menu/test-call";
+import { TEST_MAX_ROUNDS, TEST_PATHS } from "../src/lib/phone/menu/test-player";
+import { readTestToken, signTestToken } from "../src/lib/phone/menu/test-token";
+import { addTestNumber, removeTestNumber, startTestNumberVerification } from "../src/lib/phone/test-number-service";
+import { readTestNumber } from "../src/lib/phone/test-number";
+import { confirmVerification, numberToRing, verificationWaiting } from "../src/lib/phone/service";
+import { PLEDGE_VERSION } from "../src/content/legal/pledge";
+import { backgroundSettled } from "../src/lib/background";
+import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
+import { clearTwilioOutbox, twilioOutbox } from "../src/lib/twilio/outbox";
+import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
+import { siteWeekdayHour } from "../src/lib/datetime";
+import type { CreateCall, OutboundCall } from "../src/lib/twilio/client";
+import { holdsPhoneNumber } from "./_no-numbers";
+import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
+import { POST as testAnswerRoute } from "../src/app/api/twilio/voice/menu-test/route";
+import { POST as testLanguageRoute } from "../src/app/api/twilio/voice/menu-test/language/route";
+import { POST as testOptionRoute } from "../src/app/api/twilio/voice/menu-test/option/route";
 
 const MIGRATION = "prisma/migrations/20261207120100_phone_menu_versions/migration.sql";
 const tag = `menu${Date.now()}`;
-const KEYS = [ROUTING_KEY, MENU_DUTY_KEY, MENU_HOURS_KEY];
+const KEYS = [ROUTING_KEY, MENU_DUTY_KEY, MENU_HOURS_KEY, TEST_NUMBER_KEY];
+const startedAt = new Date();
 const patients: string[] = [];
 let stored: { key: string; value: Prisma.JsonValue }[] = [];
+/** A draft somebody left open on the dev database: set aside while this runs, then reopened. */
+let setAside: { id: string; status: string }[] = [];
+let switchBefore: Awaited<ReturnType<typeof savePhoneSystem>>;
 
 before(async () => {
   stored = await prisma.appSetting.findMany({ where: { key: { in: KEYS } }, select: { key: true, value: true } });
+  switchBefore = await savePhoneSystem();
+  setAside = await prisma.phoneMenuVersion.findMany({ where: { status: { in: ["draft", "submitted"] } }, select: { id: true, status: true } });
+  for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: "discarded" } });
 });
 after(async () => {
+  await restorePhoneSystem(switchBefore);
   await prisma.appSetting.deleteMany({ where: { key: { in: KEYS } } });
   for (const row of stored) await prisma.appSetting.create({ data: { key: row.key, value: row.value as Prisma.InputJsonValue } });
+  await prisma.phoneMenuVersion.deleteMany({ where: { createdById: { in: patients } } });
+  for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: v.status } });
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: `${RATE_LIMIT_PREFIX}phone.menu_test.` }, updatedAt: { gte: startedAt } } });
+  await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceType: { in: ["PhoneMenuVersion", "PhoneMenuLine", "PhoneTestNumber"] }, createdAt: { gte: startedAt } }] } });
+  await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -126,13 +169,13 @@ test("version 1 keeps today's screening words and officer line", () => {
 
 test("script: the locked opening, then each kind of option in the caller's language", () => {
   assert.deepEqual(openingScript().map((l) => [l.lang, l.text]), [
-    ["en", promptText("welcome", "en")], ["es", promptText("welcome", "es")],
-    ["en", promptText("emergency", "en")], ["es", promptText("emergency", "es")],
+    ["en", promptText("welcome", "en")], ["en", promptText("emergency", "en")],
+    ["es", promptText("welcome", "es")], ["es", promptText("emergency", "es")],
     ["en", "For English, press 1."], ["es", "Para español, oprima 2."],
   ]);
   const [, news, msg] = menuScript(threeKinds, "es");
   assert.deepEqual(news.outcome, { type: "message", says: [{ lang: "es", text: "Nos reunimos el sábado." }] });
-  assert.deepEqual(msg.outcome, { type: "voicemail", says: [{ lang: "es", text: promptText("voicemail_greeting", "es") }] });
+  assert.deepEqual(msg.outcome, { type: "voicemail", says: [{ lang: "es", text: promptText("voicemail_greeting", "es"), prompt: "voicemail_greeting" }] });
   assert.deepEqual([news.key, msg.key, msg.choice.text], [2, 3, "Para dejar un mensaje, oprima 3."]);
   const ring = menuScript(threeKinds, "en")[0].outcome;
   assert.ok(ring.type === "ring" && ring.unanswered[0].text === promptText("voicemail_greeting", "en"));
@@ -359,21 +402,547 @@ test("the page: effective duty and hours from the stored settings, numbers maske
   assert.ok(!/555-?01\d\d/.test(JSON.stringify(view)), "no full number leaves the server");
 });
 
-// ───────────────────────── what does not happen yet ─────────────────────────
-const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
-
-test("the page checks permission before it reads anything", () => {
-  const page = readFileSync("src/app/admin/settings/phone/menu/page.tsx", "utf8");
-  const guard = page.indexOf('!admin.can("canManagePhoneRouting") && !admin.can("canSwapPhoneDuty")');
-  assert.ok(guard > 0 && guard < page.indexOf("menuPageView()", guard));
+// ───────────────────────── the builder's pure parts ─────────────────────────
+test("builder: new options get new ids; changing the kind keeps names and lines; moving swaps keys", () => {
+  const ids = new Set(Array.from({ length: 50 }, () => newOptionId()));
+  assert.equal(ids.size, 50);
+  for (const x of Array.from(ids)) assert.match(x, NEW_OPTION_ID);
+  for (const type of ["ring", "message", "voicemail"] as const) assert.ok(checkMenu({ schema: 1, options: [newOption(type, "o_abcdefgh")] }, "draft").ok, type);
+  const ring = versionOne().options[0];
+  const asMessage = withType(ring, "message");
+  assert.deepEqual([asMessage.id, asMessage.type, asMessage.es.menuText, (asMessage.es as { text: string }).text, "screen" in asMessage.es], ["events", "message", "Para eventos", "", false]);
+  assert.ok(checkMenu({ schema: 1, options: [withType(asMessage, "voicemail")] }, "complete").ok);
+  assert.deepEqual(moveOption(versionOne(), 0, 1).options.map((o) => o.id), ["officer", "events"]);
+  for (const [i, by] of [[0, -1], [1, 1], [5, -1]] as const) assert.deepEqual(moveOption(versionOne(), i, by), versionOne());
 });
 
-test("the live phone line uses none of this, and nothing writes a version or a line setting yet", () => {
-  const live = [...walk("src/app/api/twilio"), "src/lib/phone/ivr.ts", "src/lib/phone/service.ts", "src/lib/phone/voicemail.ts", "src/lib/phone/store.ts", "src/lib/phone/definitions.ts"];
-  for (const f of live) assert.ok(!/phone\/menu|from "\.\/menu\//.test(readFileSync(f, "utf8")), f);
-  for (const f of walk("src")) {
-    const src = readFileSync(f, "utf8");
-    assert.ok(!/phoneMenuVersion\.(create|update|upsert|delete)/.test(src), `${f} writes a menu version`);
-    if (!f.endsWith("menu/lines.ts")) assert.ok(!src.includes(TEST_NUMBER_KEY) && !src.includes("TEST_NUMBER_KEY"), `${f} uses the reserved test number key`);
+test("warnings: long numbers, capitals, slashes and ranges; ordinary text has none", () => {
+  const cases: [string, string[]][] = [
+    ["Call 9155550100", ["digits"]], ["Ends in 0100", ["digits"]], ["Call 9 1 5, 5 5 5", []], ["LLAMADA urgente", ["capitals"]], ["AÑOS", ["capitals"]], ["y/o", ["slash"]],
+    ["Open 9-5", ["range"]], ["De 9:00 – 17:00", ["range"]], ["915-555-01 00", []], ["Open 9 to 5 on May 3. It costs $10.", []], ["", []],
+  ];
+  for (const [text, want] of cases) assert.deepEqual(warningsFor(text), want, text);
+});
+
+test("assigning: refused for a language the owner isn't tagged with; everything else is a warning", () => {
+  const facts = (o: Partial<OwnerFacts> = {}) => () => ({ onBoard: true, pledged: true, speaksEn: true, speaksEs: false, ...o });
+  assert.equal(checkAssignment("a", today(), facts(), "en", null), "ok");
+  assert.equal(checkAssignment("a", today(), facts(), "es", null), "language");
+  assert.equal(checkAssignment("a", today(), facts({ speaksEn: false, speaksEs: true }), "en", null), "language");
+  assert.equal(checkAssignment("u", today(), facts({ onBoard: false, pledged: false }), "en", null), "ok", "unverified, off the board and unpledged are only warned about");
+  assert.equal(checkAssignment("gone", today(), facts(), "en", null), "unknown_number");
+  assert.equal(checkAssignment("a", today(), facts(), "en", "+19155550181"), "unknown_number", "never HOEP's own");
+  const line = lineSettings(sources({ duty: { events: { es: "u" } } }), "events", "es");
+  assert.deepEqual(lineGaps(line, today(), facts({ onBoard: false, pledged: false }), "es", null), ["unverified", "not_board", "no_pledge", "language"]);
+  assert.deepEqual(lineGaps({ ...line, numberId: null, hoursReadable: false }, today(), facts(), "es", null), ["unassigned", "hours_unreadable"]);
+});
+
+test("line settings: set and clear one entry; never write over what can't be read; nothing is defaulted", () => {
+  assert.deepEqual(changeEntry(undefined, "events", "es", { clear: false, value: null }), { ok: true, next: { events: { es: null } } });
+  assert.deepEqual(changeEntry({ events: { en: "a", es: "b" } }, "events", "es", { clear: true }), { ok: true, next: { events: { en: "a" } } });
+  assert.deepEqual(changeEntry({ events: { es: "b" } }, "events", "es", { clear: true }), { ok: true, next: {} });
+  assert.deepEqual(changeEntry({ events: { es: "b" } }, "events", "es", { clear: false, value: "b" }), { ok: false, error: "no_change" });
+  assert.deepEqual(changeEntry({}, "events", "es", { clear: true }), { ok: false, error: "no_change" });
+  for (const bad of ["x", [], { events: "x" }]) assert.deepEqual(changeEntry(bad, "events", "es", { clear: false, value: "a" }), { ok: false, error: "damaged" }, JSON.stringify(bad));
+  assert.deepEqual(lineInput({ optionId: "events", language: "es", duty: null }, "duty"), { optionId: "events", language: "es", value: null });
+  for (const bad of [null, {}, { optionId: "events", language: "es" }, { optionId: "events", language: "fr", duty: null }, { optionId: "", language: "en", duty: null }, { optionId: "events", language: "en", hours: null }]) assert.equal(lineInput(bad, "duty"), null, JSON.stringify(bad));
+});
+
+// ───────────────────────── people for the database tests ─────────────────────────
+const phoneDigits = /555-?01\d\d(?!\d)/;
+const HOEP = "+19155550100", TESTER = "+19155550190", EN_ONLY = "+19155550191", BOTH_LANGS = "+19155550192";
+const SID = `AC${"7".repeat(32)}`, TOKEN = "menu-check-token", BASE = "https://hemoelpaso.org";
+const actor = { id: "", name: "Menu Admin" };
+let enOnly = "", bilingual = "";
+
+async function boardOwner(name: string, speaksEs: boolean) {
+  const p = await prisma.patient.create({
+    data: { email: `${tag}.${name}@hemoelpaso.org`, role: "board", source: "web", contactProfile: { create: { firstName: name, lastName: tag } }, boardRoles: { create: [{ role: "SECRETARY", assignedBy: "test" }] } },
+  });
+  patients.push(p.id);
+  await prisma.phoneMember.create({ data: { patientId: p.id, speaksEn: true, speaksEs, available: true } });
+  await prisma.confidentialityPledge.create({ data: { patientId: p.id, version: PLEDGE_VERSION, language: "en", signedName: name, personName: tag } });
+  return p.id;
+}
+const versionRow = (id: string) => prisma.phoneMenuVersion.findUniqueOrThrow({ where: { id } });
+const auditRows = (resourceType: string) => prisma.auditLog.findMany({ where: { resourceType, createdAt: { gte: startedAt } }, orderBy: { createdAt: "asc" } });
+const errorCode = (r: { ok: boolean; error?: string }) => (r.ok ? "ok" : r.error);
+const complete = (): MenuDefinition => ({ schema: 1, options: [versionOne().options[0], { ...message }, { ...voicemail }] });
+
+async function freshDraft(definition: MenuDefinition = complete()) {
+  await prisma.phoneMenuVersion.updateMany({ where: { status: "draft", createdById: actor.id }, data: { status: "discarded" } });
+  const made = await createDraft(actor.id, VERSION_ONE_ID);
+  assert.ok(made.ok, JSON.stringify(made));
+  // the extra options have fixed ids here, so they are written as a builder-made draft would be
+  await prisma.phoneMenuVersion.update({ where: { id: made.versionId }, data: { definition: definition as unknown as Prisma.InputJsonValue } });
+  return made.versionId;
+}
+
+test("set up: a settings admin, an English-only member and a bilingual one", async () => {
+  const admin = await prisma.patient.create({ data: { email: `${tag}.admin@hemoelpaso.org`, role: "admin", source: "web", contactProfile: { create: { firstName: "Menu", lastName: tag } } } });
+  patients.push(admin.id);
+  actor.id = admin.id;
+  enOnly = await boardOwner("En", false);
+  bilingual = await boardOwner("Bi", true);
+  await prisma.appSetting.deleteMany({ where: { key: { in: KEYS } } });
+  const routing: Routing = { ...emptyRouting(), numbers: [num("en", enOnly, EN_ONLY), num("bi", bilingual, BOTH_LANGS)] };
+  routing.options.events = { numberId: "en", hours: monday };
+  routing.options.spanish = { numberId: "bi", hours: null };
+  await prisma.appSetting.create({ data: { key: ROUTING_KEY, value: routing as unknown as Prisma.InputJsonValue } });
+});
+
+// ───────────────────────── drafts ─────────────────────────
+test("drafts: start from a version, one at a time; every save is a new revision; unknown ids and bad text are refused", async () => {
+  const made = await createDraft(actor.id, VERSION_ONE_ID);
+  assert.ok(made.ok, JSON.stringify(made));
+  const id = made.versionId;
+  let row = await versionRow(id);
+  assert.deepEqual([row.status, row.origin, row.revision, row.createdById, row.testedRevision], ["draft", "draft", 1, actor.id, null]);
+  assert.deepStrictEqual(row.definition, versionOne());
+  assert.equal(errorCode(await createDraft(actor.id, VERSION_ONE_ID)), "draft_open");
+  assert.equal(errorCode(await createDraft(actor.id, "nope")), "not_found");
+  assert.equal(errorCode(await createDraft(actor.id, id)), "not_found", "an open draft is not copied");
+
+  const added = { schema: 1, options: [...versionOne().options, newOption("message", newOptionId())] };
+  assert.deepEqual(await saveDraft(actor.id, { versionId: id, revision: 1, definition: added }), { ok: true, revision: 2 }, "a draft may be unfinished");
+  assert.deepEqual(await saveDraft(actor.id, { versionId: id, revision: 2, definition: added }), { ok: true, revision: 3 }, "even an unchanged save is a new revision");
+  assert.equal(errorCode(await saveDraft(actor.id, { versionId: id, revision: 2, definition: added })), "stale");
+  for (const odd of ["events2", "spanish", "o_UPPER"]) {
+    const r = await saveDraft(actor.id, { versionId: id, revision: 3, definition: { schema: 1, options: [{ ...versionOne().options[0], id: odd }] } });
+    assert.ok(["unknown_option_id", "invalid"].includes(errorCode(r)!), odd);
   }
+  const bad = await saveDraft(actor.id, { versionId: id, revision: 3, definition: changed((m) => { m.options[0].en.label = "🎉"; }) });
+  assert.ok(!bad.ok && bad.error === "invalid" && bad.issues?.[0].code === "bad_chars");
+  assert.equal(errorCode(await saveDraft(actor.id, { versionId: VERSION_ONE_ID, revision: 1, definition: versionOne() })), "not_found", "an approved version is never changed");
+  assert.deepStrictEqual((await versionRow(VERSION_ONE_ID)).definition, versionOne());
+  row = await versionRow(id);
+  assert.deepEqual([row.revision, row.editedById], [3, actor.id]);
+
+  // discard is final
+  assert.deepEqual(await discardDraft(actor.id, id), { ok: true });
+  assert.equal((await versionRow(id)).status, "discarded");
+  assert.equal(errorCode(await saveDraft(actor.id, { versionId: id, revision: 3, definition: added })), "not_found");
+  assert.equal(errorCode(await discardDraft(actor.id, id)), "not_found");
+  assert.equal(errorCode(await discardDraft(actor.id, VERSION_ONE_ID)), "not_found");
+  const again = await createDraft(actor.id, id);
+  assert.ok(again.ok, "a draft can be started from a discarded one");
+  assert.deepStrictEqual((await versionRow(again.versionId)).definition, (await versionRow(id)).definition);
+  const view = await menuPageView(NOW);
+  assert.deepEqual([view.draft?.id, view.draft?.tested, view.history.some((h) => h.id === id && h.status === "discarded")], [again.versionId, false, true]);
+  await discardDraft(actor.id, again.versionId);
+
+  const audits = await auditRows("PhoneMenuVersion");
+  assert.deepEqual(Array.from(new Set(audits.map((a) => a.action))).sort(), ["PHONE_MENU_DRAFT_CREATED", "PHONE_MENU_DRAFT_DISCARDED", "PHONE_MENU_DRAFT_SAVED"]);
+  assert.ok(!JSON.stringify(audits.map((a) => [a.details, a.changes])).includes("For events"), "audit entries hold ids, never menu words");
+});
+
+// ───────────────────────── duty and hours ─────────────────────────
+const line = async (optionId: string, lang: "en" | "es") => {
+  const rows = await prisma.appSetting.findMany({ where: { key: { in: KEYS } } });
+  const v = (k: string) => rows.find((r) => r.key === k)?.value;
+  return lineSettings({ routing: v(ROUTING_KEY), duty: v(MENU_DUTY_KEY), hours: v(MENU_HOURS_KEY) }, optionId, lang);
+};
+
+test("duty: a side only takes an owner tagged with its language; each change is audited and emailed to four officers", async () => {
+  await prisma.appSetting.deleteMany({ where: { key: { in: [MENU_DUTY_KEY, MENU_HOURS_KEY] } } });
+  clearEmailOutbox();
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "es", duty: "en" })), "language");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "officer", language: "es", duty: "en" })), "language");
+  assert.equal((await line("events", "es")).numberId, "bi", "unchanged");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "es", duty: "gone" })), "unknown_number");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "nope", language: "en", duty: null })), "unknown_option");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "en" })), "bad_request");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "en", duty: "inherit" })), "no_change");
+  await backgroundSettled();
+  assert.equal(emailOutbox().length, 0, "a refusal emails nobody");
+
+  assert.deepEqual(await setLineDuty(actor, { optionId: "events", language: "en", duty: "bi" }), { ok: true });
+  await backgroundSettled();
+  const officers = ["president", "secretary", "treasurer", "vicepresident"].map((x) => `${x}@${emailDomain()}`);
+  assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officers);
+  assert.ok(emailOutbox()[0].html.includes("0192") && !phoneDigits.test(emailOutbox()[0].html), "masked numbers only");
+  assert.deepEqual([(await line("events", "en")).numberId, (await line("events", "en")).dutySource, (await line("events", "es")).dutySource], ["bi", "menu", "inherited"]);
+  assert.deepEqual(await setLineDuty(actor, { optionId: "events", language: "en", duty: null }), { ok: true });
+  assert.deepEqual([(await line("events", "en")).numberId, (await line("events", "en")).dutySource], [null, "menu"]);
+  assert.deepEqual(await setLineDuty(actor, { optionId: "events", language: "en", duty: "inherit" }), { ok: true });
+  assert.deepEqual([(await line("events", "en")).numberId, (await line("events", "en")).dutySource], ["en", "inherited"], "follows today's menu again");
+  assert.equal(await numberToRing("events", new Date("2026-11-30T19:00:00Z")), EN_ONLY, "the live line never read any of it");
+  await backgroundSettled();
+  const audits = await auditRows("PhoneMenuLine");
+  assert.equal(audits.length, 3);
+  assert.ok(audits.every((a) => a.action === "PHONE_MENU_DUTY_CHANGED" && !holdsPhoneNumber(a.changes)));
+});
+
+test("hours: an override wins; clearing it returns to today's hours, whatever they are by then", async () => {
+  clearEmailOutbox();
+  assert.deepEqual((await line("events", "en")).hours, monday);
+  assert.deepEqual(await setLineHours(actor, { optionId: "events", language: "en", hours: tuesday }), { ok: true });
+  assert.deepEqual([(await line("events", "en")).hours, (await line("events", "en")).hoursSource], [tuesday, "menu"]);
+  assert.deepEqual(await setLineHours(actor, { optionId: "events", language: "en", hours: null }), { ok: true });
+  assert.deepEqual([(await line("events", "en")).hours, (await line("events", "en")).hoursSource], [null, "menu"], "any time, set for the new menu");
+  // today's hours change while the line is overridden
+  const row = await prisma.appSetting.findUniqueOrThrow({ where: { key: ROUTING_KEY } });
+  const routing = row.value as unknown as Routing;
+  const later = { days: [3], start: "10:00", end: "11:00" };
+  routing.options.events.hours = later;
+  await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue } });
+  assert.equal((await line("events", "en")).hours, null);
+  assert.deepEqual(await setLineHours(actor, { optionId: "events", language: "en", hours: "inherit" }), { ok: true });
+  assert.deepEqual([(await line("events", "en")).hours, (await line("events", "en")).hoursSource], [later, "inherited"]);
+  for (const hours of [{ days: [], start: "09:00", end: "17:00" }, "always", { days: [1], start: "17:00", end: "09:00" }]) {
+    assert.equal(errorCode(await setLineHours(actor, { optionId: "events", language: "en", hours })), "bad_hours", JSON.stringify(hours));
+  }
+  assert.equal(errorCode(await setLineHours(actor, { optionId: "events", language: "en" })), "bad_request");
+  await backgroundSettled();
+  assert.equal(emailOutbox().length, 3 * 4);
+  assert.ok((await auditRows("PhoneMenuLine")).filter((a) => a.action === "PHONE_MENU_HOURS_CHANGED").length === 3);
+});
+
+// ───────────────────────── the test number ─────────────────────────
+test("the test number: one, verified by the same code call, never a duty target; changes are audited and emailed", async () => {
+  clearEmailOutbox(); clearTwilioOutbox();
+  Object.assign(process.env, { TWILIO_PHONE_NUMBER: HOEP });
+  assert.equal(errorCode(await addTestNumber(actor, "911")), "invalid");
+  assert.equal(errorCode(await addTestNumber(actor, HOEP)), "hoep_number");
+  assert.deepEqual(await addTestNumber(actor, "(915) 555-0190"), { ok: true });
+  assert.equal(errorCode(await addTestNumber(actor, "(915) 555-0193")), "exists");
+  const n = (await readTestNumber())!;
+  assert.deepEqual([n.number, n.ownerId, n.verifiedAt], [TESTER, actor.id, null]);
+
+  assert.equal(errorCode(await startTestNumberVerification({ id: bilingual, name: "x" }, n.id)), "not_yours");
+  assert.equal(errorCode(await startTestNumberVerification(actor, "bi")), "unknown_number");
+  const started = await startTestNumberVerification(actor, n.id);
+  assert.ok(started.ok && started.captured && /^\d{6}$/.test(started.code));
+  assert.deepEqual(twilioOutbox().map((m) => [m.kind, m.to]), [["call", TESTER]]);
+  assert.equal(await verificationWaiting(n.id), true);
+  assert.equal(await confirmVerification(n.id, started.code === "000000" ? "111111" : "000000"), "wrong");
+  assert.equal(await confirmVerification(n.id, started.code), "verified");
+  assert.ok((await readTestNumber())!.verifiedAt);
+  assert.equal(await verificationWaiting(n.id), false);
+
+  // it is not a duty number: not offered, not accepted, never rung by the live line
+  const view = await menuEditView(actor.id);
+  assert.deepEqual(view.numbers.map((x) => x.id).sort(), ["bi", "en"]);
+  assert.deepEqual([view.testNumber?.masked, view.testNumber?.verified, view.testNumber?.mine], ["(•••) •••-0190", true, true]);
+  assert.ok(!phoneDigits.test(JSON.stringify(view)), "no full number leaves the server");
+  assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "en", duty: n.id })), "unknown_number");
+  assert.ok(!JSON.stringify((await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))!.value).includes(TESTER));
+
+  await backgroundSettled();
+  assert.equal(emailOutbox().length, 2 * 4, "added and verified");
+  assert.ok(emailOutbox().every((m) => !phoneDigits.test(m.html)));
+  const audits = await auditRows("PhoneTestNumber");
+  assert.deepEqual(audits.map((a) => a.action), ["PHONE_NUMBER_ADDED", "PHONE_VERIFY_CALL", "PHONE_VERIFY_FAILED", "PHONE_NUMBER_VERIFIED"]);
+  assert.ok(audits.every((a) => !holdsPhoneNumber(a.changes)));
+
+  assert.equal(errorCode(await removeTestNumber(actor, "other")), "unknown_number");
+  assert.deepEqual(await removeTestNumber(actor, n.id), { ok: true });
+  assert.equal(await readTestNumber(), null);
+  await backgroundSettled();
+});
+
+// ───────────────────────── starting a test ─────────────────────────
+async function putTestNumber(o: { verified?: boolean; ownerId?: string } = {}) {
+  const value = num("test", o.ownerId ?? actor.id, TESTER, o.verified ?? true);
+  await prisma.appSetting.upsert({ where: { key: TEST_NUMBER_KEY }, create: { key: TEST_NUMBER_KEY, value }, update: { value } });
+}
+const clearLimits = () => prisma.appSetting.deleteMany({ where: { key: { startsWith: `${RATE_LIMIT_PREFIX}phone.menu_test.` } } });
+const live = () => Object.assign(process.env, { TWILIO_MODE: "allowlist", TWILIO_DEV_ALLOWLIST: TESTER, TWILIO_ACCOUNT_SID: SID, TWILIO_AUTH_TOKEN: TOKEN, TWILIO_PHONE_NUMBER: HOEP, NEXT_PUBLIC_SITE_URL: BASE });
+const capture = () => { process.env.TWILIO_MODE = "capture"; delete process.env.VERCEL_ENV; };
+
+test("test mode: counts as tested only outside production, and a save clears it", async () => {
+  capture(); await clearLimits();
+  const id = await freshDraft();
+  await prisma.appSetting.deleteMany({ where: { key: TEST_NUMBER_KEY } });
+  const go = (revision = 1) => startMenuTest(actor, { versionId: id, revision });
+  assert.equal(errorCode(await go()), "no_test_number");
+  await putTestNumber({ ownerId: bilingual });
+  assert.equal(errorCode(await go()), "test_number_not_yours");
+  await putTestNumber({ verified: false });
+  assert.equal(errorCode(await go(7)), "stale");
+  assert.equal(errorCode(await startMenuTest(actor, { versionId: VERSION_ONE_ID, revision: 1 })), "not_found");
+  assert.equal(errorCode(await startMenuTest(actor, {})), "bad_request");
+
+  process.env.VERCEL_ENV = "production";
+  assert.equal(errorCode(await go()), "test_number_unverified", "production always needs a verified number");
+  await putTestNumber();
+  assert.deepEqual(await go(), { ok: true, captured: true, counted: false });
+  assert.equal((await versionRow(id)).testedRevision, null);
+  delete process.env.VERCEL_ENV;
+
+  await putTestNumber({ verified: false });
+  clearTwilioOutbox();
+  assert.deepEqual(await go(), { ok: true, captured: true, counted: true });
+  assert.deepEqual(twilioOutbox().map((m) => [m.kind, m.to, m.path]), [["call", TESTER, TEST_PATHS.answer]]);
+  let row = await versionRow(id);
+  assert.deepEqual([row.testedRevision, row.testedById, row.testId, row.testCallSid], [1, actor.id, null, null]);
+  assert.ok(row.testedAt);
+  assert.ok((await menuEditView(actor.id)).draft?.testedAt);
+
+  assert.deepEqual(await saveDraft(actor.id, { versionId: id, revision: 1, definition: row.definition }), { ok: true, revision: 2 });
+  row = await versionRow(id);
+  assert.deepEqual([row.testedRevision, row.testedAt, row.testedById], [null, null, null], "a save clears tested");
+  assert.equal((await menuEditView(actor.id)).draft?.testedAt, null);
+
+  await prisma.phoneMenuVersion.update({ where: { id }, data: { definition: { schema: 1, options: [newOption("ring", "o_blank000")] } as unknown as Prisma.InputJsonValue } });
+  const blank = await startMenuTest(actor, { versionId: id, revision: 2 });
+  assert.ok(!blank.ok && blank.error === "incomplete" && blank.issues!.length > 0);
+});
+
+test("limits: 6 test calls an hour and 20 a day", async () => {
+  assert.deepEqual([TEST_LIMITS.hour.max, TEST_LIMITS.day.max, TEST_RING_SECONDS, TEST_MAX_CALL_SECONDS], [6, 20, 30, 600]);
+  assert.ok(TEST_TOKEN_TTL_MS > (TEST_RING_SECONDS + TEST_MAX_CALL_SECONDS) * 1000, "the token outlives the longest call");
+  capture(); await clearLimits(); await putTestNumber();
+  const id = await freshDraft();
+  const start = Date.now();
+  const go = (afterHours: number) => startMenuTest(actor, { versionId: id, revision: 1 }, { now: new Date(start + afterHours * 3_600_000) });
+  for (let i = 0; i < 6; i++) assert.equal(errorCode(await go(0)), "ok", `call ${i + 1}`);
+  assert.equal(errorCode(await go(0)), "rate_limited");
+  let made = 6;
+  for (let hour = 2; made < 20; hour += 2) for (let i = 0; i < 6 && made < 20; i++, made++) assert.equal(errorCode(await go(hour)), "ok");
+  assert.equal(errorCode(await go(12)), "rate_limited", "the 21st in a day");
+  assert.equal(errorCode(await go(25)), "ok", "a day later");
+  await clearLimits();
+});
+
+// ───────────────────────── the call itself ─────────────────────────
+const sign = (url: string, params: Record<string, string>) => createHmac("sha1", TOKEN).update(url + Object.keys(params).sort().map((k) => k + params[k]).join("")).digest("base64");
+const sid = () => `CA${randomUUID().replace(/-/g, "")}`;
+const heard: string[] = [];
+type Route = (r: NextRequest) => Promise<Response>;
+async function hit(route: Route, path: string, params: Record<string, string>, o: { signed?: boolean } = {}) {
+  const all = { AccountSid: SID, From: HOEP, To: TESTER, ...params };
+  const res = await route(new NextRequest(`${BASE}${path}`, {
+    method: "POST", body: new URLSearchParams(all).toString(),
+    headers: { "content-type": "application/x-www-form-urlencoded", ...(o.signed === false ? {} : { "x-twilio-signature": sign(`${BASE}${path}`, all) }) },
+  }));
+  const xml = await res.text();
+  heard.push(xml);
+  return { status: res.status, xml };
+}
+const routeFor = (path: string): Route => (path.startsWith(TEST_PATHS.language) ? testLanguageRoute : path.startsWith(TEST_PATHS.option) ? testOptionRoute : testAnswerRoute);
+/** The address a response sends the next key press to. */
+const next = (xml: string) => /action="([^"]+)"/.exec(xml)![1].replace(/&amp;/g, "&");
+const says = (xml: string, id: PromptId, lang: "en" | "es") => xml.includes(escapeXml(promptText(id, lang)));
+const escapeXml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
+const stale = (r: { xml: string }, why: string) => assert.ok(says(r.xml, "test_stale", "en") && r.xml.includes("<Hangup/>") && !r.xml.includes("<Gather"), `${why}: ${r.xml.slice(0, 300)}`);
+
+/** Start a real (allowlist) test with a stand-in for the provider: the answer address and the call id. */
+async function realTest(versionId: string, revision: number) {
+  live(); await clearLimits();
+  const placed: OutboundCall[] = [];
+  const callSid = sid();
+  const create: CreateCall = async (_c, call) => { placed.push(call); return { sid: callSid }; };
+  assert.deepEqual(await startMenuTest(actor, { versionId, revision }, { createCall: create }), { ok: true, captured: false, counted: false });
+  assert.equal(placed.length, 1);
+  assert.deepEqual([placed[0].to, placed[0].from, placed[0].timeout, placed[0].timeLimit], [TESTER, HOEP, 30, 600]);
+  assert.ok(placed[0].url.startsWith(`${BASE}${TEST_PATHS.answer}?t=`));
+  return { path: placed[0].url.slice(BASE.length), CallSid: callSid };
+}
+
+test("the token: ids and an expiry, signed; another key, a change or the past is refused", () => {
+  const c = { versionId: randomUUID(), revision: 3, testId: randomUUID(), expiresAt: new Date(Math.floor(Date.now() / 1000) * 1000 + 60_000) };
+  const t = signTestToken(c, TOKEN);
+  assert.deepEqual(readTestToken(t, TOKEN, new Date()), c);
+  assert.ok(!phoneDigits.test(t));
+  assert.equal(readTestToken(t, "another", new Date()), null);
+  assert.equal(readTestToken(t.replace(`.3.`, `.4.`), TOKEN, new Date()), null);
+  assert.equal(readTestToken(t, TOKEN, new Date(c.expiresAt.getTime() + 1000)), null);
+  for (const bad of [null, "", "a.b.c.d.e", `${t}x`, t.slice(0, -1)]) assert.equal(readTestToken(bad, TOKEN, new Date()), null, String(bad));
+});
+
+test("a test call, end to end: nothing counts until a language is pressed; ring groups announce, messages are read, voicemail records nothing", async (t) => {
+  await setPhoneSystem(false); // it works before the phone line is switched on
+  await prisma.appSetting.deleteMany({ where: { key: { in: [MENU_DUTY_KEY, MENU_HOURS_KEY] } } });
+  const { weekday } = siteWeekdayHour(new Date());
+  const otherDay = { days: [(weekday + 3) % 7], start: "09:00", end: "17:00" };
+  const id = await freshDraft({ schema: 1, options: [versionOne().options[0], { ...message }, { ...voicemail }, versionOne().options[1]] });
+  assert.deepEqual(await setLineDuty(actor, { optionId: "events", language: "en", duty: "bi" }), { ok: true });
+  assert.deepEqual(await setLineHours(actor, { optionId: "events", language: "en", hours: null }), { ok: true });
+  await backgroundSettled();
+  await putTestNumber();
+  const counts = async () => [await prisma.phoneVoicemail.count(), await prisma.phoneCall.count(), await prisma.invitationCallLog.count()];
+  const before = await counts();
+  const { path, CallSid } = await realTest(id, 1);
+  clearEmailOutbox(); clearTwilioOutbox(); heard.length = 0;
+
+  const answer = await hit(testAnswerRoute, path, { CallSid });
+  assert.equal(answer.status, 200);
+  assert.ok(says(answer.xml, "test_intro", "en") && says(answer.xml, "test_intro", "es") && says(answer.xml, "welcome", "en") && says(answer.xml, "menu_language", "es"), answer.xml);
+  assert.equal((await versionRow(id)).testCallSid, CallSid);
+  const language = next(answer.xml);
+  // a voicemail presses nothing, or the wrong key: not tested
+  for (const params of [{}, { Digits: "9" }] as Record<string, string>[]) {
+    const r = await hit(testLanguageRoute, language, { CallSid, ...params });
+    assert.ok(r.xml.includes("<Gather"));
+    assert.equal((await versionRow(id)).testedRevision, null);
+  }
+  const spent = await hit(testLanguageRoute, language.replace("n=1", "n=2"), { CallSid });
+  assert.ok(says(spent.xml, "test_end", "en") && !spent.xml.includes("<Gather"), "read twice, then the end");
+  assert.equal((await versionRow(id)).testedRevision, null);
+
+  const english = await hit(testLanguageRoute, language, { CallSid, Digits: "1" });
+  let row = await versionRow(id);
+  assert.deepEqual([row.testedRevision, row.testedById], [1, actor.id], "one language is enough");
+  for (const s of ["For events, press 1.", "For news, press 2.", "To leave a message, press 3.", "To speak with an officer, press 4."]) assert.ok(english.xml.includes(s), s);
+  assert.ok(says(english.xml, "test_back_language", "en") && !english.xml.includes("Para eventos"));
+
+  let menu = next(english.xml);
+  const press = async (Digits: string) => { const r = await hit(testOptionRoute, menu, { CallSid, Digits }); if (r.xml.includes("<Gather")) menu = next(r.xml); return r; };
+  assert.ok(says((await press("1")).xml, "test_ring_open", "en"), "someone on duty, any time");
+  await setLineHours(actor, { optionId: "events", language: "en", hours: otherDay });
+  assert.ok(says((await press("1")).xml, "test_ring_closed", "en"), "outside the new-menu hours");
+  await setLineDuty(actor, { optionId: "events", language: "en", duty: null });
+  assert.ok(says((await press("1")).xml, "test_ring_nobody", "en"), "nobody on duty in the new menu");
+  assert.ok(says((await press("4")).xml, "test_ring_nobody", "en"), "an option with nobody on today's menu");
+  const news = await press("2");
+  assert.ok(news.xml.includes("We meet on Saturday.") && news.xml.includes("For events, press 1."), "read, then the menu again");
+  const mail = await press("3");
+  assert.ok(says(mail.xml, "voicemail_greeting", "en") && says(mail.xml, "test_voicemail", "en") && mail.xml.includes("<Gather"));
+  assert.ok(says((await press("7")).xml, "invalid", "en"));
+  const back = await press("0");
+  assert.ok(says(back.xml, "menu_language", "en") && !says(back.xml, "welcome", "en"), "0 changes language, in a test");
+  const spanish = await hit(testLanguageRoute, next(back.xml), { CallSid, Digits: "2" });
+  assert.ok(spanish.xml.includes("Para eventos, oprima 1.") && spanish.xml.includes("Para noticias, oprima 2."));
+  const quiet = await hit(testOptionRoute, next(spanish.xml), { CallSid });
+  assert.ok(quiet.xml.includes("<Gather"), "read again");
+  assert.ok(says((await hit(testOptionRoute, next(quiet.xml), { CallSid })).xml, "test_end", "es"), "then the end");
+  const last = await hit(testOptionRoute, next(spanish.xml).replace(/r=\d+/, `r=${TEST_MAX_ROUNDS}`), { CallSid, Digits: "2" });
+  assert.ok(says(last.xml, "test_end", "es") && !last.xml.includes("<Gather"), "a call tries only so many choices");
+
+  await backgroundSettled();
+  assert.deepEqual(await counts(), before, "no voicemail, call or call-list rows");
+  assert.deepEqual(emailOutbox().length, 2 * 4, "only the two setting changes made during the call emailed anyone");
+  assert.equal(twilioOutbox().length, 0);
+  const tested = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_TESTED" && a.resourceId === id);
+  assert.equal(tested.length, 1, "noted once per revision");
+  assert.ok(!holdsPhoneNumber(tested[0].changes));
+  t.diagnostic(`${heard.length} responses`);
+});
+
+test("every step checks again: signature, token, expiry, draft, revision, test, call and number", async () => {
+  await putTestNumber();
+  const id = await freshDraft();
+  const { path, CallSid } = await realTest(id, 1);
+  const first = await hit(testAnswerRoute, path, { CallSid });
+  assert.ok(first.xml.includes("<Gather"));
+  const language = next(first.xml);
+  const menu = next((await hit(testLanguageRoute, language, { CallSid, Digits: "1" })).xml);
+  const steps: [string, Record<string, string>][] = [[path, {}], [language, { Digits: "1" }], [menu, { Digits: "2" }]];
+  const refusedEverywhere = async (why: string, params: Record<string, string> = {}, change: (p: string) => string = (p) => p) => {
+    for (const [p, extra] of steps) stale(await hit(routeFor(p), change(p), { CallSid, ...extra, ...params }), `${why} ${p.split("?")[0]}`);
+  };
+  for (const [p, extra] of steps) {
+    assert.ok(!says((await hit(routeFor(p), p, { CallSid, ...extra })).xml, "test_stale", "en"), `valid: ${p}`);
+    assert.equal((await hit(routeFor(p), p, { CallSid, ...extra }, { signed: false })).status, 403, "unsigned");
+  }
+  await refusedEverywhere("another call", { CallSid: sid() });
+  await refusedEverywhere("not a call id", { CallSid: "CA123" });
+  await refusedEverywhere("another number", { To: BOTH_LANGS });
+  await refusedEverywhere("a tampered token", {}, (p) => p.replace(/t=([^&]+)/, (_m, t) => `t=${t.slice(0, -2)}xx`));
+  await refusedEverywhere("no token", {}, (p) => p.replace(/t=[^&]+/, "t="));
+
+  // an expired token, even for the current test
+  const row = await versionRow(id);
+  const old = signTestToken({ versionId: id, revision: 1, testId: row.testId!, expiresAt: new Date(Date.now() - 1000) }, TOKEN);
+  await refusedEverywhere("an expired token", {}, (p) => p.replace(/t=[^&]+/, `t=${old}`));
+  await prisma.phoneMenuVersion.update({ where: { id }, data: { testExpiresAt: new Date(Date.now() - 1000) } });
+  await refusedEverywhere("an expired test");
+  await prisma.phoneMenuVersion.update({ where: { id }, data: { testExpiresAt: row.testExpiresAt } });
+
+  await putTestNumber({ verified: false });
+  await refusedEverywhere("the number no longer verified");
+  await prisma.appSetting.delete({ where: { key: TEST_NUMBER_KEY } });
+  await refusedEverywhere("the number removed");
+  await putTestNumber();
+  assert.ok((await hit(testAnswerRoute, path, { CallSid })).xml.includes("<Gather"), "still good");
+
+  // edited during the call: a stale revision, and the new revision is untested
+  assert.deepEqual(await saveDraft(actor.id, { versionId: id, revision: 1, definition: versionOne() }), { ok: true, revision: 2 });
+  await refusedEverywhere("edited mid-call");
+  assert.equal((await versionRow(id)).testedRevision, null);
+
+  // a second test ends the first
+  const one = await realTest(id, 2);
+  const two = await realTest(id, 2);
+  stale(await hit(testAnswerRoute, one.path, { CallSid: one.CallSid }), "replaced by a newer test");
+  stale(await hit(testLanguageRoute, `${TEST_PATHS.language}?${one.path.split("?")[1]}&n=1&r=1`, { CallSid: one.CallSid, Digits: "1" }), "replaced");
+  assert.equal((await versionRow(id)).testedRevision, null, "an old call can't mark the draft");
+  assert.ok((await hit(testAnswerRoute, two.path, { CallSid: two.CallSid })).xml.includes("<Gather"));
+
+  await discardDraft(actor.id, id);
+  stale(await hit(testAnswerRoute, two.path, { CallSid: two.CallSid }), "discarded");
+  capture();
+});
+
+test("no response of a test call can dial or record", () => {
+  assert.ok(heard.length > 30);
+  for (const xml of heard) assert.ok(!/<(Dial|Record|Number|Client|Sip|Conference|Message)\b/.test(xml) && !/recordingStatusCallback|callerId/.test(xml), xml);
+});
+
+// ───────────────────────── what the code can reach ─────────────────────────
+const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
+const code = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
+
+/** Every source file these files load, directly or not (type-only imports load nothing). */
+function loads(entry: string[]): string[] {
+  const seen = new Set<string>();
+  const find = (from: string, spec: string) => {
+    const base = spec.startsWith("@/") ? `src/${spec.slice(2)}` : spec.startsWith(".") ? normalize(join(dirname(from), spec)) : null;
+    return base ? [`${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((f) => existsSync(f)) ?? null : null;
+  };
+  const visit = (f: string) => {
+    if (seen.has(f)) return;
+    seen.add(f);
+    for (const m of Array.from(code(f).matchAll(/(?:^|\n)\s*(import|export)\s+(?!type\b)[^;]*?from\s+["']([^"']+)["']|import\(\s*["']([^"']+)["']\s*\)/g))) {
+      const next_ = find(f, m[2] ?? m[3]);
+      if (next_) visit(next_);
+    }
+  };
+  entry.forEach(visit);
+  return Array.from(seen);
+}
+
+test("the test routes load no module that dials, records, emails or reads families", () => {
+  const routes = walk("src/app/api/twilio/voice/menu-test");
+  assert.deepEqual(routes.map((f) => f.split("menu-test/")[1]).sort(), ["language/route.ts", "option/route.ts", "route.ts"]);
+  const loaded = loads(routes);
+  assert.ok(loaded.includes("src/lib/phone/menu/test-player.ts") && loaded.includes("src/lib/twilio/twiml.ts"), "the walk follows imports");
+  const forbidden = /^src\/lib\/(email|dialer|identity|portal|rsvp|patients|households|invitations)\b|admin-notice|email-service|phone\/(ivr|voicemail|voicemail-board|service|test-number-service|caller)\.ts$|menu\/(notify|line-service|drafts|test-call)\.ts$/;
+  assert.deepEqual(loaded.filter((f) => forbidden.test(f)), []);
+  for (const f of loaded) assert.ok(!/\.(screenedDial|familyDial|record)\s*\(/.test(code(f)), `${f} calls a dial or record helper`);
+  for (const f of routes) assert.match(readFileSync(f, "utf8"), /export const POST = twilioWebhook\(/, f);
+  assert.match(code("src/lib/phone/menu/test-player.ts"), /new VoiceTwiml\(\{ mode: "capture", allowlist: \[\] \}\)/);
+  assert.equal(code("src/lib/phone/menu/test-player.ts").match(/new VoiceTwiml/g)?.length, 1);
+  assert.ok(!/\.twiml\(\)/.test(loaded.filter((f) => f.includes("menu")).map(code).join("")), "never the live reach");
+});
+
+test("every admin route of the menu asks for canManagePhoneRouting first", () => {
+  const files = walk("src/app/api/admin/settings/phone-menu").sort();
+  assert.deepEqual(files.map((f) => f.split("phone-menu/")[1]), ["draft/route.ts", "duty/route.ts", "hours/route.ts", "test-number/route.ts", "test-number/verify/route.ts", "test/route.ts"]);
+  for (const f of files) {
+    const src = readFileSync(f, "utf8");
+    const handlers = Array.from(src.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g));
+    assert.ok(handlers.length > 0, f);
+    for (const h of handlers) {
+      const body = src.slice(h.index!), at = body.indexOf('requirePermission("canManagePhoneRouting")');
+      assert.ok(at > 0 && at < 220, `${f} ${h[1]}`);
+    }
+  }
+  const page = readFileSync("src/app/admin/settings/phone/menu/edit/page.tsx", "utf8");
+  const guard = page.indexOf('!admin.can("canManagePhoneRouting")');
+  assert.ok(guard > 0 && guard < page.indexOf("menuEditView(", guard));
+});
+
+test("the live phone line uses none of this; versions are written in three modules only; the test number is no destination", () => {
+  const liveFiles = [
+    ...walk("src/app/api/twilio").filter((f) => !f.includes("/menu-test")),
+    "src/lib/phone/ivr.ts", "src/lib/phone/service.ts", "src/lib/phone/voicemail.ts", "src/lib/phone/store.ts", "src/lib/phone/definitions.ts", "src/lib/phone/system.ts", "src/lib/phone/answerer.ts",
+  ];
+  for (const f of liveFiles) assert.ok(!/phone\/menu|from "\.\/menu\//.test(readFileSync(f, "utf8")), f);
+  const writers = walk("src").filter((f) => /phoneMenuVersion\.(create|update|upsert|delete)/.test(readFileSync(f, "utf8"))).sort();
+  assert.deepEqual(writers, ["drafts.ts", "test-call.ts", "test-webhooks.ts"].map((f) => `src/lib/phone/menu/${f}`));
+  const users = walk("src").filter((f) => /readTestNumber|TEST_NUMBER_KEY/.test(code(f))).map((f) => f.replace("src/lib/phone/", "")).sort();
+  assert.deepEqual(users, ["menu/lines.ts", "menu/test-call.ts", "menu/test-webhooks.ts", "menu/view.ts", "service.ts", "test-number-service.ts", "test-number.ts"]);
+  assert.match(code("src/lib/phone/service.ts"), /\(await readTestNumber\(\)\)\?\.id === numberId\) return confirmTestNumber/);
 });

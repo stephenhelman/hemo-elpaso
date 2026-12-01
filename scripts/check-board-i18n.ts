@@ -75,9 +75,9 @@ test("admin pages take their language from getBoardLocale, not the cookie", () =
 
 /** Spanish board text lives in these files and in board files' own dictionaries. */
 const SPANISH_FILES = [
-  ...["adminPages", "adminPatients", "adminSettings", "adminSidebar", "boardCommon", "boardRoles", "dialer", "myPhone", "phoneMenu", "roleAddresses", "languageQuestion"].map((n) => `src/translation/${n}.ts`),
+  ...["adminPages", "adminPatients", "adminSettings", "adminSidebar", "boardCommon", "boardRoles", "dialer", "myPhone", "phoneMenu", "phoneMenuEdit", "roleAddresses", "languageQuestion"].map((n) => `src/translation/${n}.ts`),
   "src/lib/permission-catalog.ts", "src/lib/permission-rules.ts", "src/lib/features/registry.ts", "src/lib/email-routing/definitions.ts",
-  "src/lib/phone/notify.ts", "src/lib/phone/prompts.ts", "src/lib/phone/definitions.ts", "src/lib/phone/menu/version-one.ts", "src/lib/identity/settings.ts", "src/lib/identity/merge-notice.ts",
+  "src/lib/phone/notify.ts", "src/lib/phone/prompts.ts", "src/lib/phone/definitions.ts", "src/lib/phone/menu/version-one.ts", "src/lib/phone/menu/notify.ts", "src/lib/identity/settings.ts", "src/lib/identity/merge-notice.ts",
   "src/messages/BoardRoleAssigned.tsx", ...files,
 ];
 /** Words the board replaced (docs/overhaul/ES_GLOSSARY.md). */

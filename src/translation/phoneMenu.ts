@@ -7,7 +7,7 @@ import { TERMS } from "@/translation/terms";
 export const phoneMenuText = {
   en: {
     title: "Phone menu",
-    intro: "The new menu as callers would hear it, and who would answer it. Nothing on this page can be changed yet.",
+    intro: "The approved new menu as callers would hear it, and who would answer it.",
     notLive: "The live phone line still uses today’s menu. No caller hears this new menu until it is switched on.",
     back: "Back to Phone",
     view: "View the phone menu",
@@ -41,6 +41,7 @@ export const phoneMenuText = {
     },
     differencesTitle: "How this differs from today’s menu",
     differences: [
+      "The greeting and the 911 line are read in English, then in Spanish, before the language step.",
       "Callers choose a language first. The officer choice is then 2, not 3.",
       "A Spanish caller reaches an officer by pressing 2, then 2.",
       "Today’s Spanish line becomes the Spanish side of Events (key 1). A Spanish caller with another question chooses an officer.",
@@ -48,10 +49,20 @@ export const phoneMenuText = {
       "The English line “For events in English” becomes “For events”.",
       "Once the new menu is in use, a call can also go to voicemail because the person on duty has not signed the pledge, is not available, or is outside their own hours.",
     ],
+    // drafts and history
+    edit: "Edit the draft, duty and test number",
+    openDraft: "Draft version {number} is open.",
+    draftTested: "Tested since it was last saved.",
+    draftUntested: "Not tested since it was last saved.",
+    history: "History",
+    status: { draft: "Draft", submitted: "Waiting for approval", approved: "Approved", rejected: "Rejected", discarded: "Discarded" } as Record<string, string>,
+    copy: "Start a draft from this",
+    startFromCurrent: "Start a draft from the current version",
+    noDraft: "No draft is open.",
   },
   es: {
     title: "Menú telefónico",
-    intro: "El menú nuevo tal como se escucharía al llamar, y quién contestaría. Todavía no se puede cambiar nada en esta página.",
+    intro: "El menú nuevo aprobado tal como se escucharía al llamar, y quién contestaría.",
     notLive: "La línea telefónica en uso todavía tiene el menú actual. Nadie que llame escucha este menú nuevo hasta que se active.",
     back: "Volver a Teléfono",
     view: "Ver el menú telefónico",
@@ -85,6 +96,7 @@ export const phoneMenuText = {
     },
     differencesTitle: "En qué cambia respecto al menú actual",
     differences: [
+      "El saludo y el aviso del 911 se leen primero en inglés y luego en español, antes de elegir el idioma.",
       `Primero se elige el idioma. Después, la opción para hablar con un ${TERMS.officer} es la 2, no la 3.`,
       `En español, para hablar con un ${TERMS.officer} se oprime 2 y después 2.`,
       `La línea en español de hoy pasa a ser el lado en español de Eventos (tecla 1). Quien llame en español con otra pregunta elige hablar con un ${TERMS.officer}.`,
@@ -92,5 +104,15 @@ export const phoneMenuText = {
       "La frase en inglés “For events in English” cambia a “For events”.",
       "Cuando el menú nuevo esté en uso, una llamada también podrá pasar a mensaje de voz porque quien está de guardia no firmó el compromiso, no está disponible o está fuera de su propio horario.",
     ],
+    // drafts and history
+    edit: "Editar el borrador, la guardia y el número de prueba",
+    openDraft: "Hay un borrador abierto: versión {number}.",
+    draftTested: "Se probó después de la última vez que se guardó.",
+    draftUntested: "No se ha probado desde la última vez que se guardó.",
+    history: "Historial",
+    status: { draft: "Borrador", submitted: "Pendiente de aprobación", approved: "Aprobada", rejected: "Rechazada", discarded: "Descartada" } as Record<string, string>,
+    copy: "Empezar un borrador a partir de esta",
+    startFromCurrent: "Empezar un borrador a partir de la versión actual",
+    noDraft: "No hay ningún borrador abierto.",
   },
 };

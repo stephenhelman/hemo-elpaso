@@ -2031,3 +2031,198 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | `translation/phoneMenu.ts` | A caller who asks for an officer hears the voicemail greeting and notices in their own language only, not in both. | Quien pida hablar con un directivo oirá el saludo del mensaje de voz y los avisos solo en su idioma, no en ambos. |
 | `translation/phoneMenu.ts` | The English line “For events in English” becomes “For events”. | La frase en inglés “For events in English” cambia a “For events”. |
 | `translation/phoneMenu.ts` | Once the new menu is in use, a call can also go to voicemail because the person on duty has not signed the pledge, is not available, or is outside their own hours. | Cuando el menú nuevo esté en uso, una llamada también podrá pasar a mensaje de voz porque quien está de guardia no firmó el compromiso, no está disponible o está fuera de su propio horario. |
+
+## Phone menu drafts and test call (feat/phone-menu-test-call)
+
+**NEEDS REVIEW**, by a fluent board member. `{…}` is filled in by the site.
+
+### Spoken on a test call only
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/prompts.ts` | This is a test of the draft phone menu. Nobody will be rung and nothing will be recorded. | Esta es una prueba del borrador del menú telefónico. No sonará ningún teléfono y no se grabará nada. |
+| `lib/phone/prompts.ts` | In a live call, the person on duty for this choice would be rung now. | En una llamada real, ahora sonaría el teléfono de quien está de guardia para esta opción. |
+| `lib/phone/prompts.ts` | In a live call, nobody would be rung now: it is outside this choice's hours. The caller would go to voicemail. | En una llamada real, ahora no sonaría ningún teléfono: está fuera del horario de esta opción. La llamada pasaría a mensaje de voz. |
+| `lib/phone/prompts.ts` | In a live call, nobody can be rung for this choice. The caller would go to voicemail. | En una llamada real, nadie puede recibir llamadas para esta opción. La llamada pasaría a mensaje de voz. |
+| `lib/phone/prompts.ts` | In a live call, the caller would leave a message here. A test records nothing. | En una llamada real, aquí se dejaría un mensaje. En la prueba no se graba nada. |
+| `lib/phone/prompts.ts` | To change language in this test, press 0. | Para cambiar de idioma en esta prueba, oprima 0. |
+| `lib/phone/prompts.ts` | This test can no longer be used. Check the website. Goodbye. | Esta prueba ya no se puede usar. Revise el sitio web. Adiós. |
+| `lib/phone/prompts.ts` | End of the test. Goodbye. | Fin de la prueba. Adiós. |
+
+### Phone menu page (new or changed)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenu.ts` | The approved new menu as callers would hear it, and who would answer it. | El menú nuevo aprobado tal como se escucharía al llamar, y quién contestaría. |
+| `translation/phoneMenu.ts` | Edit the draft, duty and test number | Editar el borrador, la guardia y el número de prueba |
+| `translation/phoneMenu.ts` | Draft version {number} is open. | Hay un borrador abierto: versión {number}. |
+| `translation/phoneMenu.ts` | Tested since it was last saved. | Se probó después de la última vez que se guardó. |
+| `translation/phoneMenu.ts` | Not tested since it was last saved. | No se ha probado desde la última vez que se guardó. |
+| `translation/phoneMenu.ts` | History | Historial |
+| `translation/phoneMenu.ts` | Draft | Borrador |
+| `translation/phoneMenu.ts` | Waiting for approval | Pendiente de aprobación |
+| `translation/phoneMenu.ts` | Approved | Aprobada |
+| `translation/phoneMenu.ts` | Rejected | Rechazada |
+| `translation/phoneMenu.ts` | Discarded | Descartada |
+| `translation/phoneMenu.ts` | Start a draft from this | Empezar un borrador a partir de esta |
+| `translation/phoneMenu.ts` | Start a draft from the current version | Empezar un borrador a partir de la versión actual |
+| `translation/phoneMenu.ts` | No draft is open. | No hay ningún borrador abierto. |
+
+### Editing page
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuEdit.ts` | Edit the phone menu | Editar el menú telefónico |
+| `translation/phoneMenuEdit.ts` | Back to the phone menu | Volver al menú telefónico |
+| `translation/phoneMenuEdit.ts` | Nothing here changes the live phone line. A draft is not approved by saving or testing it. | Nada de esta página cambia la línea telefónica en uso. Guardar o probar un borrador no lo aprueba. |
+| `translation/phoneMenuEdit.ts` | Saved. | Guardado. |
+| `translation/phoneMenuEdit.ts` | Saved. The officers are being emailed. | Guardado. Se está avisando por correo a los directivos. |
+| `translation/phoneMenuEdit.ts` | Cancel | Cancelar |
+| `translation/phoneMenuEdit.ts` | Draft version {number} | Borrador: versión {number} |
+| `translation/phoneMenuEdit.ts` | This draft can’t be read. Discard it and start another. | No se puede leer este borrador. Descártelo y empiece otro. |
+| `translation/phoneMenuEdit.ts` | Key {key} | Tecla {key} |
+| `translation/phoneMenuEdit.ts` | Kind | Clase |
+| `translation/phoneMenuEdit.ts` | Move up | Subir |
+| `translation/phoneMenuEdit.ts` | Move down | Bajar |
+| `translation/phoneMenuEdit.ts` | Remove this option | Quitar esta opción |
+| `translation/phoneMenuEdit.ts` | Remove this option from the draft? An option added again starts with nobody on duty. | ¿Quitar esta opción del borrador? Una opción agregada de nuevo empieza sin nadie de guardia. |
+| `translation/phoneMenuEdit.ts` | Add an option | Agregar una opción |
+| `translation/phoneMenuEdit.ts` | A menu has at most {max} options. | Un menú tiene como máximo {max} opciones. |
+| `translation/phoneMenuEdit.ts` | Kind of option to add | Clase de opción que se agregará |
+| `translation/phoneMenuEdit.ts` | English | Inglés |
+| `translation/phoneMenuEdit.ts` | Spanish | Español |
+| `translation/phoneMenuEdit.ts` | Name | Nombre |
+| `translation/phoneMenuEdit.ts` | For this website and the voicemail list. | Para este sitio web y la lista de mensajes de voz. |
+| `translation/phoneMenuEdit.ts` | Menu line | Línea del menú |
+| `translation/phoneMenuEdit.ts` | The line adds “press {key}”. | La línea agrega “oprima {key}”. |
+| `translation/phoneMenuEdit.ts` | An English-speaking answerer hears | Quien contesta en inglés oye |
+| `translation/phoneMenuEdit.ts` | A Spanish-speaking answerer hears | Quien contesta en español oye |
+| `translation/phoneMenuEdit.ts` | Follows the organization’s name, for example “for the events line”. | Va después del nombre de la organización, por ejemplo “para la línea de eventos”. |
+| `translation/phoneMenuEdit.ts` | Message to read | Mensaje que se leerá |
+| `translation/phoneMenuEdit.ts` | Any caller can hear this. No names, diagnoses or personal phone numbers. | Cualquier persona que llame puede escuchar esto. Sin nombres, diagnósticos ni teléfonos personales. |
+| `translation/phoneMenuEdit.ts` | {used} of {max} | {used} de {max} |
+| `translation/phoneMenuEdit.ts` | Save draft | Guardar borrador |
+| `translation/phoneMenuEdit.ts` | Discard draft | Descartar borrador |
+| `translation/phoneMenuEdit.ts` | Discard this draft for good? You can start another from it later. | ¿Descartar este borrador para siempre? Después puede empezar otro a partir de él. |
+| `translation/phoneMenuEdit.ts` | You have changes that are not saved. | Tiene cambios sin guardar. |
+| `translation/phoneMenuEdit.ts` | What the draft says | Lo que dice el borrador |
+| `translation/phoneMenuEdit.ts` | Updates as you type. | Cambia mientras escribe. |
+| `translation/phoneMenuEdit.ts` | This part is damaged. Remove the option and add it again. | Esta parte está dañada. Quite la opción y agréguela de nuevo. |
+| `translation/phoneMenuEdit.ts` | A menu needs 1 to 5 options. | Un menú necesita de 1 a 5 opciones. |
+| `translation/phoneMenuEdit.ts` | This option is damaged. Remove it and add it again. | Esta opción está dañada. Quítela y agréguela de nuevo. |
+| `translation/phoneMenuEdit.ts` | Fill this in before testing. | Llene esto antes de probar. |
+| `translation/phoneMenuEdit.ts` | Too long. | Es demasiado largo. |
+| `translation/phoneMenuEdit.ts` | Remove emoji and symbols such as * # _ < >. | Quite los emojis y símbolos como * # _ < >. |
+| `translation/phoneMenuEdit.ts` | Leave out web and email addresses. | No incluya direcciones web ni de correo. |
+| `translation/phoneMenuEdit.ts` | Write “Hemophilia Outreach of El Paso” in full. | Escriba “Hemophilia Outreach of El Paso” completo. |
+| `translation/phoneMenuEdit.ts` | Leave out “press” or “oprima”: the line adds the key. | No escriba “press” ni “oprima”: la línea agrega la tecla. |
+| `translation/phoneMenuEdit.ts` | Four or more digits in a row are read as one number. Put spaces between them. | Cuatro o más dígitos seguidos se leen como un solo número. Sepárelos con espacios. |
+| `translation/phoneMenuEdit.ts` | A word in capitals may be spelled out letter by letter. | Una palabra en mayúsculas puede leerse letra por letra. |
+| `translation/phoneMenuEdit.ts` | A “/” may be read aloud or skipped. Write the words. | Una “/” puede leerse en voz alta u omitirse. Escríbalo con palabras. |
+| `translation/phoneMenuEdit.ts` | A range such as “9-5” may be read wrong. Write “9 to 5”. | Un rango como “9-5” puede leerse mal. Escriba “9 a 5”. |
+| `translation/phoneMenuEdit.ts` | Test call | Llamada de prueba |
+| `translation/phoneMenuEdit.ts` | Calls the test number and plays the saved draft. Choosing a language on the call marks this draft as tested. A test rings nobody and records nothing. | Llama al número de prueba y reproduce el borrador guardado. Al elegir un idioma en la llamada, el borrador queda probado. Una prueba no hace sonar ningún otro teléfono ni graba nada. |
+| `translation/phoneMenuEdit.ts` | Call the test number | Llamar al número de prueba |
+| `translation/phoneMenuEdit.ts` | Save the draft first. | Primero guarde el borrador. |
+| `translation/phoneMenuEdit.ts` | Fill in every field of the draft first. | Primero llene todos los campos del borrador. |
+| `translation/phoneMenuEdit.ts` | Add a test number first. | Primero agregue un número de prueba. |
+| `translation/phoneMenuEdit.ts` | Verify the test number first. | Primero verifique el número de prueba. |
+| `translation/phoneMenuEdit.ts` | Tested on {date}. | Se probó el {date}. |
+| `translation/phoneMenuEdit.ts` | Not tested since the last save. | No se ha probado desde la última vez que se guardó. |
+| `translation/phoneMenuEdit.ts` | Calling the test number. Answer, choose a language, then press Refresh. | Llamando al número de prueba. Conteste, elija un idioma y después oprima Actualizar. |
+| `translation/phoneMenuEdit.ts` | Test mode: no call was placed. The draft counts as tested because this is not the live website. | Modo de prueba: no se hizo la llamada. El borrador queda probado porque este no es el sitio web en uso. |
+| `translation/phoneMenuEdit.ts` | Test mode: no call was placed, and the draft does not count as tested. | Modo de prueba: no se hizo la llamada y el borrador no queda probado. |
+| `translation/phoneMenuEdit.ts` | Refresh | Actualizar |
+| `translation/phoneMenuEdit.ts` | Test number | Número de prueba |
+| `translation/phoneMenuEdit.ts` | The settings account’s own number for test calls. It never answers the phone line and can’t be put on duty. Remove it when someone else takes over the settings account. | El número propio de la cuenta de configuración para las llamadas de prueba. Nunca atiende la línea telefónica ni puede quedar de guardia. Quítelo cuando otra persona tome la cuenta de configuración. |
+| `translation/phoneMenuEdit.ts` | No test number yet. | Aún no hay número de prueba. |
+| `translation/phoneMenuEdit.ts` | US phone number | Teléfono de EE. UU. |
+| `translation/phoneMenuEdit.ts` | Add | Agregar |
+| `translation/phoneMenuEdit.ts` | Verified | Verificado |
+| `translation/phoneMenuEdit.ts` | Not verified | Sin verificar |
+| `translation/phoneMenuEdit.ts` | Verify by phone | Verificar por teléfono |
+| `translation/phoneMenuEdit.ts` | Verify again | Verificar de nuevo |
+| `translation/phoneMenuEdit.ts` | Quitar | Quitar |
+| `translation/phoneMenuEdit.ts` | Remove the test number {number}? | ¿Quitar el número de prueba {number}? |
+| `translation/phoneMenuEdit.ts` | This number belongs to a different settings account record. Remove it and add your own. | Este número es de otro registro de la cuenta de configuración. Quítelo y agregue el suyo. |
+| `translation/phoneMenuEdit.ts` | The test number is being called. Type this code on that phone: | Se está llamando al número de prueba. Marque este código en ese teléfono: |
+| `translation/phoneMenuEdit.ts` | Test mode: no call was placed, so the number can’t be verified here. The code would be: | Modo de prueba: no se hizo la llamada, así que aquí no se puede verificar el número. El código sería: |
+| `translation/phoneMenuEdit.ts` | The code works for 10 minutes and 3 tries. Then press Refresh. | El código sirve 10 minutos y 3 intentos. Después oprima Actualizar. |
+| `translation/phoneMenuEdit.ts` | Test mode: the number does not need to be verified here. | Modo de prueba: aquí no hace falta verificar el número. |
+| `translation/phoneMenuEdit.ts` | Who answers the new menu | Quién atiende el menú nuevo |
+| `translation/phoneMenuEdit.ts` | For each ring group and language. Changes apply at once, with no approval, and the officers are emailed. They affect only the new menu, not the live phone line. | Para cada grupo de timbre e idioma. Los cambios se aplican de inmediato, sin aprobación, y se avisa por correo a los directivos. Solo afectan al menú nuevo, no a la línea telefónica en uso. |
+| `translation/phoneMenuEdit.ts` | A new option appears here after you save the draft. | Una opción nueva aparece aquí cuando guarde el borrador. |
+| `translation/phoneMenuEdit.ts` | No ring groups yet. | Aún no hay grupos de timbre. |
+| `translation/phoneMenuEdit.ts` | Only in the draft | Solo en el borrador |
+| `translation/phoneMenuEdit.ts` | Who answers | Quién atiende |
+| `translation/phoneMenuEdit.ts` | Follow today’s menu | Seguir el menú actual |
+| `translation/phoneMenuEdit.ts` | Not set | Sin definir |
+| `translation/phoneMenuEdit.ts` | Nobody | Nadie |
+| `translation/phoneMenuEdit.ts` | Now | Ahora |
+| `translation/phoneMenuEdit.ts` | English | inglés |
+| `translation/phoneMenuEdit.ts` | Spanish | español |
+| `translation/phoneMenuEdit.ts` | no language chosen | sin idioma elegido |
+| `translation/phoneMenuEdit.ts` | Hours (El Paso time) | Horario (hora de El Paso) |
+| `translation/phoneMenuEdit.ts` | Any time | A cualquier hora |
+| `translation/phoneMenuEdit.ts` | Chosen days and times | Días y horas elegidos |
+| `translation/phoneMenuEdit.ts` | Sun | Dom |
+| `translation/phoneMenuEdit.ts` | Mon | Lun |
+| `translation/phoneMenuEdit.ts` | Tue | Mar |
+| `translation/phoneMenuEdit.ts` | Wed | Mié |
+| `translation/phoneMenuEdit.ts` | Thu | Jue |
+| `translation/phoneMenuEdit.ts` | Fri | Vie |
+| `translation/phoneMenuEdit.ts` | Sat | Sáb |
+| `translation/phoneMenuEdit.ts` | From | Desde |
+| `translation/phoneMenuEdit.ts` | To | Hasta |
+| `translation/phoneMenuEdit.ts` | Save who answers | Guardar quién atiende |
+| `translation/phoneMenuEdit.ts` | Save hours | Guardar horario |
+| `translation/phoneMenuEdit.ts` | Nobody can be rung. | No puede sonar ningún teléfono. |
+| `translation/phoneMenuEdit.ts` | The number is not verified. | El número no está verificado. |
+| `translation/phoneMenuEdit.ts` | The number’s owner is no longer on the board. | La persona dueña del número ya no está en la junta. |
+| `translation/phoneMenuEdit.ts` | The owner has not signed the confidentiality pledge. | La persona dueña del número no ha firmado el compromiso de confidencialidad. |
+| `translation/phoneMenuEdit.ts` | The owner has not chosen this language on My phone. | La persona dueña del número no ha elegido este idioma en Mi teléfono. |
+| `translation/phoneMenuEdit.ts` | The saved hours can’t be read. | No se puede leer el horario guardado. |
+| `translation/phoneMenuEdit.ts` | From today’s menu | Del menú actual |
+| `translation/phoneMenuEdit.ts` | Set for the new menu | Definido para el menú nuevo |
+| `translation/phoneMenuEdit.ts` | The saved setting can’t be read | No se puede leer el ajuste guardado |
+| `translation/phoneMenuEdit.ts` | A draft is already open. | Ya hay un borrador abierto. |
+| `translation/phoneMenuEdit.ts` | The draft changed. Reload the page. | El borrador cambió. Recargue la página. |
+| `translation/phoneMenuEdit.ts` | Fix the marked fields. | Corrija los campos marcados. |
+| `translation/phoneMenuEdit.ts` | One option is damaged. Remove it and add it again. | Una opción está dañada. Quítela y agréguela de nuevo. |
+| `translation/phoneMenuEdit.ts` | That option is no longer in the menu. Reload the page. | Esa opción ya no está en el menú. Recargue la página. |
+| `translation/phoneMenuEdit.ts` | That number is no longer listed. Reload the page. | Ese número ya no está en la lista. Recargue la página. |
+| `translation/phoneMenuEdit.ts` | That person has not chosen this language on My phone, so they can’t be put on this line. | Esa persona no ha elegido este idioma en Mi teléfono, así que no puede atender esta línea. |
+| `translation/phoneMenuEdit.ts` | The saved setting can’t be read. Tell whoever looks after the website. | No se puede leer el ajuste guardado. Avise a quien administra el sitio web. |
+| `translation/phoneMenuEdit.ts` | Nothing changed. | Nada cambió. |
+| `translation/phoneMenuEdit.ts` | Choose at least one day and a start before the end. | Elija al menos un día y una hora de inicio anterior a la final. |
+| `translation/phoneMenuEdit.ts` | Enter a US phone number. | Escriba un teléfono de EE. UU. |
+| `translation/phoneMenuEdit.ts` | Only US numbers can be used. | Solo se pueden usar números de EE. UU. |
+| `translation/phoneMenuEdit.ts` | That kind of number can’t be used. | Ese tipo de número no se puede usar. |
+| `translation/phoneMenuEdit.ts` | That is HOEP’s own number. | Ese es el número de HOEP. |
+| `translation/phoneMenuEdit.ts` | There is already a test number. Remove it first. | Ya hay un número de prueba. Quítelo primero. |
+| `translation/phoneMenuEdit.ts` | That number belongs to a different settings account record. | Ese número es de otro registro de la cuenta de configuración. |
+| `translation/phoneMenuEdit.ts` | The test number belongs to a different settings account record. | El número de prueba es de otro registro de la cuenta de configuración. |
+| `translation/phoneMenuEdit.ts` | Development mode: the test number is not on the list of allowed numbers. | Modo de desarrollo: el número de prueba no está en la lista de números permitidos. |
+| `translation/phoneMenuEdit.ts` | Too many calls. The limit is 6 test calls an hour and 20 a day. | Demasiadas llamadas. El límite es de 6 llamadas de prueba por hora y 20 por día. |
+| `translation/phoneMenuEdit.ts` | Too many calls to that number. Try again in an hour. | Demasiadas llamadas a ese número. Intente en una hora. |
+| `translation/phoneMenuEdit.ts` | Twilio did not place the call. | Twilio no hizo la llamada. |
+| `translation/phoneMenuEdit.ts` | The phone credentials are not set. | Faltan las credenciales del teléfono. |
+
+### Officer emails
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/menu/notify.ts` | New phone menu: who answers changed | Menú telefónico nuevo: cambió quién atiende |
+| `lib/phone/menu/notify.ts` | New phone menu: answering hours changed | Menú telefónico nuevo: cambió el horario de atención |
+| `lib/phone/menu/notify.ts` | {actor} changed who answers “{option}” ({language}): from {who} to {who}. | {actor} cambió quién atiende “{opción}” ({idioma}): de {persona} a {persona}. |
+| `lib/phone/menu/notify.ts` | {actor} changed the hours of “{option}” ({language}) to {hours}. | {actor} cambió el horario de “{opción}” ({idioma}) a {horario}. |
+| `lib/phone/menu/notify.ts` | English / Spanish | inglés / español |
+| `lib/phone/menu/notify.ts` | nobody / a former board member | nadie / una persona que ya no está en la junta |
+| `lib/phone/menu/notify.ts` | any time / hours that can’t be read | a cualquier hora / un horario que no se puede leer |
+| `lib/phone/menu/notify.ts` | (from today’s menu) | (del menú actual) |
+| `lib/phone/menu/notify.ts` | This is the new phone menu, which is not on the phone line yet. | Es el menú telefónico nuevo, que todavía no está en la línea telefónica. |
+| `lib/phone/menu/notify.ts` | Phone test number changed | Cambió el número de prueba del teléfono |
+| `lib/phone/menu/notify.ts` | {actor} added the phone menu test number {number}. | {actor} agregó el número de prueba del menú telefónico {número}. |
+| `lib/phone/menu/notify.ts` | {actor} removed the phone menu test number {number}. | {actor} quitó el número de prueba del menú telefónico {número}. |
+| `lib/phone/menu/notify.ts` | The phone menu test number {number} was verified by phone. | El número de prueba del menú telefónico {número} se verificó por teléfono. |
+| `lib/phone/menu/notify.ts` | A test number only receives test calls. It never answers the phone line. | Un número de prueba solo recibe llamadas de prueba. Nunca atiende la línea telefónica. |
