@@ -64,7 +64,7 @@ async function cookieFor(sub: string, email: string) {
 }
 const get = (path: string, cookie: string) => fetch(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
 
-async function boardPerson(role: "PRESIDENT" | "SECRETARY") {
+async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY") {
   const email = `${tag}.${role.toLowerCase()}@${domain}`;
   const p = await prisma.patient.create({
     data: {
@@ -249,6 +249,44 @@ test("production build: Settings > Phone is open to admin@ and the President onl
   await prisma.auditLog.deleteMany({ where: { resourceType: "PhoneRouting", resourceId: { in: ["events", "check-1", "check-2"] } } });
   if (routingBefore === undefined) await prisma.appSetting.delete({ where: { key: ROUTING_KEY } });
   else await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routingBefore as never } });
+});
+
+test("production build: the Phone menu page shows version 1 to admin@, the President and the Vice President, in both languages; the Secretary is refused", async () => {
+  const email = `${tag}.menuadmin@${domain}`;
+  const account = await prisma.patient.create({ data: { email, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Menu", lastName: tag } } } });
+  patients.push(account.id);
+  subs.push(`google-oauth2|${tag}menuadmin`);
+  const adminCookie = await cookieFor(`google-oauth2|${tag}menuadmin`, email);
+  const vicePresident = await boardPerson("VICE_PRESIDENT");
+  const presidentId = (await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.president@${domain}` } })).id;
+  const before = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
+  const value = {
+    numbers: [{ id: "menu-1", ownerId: presidentId, number: "+19155550171", addedAt: new Date().toISOString(), verifiedAt: new Date().toISOString(), challenge: null }],
+    options: { events: { numberId: "menu-1", hours: { days: [1, 2], start: "09:15", end: "16:45" } }, spanish: { numberId: null, hours: null }, officer: { numberId: "menu-1", hours: null } },
+  };
+  await prisma.appSetting.upsert({ where: { key: ROUTING_KEY }, create: { key: ROUTING_KEY, value }, update: { value } });
+  try {
+    const full = /555-?01[0-9]{2}(?![0-9])/;
+    // the menu's own words are shown in both languages whatever the reader's language is
+    const bothMenus = ["For events, press 1.", "To speak with an officer, press 2.", "Para eventos, oprima 1.", "Para hablar con un directivo, oprima 2.", "For English, press 1.", "0171", "09:15–16:45"];
+    for (const [who, cookie] of [["admin@", adminCookie], ["President", president], ["Vice President", vicePresident]] as const) {
+      for (const [lang, words] of [["en", ["Phone menu", "live phone line still uses", "Version 1", "Who would answer", "Mon, Tue", "Any time"]], ["es", ["Menú telefónico", "todavía tiene el menú actual", "Versión 1", "Quién contestaría", "Lun, Mar", "A cualquier hora"]]] as const) {
+        const res = await get("/admin/settings/phone/menu", `${cookie}; locale=${lang}`);
+        const html = await res.text();
+        assert.equal(res.status, 200, `${who} ${lang}: ${res.status}\n${serverLog.slice(-1500)}`);
+        notBroken(html, `settings/phone/menu (${who}, ${lang})`);
+        for (const w of [...words, ...bothMenus]) assert.ok(html.includes(w), `${who} ${lang}: ${w}`);
+        assert.ok(!full.test(html), `${who}: masked numbers only`);
+      }
+      assert.ok((await (await get("/admin/settings/phone", cookie)).text()).includes('href="/admin/settings/phone/menu"'), `${who}: the card on Settings > Phone`);
+    }
+    const denied = await get("/admin/settings/phone/menu", secretary);
+    const body = await denied.text();
+    assert.ok(!body.includes("To speak with an officer, press 2.") && !body.includes("0171"), `the Secretary is refused (${denied.status})`);
+  } finally {
+    if (before === undefined) await prisma.appSetting.delete({ where: { key: ROUTING_KEY } });
+    else await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: before as never } });
+  }
 });
 
 test("production build: the phone webhook answers a signed request and refuses an unsigned one", async (t) => {

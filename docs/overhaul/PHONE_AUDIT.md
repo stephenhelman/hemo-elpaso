@@ -12,7 +12,7 @@ These override anything in the audit below that says otherwise.
 
 | Topic | Decision |
 | --- | --- |
-| Menu | 1 events (English), 2 Spanish, 3 officer. Options 1 and 2 ring the assigned person, then voicemail. No recorded event information. |
+| Menu | ~~1 events (English), 2 Spanish, 3 officer. Options 1 and 2 ring the assigned person, then voicemail. No recorded event information.~~ **Superseded** by sections 9 and 10. It stays the live menu until the new one is switched on. |
 | Number | **(915) 539-7353 does not move.** It is an officer's personal number. HOEP gets a new Twilio number. Removing 539-7353 from the site is a cutover task (`CUTOVER.md`). |
 | Voicemail retention | 30 days. |
 | Duty numbers | admin@ adds, verifies and removes them. |
@@ -91,6 +91,8 @@ into the audit log (phone numbers must never go there), free-typed destinations.
 | Voicemail (`canListenVoicemail`) | yes | no | no | no |
 | Duty swap (`canSwapPhoneDuty`) | yes | no | no | no |
 | Phone settings (`canManagePhoneRouting`) | no | no | no | yes |
+
+**Superseded in part:** this table has no rows for approving or rolling back menu versions. See section 10.
 
 Open for phase 2: the Secretary and Treasurer cannot open the invitation call list or household page today, so
 assigning them `canUseDialer` needs a screen they can use, and the policy sentence about what they may see.
@@ -211,17 +213,17 @@ menus never run side by side.
 | --- | --- |
 | Shape | Locked greeting (full name, 911) and locked language step (1 English, 2 español). Up to 5 options per language; every option exists in both, both labels required before submit |
 | Option types | Ring group, recorded message (typed text, read aloud, EN and ES, then back to the menu), voicemail |
-| Hours | Per option, applied to ring groups only |
+| Hours | ~~Per option~~ **Superseded (section 10, Q5):** per option and language, stored outside menu versions. Applied to ring groups only |
 | Ring group | **One at a time.** Tier 1 the person on duty (~20 s), tier 2 up to **3** eligible backups in turn (~15 s each, press 1 to accept, chained through `dial-result`), then voicemail. About 60 s at most from the start of tier 1. The first backup tried rotates each call. No queue |
 | Backup lists | One per option and language |
-| Eligibility | Duty people and backups alike: board role, verified number, current pledge, the language of that side, "available for calls" on, within personal hours. The English side needs a tagged English speaker, the Spanish side a Spanish one, before submit |
-| Duty swaps | Instant, outside menu versions |
-| Version 1 | Option 1 Events (English duty from today's "events", Spanish duty from today's "spanish"); option 2 Speak with an officer. A person confirms hours and language tags |
-| Approval | Draft, test call, submit, approve. Nobody approves their own. What admin@ **or the Vice President** drafted needs the **President** (the same person stands behind both) |
+| Eligibility | Duty people and backups alike: board role, verified number, current pledge, the language of that side, "available for calls" on, within personal hours. The English side needs a tagged English speaker, the Spanish side a Spanish one, before submit. **Note (section 10, Q2):** at call time this is a difference from today's menu, and is accepted |
+| Duty swaps | Instant, outside menu versions. **Section 10:** an option targets a duty line; who answers it, and its hours, are both outside versions |
+| Version 1 | Option 1 Events (English duty from today's "events", Spanish duty from today's "spanish"); option 2 Speak with an officer. ~~A person confirms hours and language tags~~ **Superseded:** approved by the migration with no person; that confirmation moved to `CUTOVER.md` (phase 4) |
+| Approval | Draft, test call, submit, approve. Nobody approves their own. ~~What admin@ or the Vice President drafted needs the President~~ **Superseded (section 10):** only admin@ drafts, only the President approves, and a President who is also Vice President is refused |
 | Rollback, "everything to voicemail" | One step, President or Vice President. The closed message is bilingual with a required end date |
 | Callbacks | "Call back" through the dialer (US numbers only, number never shown); President and Vice President may assign one to a board member, who sees only option, language and a Call button. Foreign and hidden numbers: by hand with "Show number" |
 | Accounts | One Workspace account and one board record per person; role addresses are aliases. Changing a record's org email clears its phone eligibility |
-| Officers | Emailed on every menu change and approval, swaps, pledges and cleared eligibility. A member's own switch and hours only when they leave a live side with nobody |
+| Officers | Emailed on ~~every menu change and approval,~~ swaps, pledges and cleared eligibility. A member's own switch and hours only when they leave a live side with nobody. **Superseded for menu versions (section 10):** submit emails the President; approve, reject and rollback email all four officers; saving a draft emails nobody |
 
 ### Phases
 
@@ -229,7 +231,9 @@ menus never run side by side.
 | --- | --- |
 | `fix/policy-call-records` | Policy v3: call records row always on; ring-in-turn, pledge and callback wording |
 | `feat/phone-members` | Own settings and pledge (Admin → My phone), eligibility rules, ring number |
-| `feat/phone-menu-builder` | Menu versions, validation, conversion to version 1, test call, approval |
+| `feat/phone-menu-builder` | 3a: definition and validator, version storage, version 1, read-only page |
+| `feat/phone-menu-test-call` | 3b: draft editing, duty and hours for the new menu, the admin test number, test call |
+| `feat/phone-menu-approval` | 3c: checks at submit, permissions, review, approve, reject, rollback, notices |
 | `feat/phone-menu-runtime` | The new call flow, voicemail tagging, closed switch, per-option duty swaps |
 | `feat/phone-backfill` | Tier 2 in turn, ring limits per caller and per day |
 | `feat/phone-callbacks` | Callback assignment and dialing |
@@ -257,6 +261,57 @@ Not built. Kept in case waiting in turn proves too slow.
 - Sources (read 2026-11-28): <https://www.twilio.com/docs/voice/twiml/number>,
   <https://www.twilio.com/docs/voice/twiml/enqueue>, <https://www.twilio.com/docs/voice/twiml/queue>,
   <https://www.twilio.com/docs/voice/twiml/leave>, <https://www.twilio.com/docs/voice/api/call-resource>
+
+## 10. Menu versions: decisions (2026-11-30, phase 3)
+
+These override anything above that says otherwise.
+
+| Topic | Decision |
+| --- | --- |
+| Definition | Words and option ids only (`src/lib/phone/menu/definition.ts`). Greeting and language step locked. Up to 5 options; both languages share the key, type and id. Hand-written validator |
+| Target (Q3) | A ring-group option targets a **duty line**: its id plus the caller's language |
+| Hours (Q5) | **Not part of versions.** Per line and language, outside versions; admin@ changes them at once and the officers are emailed (3b) |
+| Drafts and approval | admin@ drafts; the President approves; nobody approves their own; one open draft; a draft is submitted only if a test call heard that revision |
+| President who is also VP (Q4) | Refused approval |
+| Test number (Q1) | admin@ gets its own verified test number, never a destination (3b). Key reserved: `app_settings` `phone.test_number` |
+| Test counts (Q7) | One language choice on a test call |
+| Assigning a person rather than a number (Q6) | Deferred to phase 4. Today a line holds a duty **number** id, while members may choose their own ring number on My phone |
+| Rollback (Q8) | President or Vice President, one step back each time; allowed to a version whose lines have nobody on duty, with a warning (3c) |
+| Notices | Submit: the President. Approve, reject, rollback: all four officers. Audit entries hold ids only |
+| Permissions (3c) | New `canApprovePhoneMenu` (President only) and `canRollBackPhoneMenu` (President and VP). Drafting uses `canManagePhoneRouting` |
+
+### Duty and hours storage
+
+Two `app_settings` rows, each `{ "<optionId>": { "en": …, "es": … } }` (`src/lib/phone/menu/lines.ts`):
+
+| Key | Value per line | `null` means |
+| --- | --- | --- |
+| `phone.menu_duty` | a duty number id from `phone.routing` | nobody |
+| `phone.menu_hours` | `{ days, start, end }`, El Paso time | any time |
+
+Duty and hours are resolved separately for each line:
+
+1. A stored entry wins.
+2. With no entry, version 1's lines follow `phone.routing`: `events`/en from `events`, `events`/es from `spanish`,
+   `officer` (both) from `officer`. Any other line has nobody on duty and no hours (any time).
+3. A stored value that can't be read is never replaced by an inherited one: nobody is rung. Unreadable hours, stored or
+   inherited, never mean "any time".
+
+### Version 1 and where it differs from today (accepted, Q2)
+
+Made by migration `20261207120100_phone_menu_versions`, approved by it with no person; `versionOne()` must match
+(`check:phone-menu`).
+
+- Callers choose a language first. The officer choice is then 2, not 3.
+- A Spanish caller reaches an officer by pressing 2, then 2.
+- Today's Spanish line becomes the Spanish side of Events (key 1). A Spanish caller with another question chooses an
+  officer.
+- A caller who asks for an officer hears the voicemail greeting and notices in their own language only, not in both.
+- "For events in English" becomes "For events".
+- Once the new menu is in use, a call can also go to voicemail because the person on duty has not signed the pledge, is
+  not available, or is outside their own hours.
+
+Nothing here is on the phone line yet.
 
 ## Sources
 
