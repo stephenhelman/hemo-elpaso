@@ -5,16 +5,15 @@ import { redirect } from "next/navigation";
 import AllAttendeesTable from "@/components/admin/AllAttendeesTable";
 import { Calendar, Users, TrendingUp, CheckCircle, Clock } from "lucide-react";
 import { StatCard } from "@/components/ui/StatCard";
-import { Lang } from "@/types";
 import { adminAttendanceTranslation, adminAttendanceTableTranslation } from "@/translation/adminPages";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export default async function AllAttendeesPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canViewEventStats")) redirect("/admin/dashboard");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
   const t = adminAttendanceTranslation[locale];
   const tTable = adminAttendanceTableTranslation[locale];
 

@@ -4,8 +4,7 @@ import { prisma } from "@/lib/db";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import EditTemplateForm from "@/components/admin/settings/EditTemplateForm";
-import { getLocaleCookie } from "@/lib/locale";
-import type { Lang } from "@/types";
+import { getBoardLocale } from "@/lib/board/locale";
 
 interface Props {
   params: { id: string };
@@ -16,7 +15,7 @@ export default async function EditTemplatePage({ params }: Props) {
   if (!admin) redirect("/");
   if (!admin.can("canManageEmailTemplates")) redirect("/admin/dashboard");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   const template = await prisma.emailTemplate.findUnique({
     where: { id: params.id },

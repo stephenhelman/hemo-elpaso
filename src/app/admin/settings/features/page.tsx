@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { LIVE_POLICY_VERSION } from "@/content/legal/meta";
 import { FEATURES, FEATURE_KEYS, canEnable, lockText } from "@/lib/features/registry";
 import { readFlagsFresh } from "@/lib/features";
@@ -14,7 +14,7 @@ export default async function FeaturesPage() {
   if (!admin) redirect("/");
   if (!admin.can("canManageFeatureToggles")) redirect("/admin/dashboard");
 
-  const locale: Lang = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale: Lang = await getBoardLocale(admin);
   let loadError = false;
   const rows = await readFlagsFresh().catch(() => { loadError = true; return []; });
 

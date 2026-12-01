@@ -1,12 +1,12 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import React, { useState, useMemo } from "react";
 import { Search } from "lucide-react";
 import ExportButton from "@/components/ui/ExportButton";
 import FilterBar from "@/components/ui/FilterBar";
 import { adminAttendanceTableTranslation } from "@/translation/adminPages";
 import type { Lang } from "@/types";
+import { formatEventTime, formatNumericDate, formatNumericDateTime, formatShortDate } from "@/lib/datetime";
 
 interface CheckIn {
   id: string;
@@ -87,12 +87,12 @@ export default function AllAttendeesTable({
   }, [checkIns, searchQuery, selectedEventId, selectedRole, dateRange]);
 
   const exportRows = filteredCheckIns.map((checkIn) => [
-    new Date(checkIn.event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE }),
+    formatNumericDate(checkIn.event.eventDate, locale),
     checkIn.event.titleEn,
     `${checkIn.patient.contactProfile?.firstName ?? ""} ${checkIn.patient.contactProfile?.lastName ?? ""}`.trim(),
     ...(showContact ? [checkIn.patient.email ?? "", checkIn.patient.contactProfile?.phone ?? "N/A"] : []),
     t.roleLabels[checkIn.attendeeRole] ?? checkIn.attendeeRole,
-    new Date(checkIn.checkInTime).toLocaleString("en-US", { timeZone: SITE_TIMEZONE }),
+    formatNumericDateTime(checkIn.checkInTime, locale),
   ]);
 
   const inputClasses =
@@ -136,7 +136,7 @@ export default function AllAttendeesTable({
             {events.map((event) => (
               <option key={event.id} value={event.id}>
                 {event.titleEn} (
-                {new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })})
+                {formatNumericDate(event.eventDate, locale)})
               </option>
             ))}
           </select>
@@ -232,14 +232,7 @@ export default function AllAttendeesTable({
                     className="hover:bg-neutral-50 transition-colors"
                   >
                     <td className="px-3 py-3 md:px-6 md:py-4 whitespace-nowrap text-sm text-neutral-900">
-                      {new Date(checkIn.event.eventDate).toLocaleDateString(
-                        "en-US",
-                        { timeZone: SITE_TIMEZONE,
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                        },
-                      )}
+                      {formatShortDate(checkIn.event.eventDate, locale)}
                     </td>
                     <td className="px-3 py-3 md:px-6 md:py-4 text-sm text-neutral-900">
                       <div className="max-w-xs truncate">
@@ -268,13 +261,7 @@ export default function AllAttendeesTable({
                       </span>
                     </td>
                     <td className="px-3 py-3 md:px-6 md:py-4 whitespace-nowrap text-sm text-neutral-600">
-                      {new Date(checkIn.checkInTime).toLocaleTimeString(
-                        "en-US",
-                        { timeZone: SITE_TIMEZONE,
-                          hour: "numeric",
-                          minute: "2-digit",
-                        },
-                      )}
+                      {formatEventTime(checkIn.checkInTime, locale)}
                     </td>
                   </tr>
                 ))

@@ -17,8 +17,8 @@ interface Props {
 }
 
 const reasonLabels: Record<string, { en: string; es: string }> = {
-  general:   { en: "General Inquiry",          es: "Consulta General" },
-  family:    { en: "Family / Patient Support",  es: "Apoyo Familiar / Paciente" },
+  general:   { en: "General Inquiry",          es: "Consulta general" },
+  family:    { en: "Family / Patient Support",  es: "Apoyo familiar / paciente" },
   volunteer: { en: "Volunteering",              es: "Voluntariado" },
   sponsor:   { en: "Sponsorship",               es: "Patrocinio" },
   media:     { en: "Media / Press",             es: "Medios / Prensa" },
@@ -43,7 +43,7 @@ export default function ContactFormNotification({
           : `New contact form message from ${name} — ${reasonLabel}`} lang={isEs ? "es" : "en"}>
           {/* Header */}
           <Heading style={h1}>
-              {isEs ? "Nuevo Mensaje de Contacto" : "New Contact Form Message"}
+              {isEs ? "Nuevo mensaje de contacto" : "New Contact Form Message"}
             </Heading>
 
           {/* Reason badge */}
@@ -54,7 +54,7 @@ export default function ContactFormNotification({
           {/* Sender details */}
           <Section style={detailsBox}>
             <Heading as="h2" style={h2}>
-              {isEs ? "Detalles del Remitente" : "Sender Details"}
+              {isEs ? "Detalles del remitente" : "Sender Details"}
             </Heading>
             <table style={detailsTable}>
               <tr>

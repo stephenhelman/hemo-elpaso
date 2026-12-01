@@ -1,8 +1,9 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { useState } from "react";
 import { ChevronDown, ChevronUp, FileDown, Users } from "lucide-react";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDateTime } from "@/lib/datetime";
 
 interface Attendee {
   id: string;
@@ -28,6 +29,7 @@ export default function AttendeeListExport({
   attendees,
   showContact = false,
 }: Props) {
+  const locale = useBoardLocale();
   const [expanded, setExpanded] = useState(true);
 
   // Abbreviate name for privacy (S. Helman or Stephen H.)
@@ -64,7 +66,7 @@ export default function AttendeeListExport({
   const handleExportCSV = () => {
     const csv = [
       `Attendee Contact List - ${eventTitle}`,
-      `Generated: ${new Date().toLocaleString("en-US", { timeZone: SITE_TIMEZONE })}`,
+      `Generated: ${formatNumericDateTime(new Date(), locale)}`,
       "",
       showContact
         ? "CONTAINS CONTACT DETAILS (full email and phone) - names abbreviated. Handle as confidential."
@@ -81,7 +83,7 @@ export default function AttendeeListExport({
       );
       const phone = attendee.phone || "N/A";
       const role = getExportRole(attendee.attendeeRole);
-      const checkInTime = new Date(attendee.checkInTime).toLocaleString("en-US", { timeZone: SITE_TIMEZONE });
+      const checkInTime = `"${formatNumericDateTime(attendee.checkInTime, locale)}"`; // quoted: the date holds a comma
 
       csv.push(
         [

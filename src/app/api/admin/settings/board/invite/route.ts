@@ -6,6 +6,7 @@ import { assignBoardRole } from "@/lib/board/assign";
 import { audit } from "@/lib/audit";
 import { validateOrgEmail } from "@/lib/identity/admin";
 import { hasHiddenChars } from "@/lib/email/hidden-chars";
+import { asLang } from "@/lib/board/language";
 
 /**
  * Create a board member's record: name + org email (an @<mail domain> Google Workspace address) + role. The
@@ -21,6 +22,8 @@ export async function POST(req: NextRequest) {
   const firstName = String(body.firstName ?? "").trim();
   const lastName = String(body.lastName ?? "").trim();
   const { role, fromEmail } = body;
+  const language = asLang(body.language);
+  if (body.language != null && body.language !== "" && !language) return NextResponse.json({ error: "bad_language" }, { status: 400 });
 
   if (!firstName || !lastName || !body.email || !role) {
     return NextResponse.json({ error: "firstName, lastName, email and role are required" }, { status: 400 });
@@ -51,11 +54,14 @@ export async function POST(req: NextRequest) {
   let patientId = existing[0]?.id;
   if (!patientId) {
     const created = await prisma.patient.create({
-      data: { email, role: "board", preferredLanguage: "en", source: "web", contactProfile: { create: { firstName, lastName } } },
+      data: { email, role: "board", preferredLanguage: "en", boardLanguage: language, source: "web", contactProfile: { create: { firstName, lastName } } },
       select: { id: true },
     });
     patientId = created.id;
     await audit({ actorType: "board", actorPatientId: admin!.id, action: AuditAction.BOARD_RECORD_CREATED, resourceType: "Patient", resourceId: patientId, details: "Board record created", changes: { patientId, role } });
+  } else if (language) {
+    // an existing board record keeps a language it already chose; only an empty one takes the inviter's
+    await prisma.patient.updateMany({ where: { id: patientId, boardLanguage: null }, data: { boardLanguage: language } });
   }
 
   const result = await assignBoardRole({ patientId, role, fromEmail: fromEmail || null, admin: { id: admin!.id, email: admin!.email } });

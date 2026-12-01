@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, Send } from "lucide-react";
 import toast from "react-hot-toast";
 import { emailInputText } from "@/translation/emailInput";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 interface EmailTemplate {
   id: string;
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export default function EmailPreview({ template, adminEmail }: Props) {
+  const locale = useBoardLocale();
   const [sending, setSending] = useState(false);
   const [testEmail, setTestEmail] = useState(adminEmail);
 
@@ -77,7 +79,7 @@ export default function EmailPreview({ template, adminEmail }: Props) {
         toast.success(`Test email sent to ${testEmail}!`);
       } else {
         const data = await response.json();
-        toast.error(data.error === "email_hidden_chars" ? `${emailInputText.en.hidden} / ${emailInputText.es.hidden}` : data.error || "Failed to send test email");
+        toast.error(data.error === "email_hidden_chars" ? emailInputText[locale].hidden : data.error || "Failed to send test email");
       }
     } catch (error: any) {
       toast.error(error.message || "An error occurred");

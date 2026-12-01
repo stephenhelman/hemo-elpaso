@@ -2,15 +2,14 @@ import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import EmailTemplatesList from "@/components/admin/settings/EmailTemplatesList";
-import { getLocaleCookie } from "@/lib/locale";
-import type { Lang } from "@/types";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export default async function EmailTemplatesPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageEmailTemplates")) redirect("/admin/dashboard");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   // Fetch all email templates
   // Rows for cut features (assistance, volunteers, family, welcome) stay in the

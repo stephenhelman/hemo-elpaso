@@ -1,4 +1,5 @@
 import { emailInputText } from "./emailInput";
+import { TERMS } from "@/translation/terms";
 
 export const adminEditTemplateTranslation = {
   en: {
@@ -27,26 +28,26 @@ export const adminEditTemplateTranslation = {
     errorUpdate: "Failed to update template",
   },
   es: {
-    templateInfo: "Información de Plantilla",
-    templateType: "Tipo de Plantilla",
+    templateInfo: "Información de la plantilla",
+    templateType: "Tipo de plantilla",
     status: "Estado",
-    enabled: "Habilitada",
-    disabled: "Deshabilitada",
-    subjectLineSection: "Línea de Asunto del Correo",
+    enabled: TERMS.on,
+    disabled: TERMS.off,
+    subjectLineSection: "Línea de asunto del correo",
     subjectLabel: "Asunto *",
-    subjectPlaceholder: "Ingresa la línea de asunto...",
-    subjectHint: "Usa variables como",
+    subjectPlaceholder: "Escriba la línea de asunto...",
+    subjectHint: "Use variables como",
     subjectHintSuffix: "para personalizar correos",
     previewLabel: "VISTA PREVIA",
     previewPlaceholder: "La línea de asunto aparecerá aquí...",
-    availableVariables: "Variables Disponibles (clic para insertar)",
-    bodyNoteTitle: "Plantilla del Cuerpo del Correo",
+    availableVariables: "Variables disponibles (haga clic para insertar)",
+    bodyNoteTitle: "Plantilla del cuerpo del correo",
     bodyNoteText:
-      "El diseño del cuerpo del correo se gestiona a través de componentes React Email en el código. Solo la línea de asunto puede personalizarse aquí. Para modificar el diseño del cuerpo del correo, contacta a tu desarrollador.",
+      "El diseño del cuerpo del correo se gestiona a través de componentes React Email en el código. Solo la línea de asunto puede personalizarse aquí. Para modificar el diseño del cuerpo del correo, comuníquese con su desarrollador.",
     cancel: "Cancelar",
-    preview: "Vista Previa",
+    preview: "Vista previa",
     saving: "Guardando...",
-    saveChanges: "Guardar Cambios",
+    saveChanges: "Guardar cambios",
     errorEmpty: "La línea de asunto no puede estar vacía",
     successUpdated: "¡Plantilla actualizada exitosamente!",
     errorUpdate: "Error al actualizar la plantilla",
@@ -76,20 +77,20 @@ export const adminEmailTemplatesListTranslation = {
   es: {
     categories: {
       event: {
-        title: "Notificaciones de Eventos",
-        description: "Correos relacionados con RSVPs y asistencia a eventos",
+        title: "Notificaciones de eventos",
+        description: `Correos relacionados con ${TERMS.rsvps} y asistencia a eventos`,
       },
       other: {
-        title: "Otras Notificaciones",
+        title: "Otras notificaciones",
         description: "Correos generales del sistema",
       },
     },
-    enabled: "Habilitada",
-    disabled: "Deshabilitada",
+    enabled: TERMS.on,
+    disabled: TERMS.off,
     subject: "Asunto:",
     more: (n: number) => `+${n} más`,
-    templateEnabled: "Plantilla habilitada",
-    templateDisabled: "Plantilla deshabilitada",
+    templateEnabled: "Plantilla activada",
+    templateDisabled: "Plantilla desactivada",
     errorUpdate: "Error al actualizar la plantilla",
   },
 };
@@ -141,7 +142,7 @@ export const adminEmailRoutingTranslation = {
   es: {
     title: "Enrutamiento de correo",
     intro:
-      "Elija a dónde van los correos del sitio web. Use direcciones de rol (como secretary@) en lugar de personas, para que nada cambie cuando cambien los oficiales. Solo los oficiales pueden modificar esto. Cada cambio se registra y se envía por correo a los cuatro oficiales.",
+      `Elija a dónde van los correos del sitio web. Use direcciones de ${TERMS.role} (como secretary@) en lugar de personas, para que nada cambie cuando cambien los ${TERMS.officers}. Solo los ${TERMS.officers} pueden modificar esto. Cada cambio se registra y se envía por correo a los cuatro ${TERMS.officers}.`,
     notifications: "A dónde llegan los mensajes entrantes",
     replies: "A dónde llegan las respuestas",
     repliesIntro: "Qué buzón recibe las respuestas a los correos automáticos del sitio. La dirección de “remitente” está fija en el código.",
@@ -150,7 +151,7 @@ export const adminEmailRoutingTranslation = {
     addTyped: "Agregar otra dirección @{domain}",
     typedPlaceholder: "nombre",
     add: "Agregar",
-    remove: "Quitar",
+    remove: TERMS.Remove,
     save: "Guardar",
     saving: "Guardando…",
     sendTest: "Enviar prueba",
@@ -160,8 +161,8 @@ export const adminEmailRoutingTranslation = {
     policyWarning:
       "Cambiar esto cambia el contacto que aparece en la Política de privacidad, los Términos y la política de menores publicados. Asegúrese de que alguien revise la nueva dirección.",
     policyConfirm: "Esto cambia la dirección de contacto de la política de privacidad publicada. ¿Continuar?",
-    saved: "Guardado. Se avisó por correo a todos los oficiales.",
-    savedNoNotice: "Guardado, pero no se pudo enviar el aviso a los oficiales. Por favor avíseles de este cambio.",
+    saved: `Guardado. Se avisó por correo a todos los ${TERMS.officers}.`,
+    savedNoNotice: `Guardado, pero no se pudo enviar el aviso a los ${TERMS.officers}. Por favor avíseles de este cambio.`,
     unchanged: "Sin cambios.",
     testSent: "Prueba enviada a {to}.",
     testFailed: "No se pudo enviar el correo de prueba.",

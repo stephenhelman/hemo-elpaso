@@ -1,18 +1,20 @@
-import { formatInSiteZone, siteDayOfMonth } from "@/lib/datetime";
+import { formatInSiteZone, siteDayOfMonth, type DateLang } from "@/lib/datetime";
 
 interface DateBadgeProps {
   date: Date;
+  lang: DateLang;
   variant?: "primary" | "neutral";
   size?: "sm" | "md";
 }
 
 export default function DateBadge({
   date,
+  lang,
   variant = "neutral",
   size = "md",
 }: DateBadgeProps) {
   const d = new Date(date);
-  const month = formatInSiteZone(d, "en", { month: "short" }).toUpperCase();
+  const month = formatInSiteZone(d, lang, { month: "short" }).toUpperCase();
   const day = siteDayOfMonth(d);
 
   const sizeClasses = {

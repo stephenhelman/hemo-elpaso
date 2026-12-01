@@ -1,6 +1,5 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +9,7 @@ import { householdTranslation } from "@/translation/household";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
 import { DIAGNOSIS_VALUES, diagnosisLabels } from "@/lib/patients/diagnoses";
 import type { Lang } from "@/types";
+import { formatNumericDate } from "@/lib/datetime";
 
 export interface PatientRow {
   id: string;
@@ -264,7 +264,7 @@ export default function PatientsTable({
                   {cs.data}: {tri(r.consentData)}<br />{cs.media}: {tri(r.consentMedia)}
                 </td>
                 <td className="px-4 py-3">{r.source}</td>
-                <td className="px-4 py-3 whitespace-nowrap">{new Date(r.createdAt).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })}</td>
+                <td className="px-4 py-3 whitespace-nowrap">{formatNumericDate(r.createdAt, locale)}</td>
               </tr>
             ))}
           </tbody>

@@ -1,10 +1,9 @@
 import { notFound, redirect } from "next/navigation";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/features";
 import EventEditForm from "@/components/admin/EventEditForm";
-import type { Lang } from "@/types";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getActiveSponsorOptions } from "@/sanity/sponsors";
@@ -18,7 +17,7 @@ export default async function EditEventPage({ params }: Props) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   // Get event with targeting
   const event = await prisma.event.findUnique({

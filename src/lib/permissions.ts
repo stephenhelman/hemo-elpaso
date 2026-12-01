@@ -3,6 +3,7 @@ import { BoardRoleType } from "@prisma/client";
 import { resolveSession } from "@/lib/identity/session";
 import { DEFAULT_MATRIX, permissionDef, type Matrix, type Permission } from "@/lib/permission-catalog";
 import { getMatrix } from "@/lib/permission-matrix";
+import { asLang, type BoardLang } from "@/lib/board/language";
 
 // -------------------------------------------------------
 // Permission catalog, defaults and locked rules
@@ -49,6 +50,8 @@ export interface AdminWithPermissions {
   email: string;
   role: string;
   boardRoles: { role: BoardRoleType; active: boolean }[];
+  /** Their saved board language, or null when they haven't chosen (lib/board/locale.ts). */
+  boardLanguage: BoardLang | null;
   permissions: Set<Permission>;
   // true for the settings-only organizational account (role "admin"). It is NOT a super admin: it passes no check
   // it does not hold.
@@ -72,6 +75,7 @@ export async function getAdminWithPermissions(): Promise<AdminWithPermissions | 
     email: patient.email ?? "",
     role: patient.role,
     boardRoles: patient.activeRoles.map((role) => ({ role, active: true })),
+    boardLanguage: asLang(patient.boardLanguage),
     permissions,
     isSettingsAdmin,
     can: (permission: Permission) => permissions.has(permission),
@@ -125,6 +129,19 @@ export async function requireBoardMember(): Promise<
   const admin = await getAdminWithPermissions();
   if (!admin) return { admin: null, error: NextResponse.json({ error: "Unauthorized" }, { status: 401 }) };
   if (!isBoardMember(admin)) return { admin: null, error: NextResponse.json({ error: "not_board" }, { status: 403 }) };
+  return { admin, error: null };
+}
+
+// -------------------------------------------------------
+// requireBoardSession — for what ANY signed-in board account does about itself, the settings-only admin included (its
+// own language). No permission. Routes that use it must act only on admin.id.
+// -------------------------------------------------------
+export async function requireBoardSession(): Promise<
+  | { admin: AdminWithPermissions; error: null }
+  | { admin: null; error: NextResponse }
+> {
+  const admin = await getAdminWithPermissions();
+  if (!admin) return { admin: null, error: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
   return { admin, error: null };
 }
 

@@ -6,10 +6,11 @@ import toast from "react-hot-toast";
 import MergeDialog from "@/components/admin/merge/MergeDialog";
 import CallButton from "@/components/dialer/CallButton";
 import { useDialer } from "@/components/dialer/DialerProvider";
-import { formatShortDate } from "@/lib/datetime";
+import { formatNumericDate, formatShortDate } from "@/lib/datetime";
 import { OUTCOME_TEXT } from "@/translation/dialer";
 import { HOLD_REASONS, HOLD_REASON_LABEL } from "@/lib/review/rules";
 import type { ReviewRow } from "@/lib/review/queue";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
 const WHY: Record<string, string> = { flagged: "flagged at registration", same_email: "same email", same_phone: "same phone", same_address: "same address" };
@@ -19,6 +20,7 @@ const FLAG_LABEL: Record<string, string> = {
 };
 
 export default function ReviewClient() {
+  const locale = useBoardLocale();
   const [rows, setRows] = useState<ReviewRow[] | null>(null);
   const [canManage, setCanManage] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -69,14 +71,14 @@ export default function ReviewClient() {
                   <div>
                     <Link className="font-semibold underline" href={home(r.id)}>{r.name}</Link>
                     <p className="text-sm text-neutral-600">{r.email ?? "no email"} · {r.phone ?? "no phone"}</p>
-                    <p className="text-xs text-neutral-500">Registered {new Date(r.createdAt).toLocaleDateString("en-US")} · {r.source === "phone" ? "by phone" : "online"}</p>
+                    <p className="text-xs text-neutral-500">Registered {formatNumericDate(r.createdAt, locale)} · {r.source === "phone" ? "by phone" : "online"}</p>
                   </div>
                   <span className={`text-xs font-semibold rounded-full px-2 py-1 ${r.status === "on_hold" ? "bg-red-100 text-red-900" : "bg-neutral-100 text-neutral-800"}`}>
-                    {r.status === "on_hold" ? `On hold: ${HOLD_REASON_LABEL[r.holdReason as keyof typeof HOLD_REASON_LABEL]?.en ?? r.holdReason}` : "Pending review"}
+                    {r.status === "on_hold" ? `On hold: ${HOLD_REASON_LABEL[r.holdReason as keyof typeof HOLD_REASON_LABEL]?.[locale] ?? r.holdReason}` : "Pending review"}
                   </span>
                 </div>
                 {active.length > 0 && <div className="flex flex-wrap gap-2">{active.map((k) => <span key={k} className="text-xs font-semibold bg-amber-100 text-amber-900 rounded-full px-2 py-1">{FLAG_LABEL[k]}</span>)}</div>}
-                {r.lastCall && <p className="text-sm text-neutral-700">Last call {formatShortDate(r.lastCall.at)}: {r.lastCall.outcome ? OUTCOME_TEXT[r.lastCall.outcome].en : "no result saved"}</p>}
+                {r.lastCall && <p className="text-sm text-neutral-700">Last call {formatShortDate(r.lastCall.at, locale)}: {r.lastCall.outcome ? OUTCOME_TEXT[r.lastCall.outcome][locale] : "no result saved"}</p>}
                 {r.unstructuredAddress && <p className="text-sm text-neutral-700">Address on file (one line, fix on a call): <span className="font-mono">{r.unstructuredAddress}</span></p>}
                 {r.duplicates.length > 0 && (
                   <ul className="text-sm text-neutral-700 space-y-1">
@@ -92,7 +94,7 @@ export default function ReviewClient() {
                   <div className="flex flex-wrap items-center gap-2">
                     <select className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm" value={holding.reason} onChange={(e) => setHolding({ id: r.id, reason: e.target.value })}>
                       <option value="">Choose a reason…</option>
-                      {HOLD_REASONS.map((c) => <option key={c} value={c}>{HOLD_REASON_LABEL[c].en}</option>)}
+                      {HOLD_REASONS.map((c) => <option key={c} value={c}>{HOLD_REASON_LABEL[c][locale]}</option>)}
                     </select>
                     <button className={`${btn} bg-neutral-900 text-white`} disabled={!holding.reason || busy === r.id} onClick={() => change(r.id, "on_hold", holding.reason)}>Hold</button>
                     <button className={`${btn} border border-neutral-300`} onClick={() => setHolding(null)}>Cancel</button>

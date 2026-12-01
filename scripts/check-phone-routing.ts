@@ -5,7 +5,7 @@
  *  - permissions: admin@ manages; President and VP swap; nobody else does either
  *  - duty numbers: US only, verified by a code typed on the called phone, masked everywhere
  *  - the menu: options ring the person on duty, with press-1 screening; otherwise on to voicemail (check:phone-voicemail)
- *  - screening is spoken in the language of the number's owner, or both when that isn't known
+ *  - screening is spoken in the board language of the number's owner, or both when they haven't chosen one
  *  - after a dial, only DialBridged says the two talked (never the parent call's status, or DialCallStatus alone)
  *  - every change is audited without numbers and emailed to all four officers
  *  - the webhooks end to end, with signed requests
@@ -409,7 +409,7 @@ test("screening, end to end: the owner of the number that was rung decides the l
     for (const w of ["Press 1 to accept.", "Oprima 1 para contestar."]) assert.ok(s.ask.includes(w), `${why}: ${w}`);
     for (const w of ["Connecting.", "Conectando."]) assert.ok(s.connect.includes(w), `${why}: ${w}`);
   };
-  const language = (preferredLanguage: string) => prisma.patient.update({ where: { id: owner1 }, data: { preferredLanguage } });
+  const language = (boardLanguage: string | null) => prisma.patient.update({ where: { id: owner1 }, data: { boardLanguage } });
   try {
     await language("es");
     const spanish = await screening(ONE);
@@ -418,8 +418,17 @@ test("screening, end to end: the owner of the number that was rung decides the l
     both(await screening(TWO), "another person's number");
     both(await screening(FALLBACK), "a number nobody listed");
 
-    await language("en"); // the default on every record: not a known preference
-    both(await screening(ONE), "default language");
+    await language("en");
+    const english = await screening(ONE);
+    assert.ok(english.ask.includes("for the events line") && !english.ask.includes('language="es-US"'));
+    assert.ok(english.connect.includes("Connecting.") && !english.connect.includes("Conectando."));
+
+    await language(null); // hasn't chosen
+    both(await screening(ONE), "no choice yet");
+    // the household's language is not the board choice
+    await prisma.patient.update({ where: { id: owner1 }, data: { preferredLanguage: "es" } });
+    both(await screening(ONE), "household language only");
+    await prisma.patient.update({ where: { id: owner1 }, data: { preferredLanguage: "en" } });
 
     await language("es");
     const saved = (await prisma.appSetting.findUniqueOrThrow({ where: { key: ROUTING_KEY } })).value as Prisma.InputJsonValue;
@@ -430,7 +439,7 @@ test("screening, end to end: the owner of the number that was rung decides the l
       await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: saved } });
     }
   } finally {
-    await language("en");
+    await language(null);
   }
 });
 

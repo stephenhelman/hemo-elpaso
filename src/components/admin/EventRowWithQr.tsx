@@ -1,11 +1,11 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
-import { siteDayOfMonth } from "@/lib/datetime";
+import { formatInSiteZone, siteDayOfMonth } from "@/lib/datetime";
 import { useState } from "react";
 import { Calendar, MapPin, Users } from "lucide-react";
 import { formatEventDate } from "@/lib/event-utils";
 import { EventRowActions } from "./EventRowActions";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 interface Props {
   event: any;
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export default function EventRowWithQr({ event, isPast }: Props) {
+  const locale = useBoardLocale();
   const eventDate = new Date(event.eventDate);
   const rsvpCount = event._count.rsvps;
   const spotsLeft = event.maxCapacity ? event.maxCapacity - (event.rsvpPeople ?? rsvpCount) : null;
@@ -52,9 +53,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
             <div className="flex items-center justify-between mb-3">
               <div className={`w-14 h-14 rounded-xl bg-primary-50 flex flex-col items-center justify-center flex-shrink-0 ${isPast ? "opacity-60" : ""}`}>
                 <span className="text-xs text-primary-600 font-semibold leading-none mb-0.5">
-                  {eventDate
-                    .toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, month: "short" })
-                    .toUpperCase()}
+                  {formatInSiteZone(eventDate, locale, { month: "short" }).toUpperCase()}
                 </span>
                 <span className="text-2xl font-bold text-primary leading-none">
                   {siteDayOfMonth(eventDate)}
@@ -79,7 +78,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
             <div className="space-y-1.5 text-sm text-neutral-500 mb-2">
               <div className="flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>{formatEventDate(event.eventDate, "en").full}</span>
+                <span>{formatEventDate(event.eventDate, locale).full}</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 flex-shrink-0" />
@@ -104,9 +103,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
               {/* Date Badge */}
               <div className="w-16 h-16 rounded-xl bg-primary-50 flex flex-col items-center justify-center flex-shrink-0">
                 <span className="text-xs text-primary-600 font-semibold">
-                  {eventDate
-                    .toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, month: "short" })
-                    .toUpperCase()}
+                  {formatInSiteZone(eventDate, locale, { month: "short" }).toUpperCase()}
                 </span>
                 <span className="text-2xl font-bold text-primary">
                   {siteDayOfMonth(eventDate)}
@@ -128,7 +125,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
                 <div className="flex flex-wrap gap-3 text-sm text-neutral-500 mb-2">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3.5 h-3.5" />
-                    {formatEventDate(event.eventDate, "en").full}
+                    {formatEventDate(event.eventDate, locale).full}
                   </div>
                   <div className="flex items-center gap-1">
                     <MapPin className="w-3.5 h-3.5" />

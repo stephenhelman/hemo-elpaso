@@ -118,7 +118,7 @@ export const ROUTE_DEFS: Record<RouteKey, RouteDef> = {
   "reply.events": {
     key: "reply.events", group: "replies", mode: "single", options: REPLY_OPTIONS, allowTyped: false, defaultLocals: ["events"],
     label: { en: "Replies to event emails", es: "Respuestas a los correos de eventos" },
-    help: { en: "Where a reply goes when someone answers an invitation, RSVP confirmation, reminder or cancellation.", es: "A dónde llega la respuesta cuando alguien contesta una invitación, confirmación de RSVP, recordatorio o cancelación." },
+    help: { en: "Where a reply goes when someone answers an invitation, RSVP confirmation, reminder or cancellation.", es: "A dónde llega la respuesta cuando alguien contesta una invitación, confirmación de asistencia, recordatorio o cancelación." },
   },
 };
 

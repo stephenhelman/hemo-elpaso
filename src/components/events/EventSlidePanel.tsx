@@ -121,7 +121,7 @@ export function PublicEventSlidePanel({
 
         return (
           <div className="space-y-5">
-            <DateBadge date={eventDate} variant="primary" size="md" />
+            <DateBadge date={eventDate} lang={lang} variant="primary" size="md" />
 
             <h2 className="font-display font-bold text-neutral-900 text-xl leading-tight">
               {title}
@@ -197,7 +197,7 @@ export function PortalEventSlidePanel({
 
         return (
           <div className="space-y-5">
-            <DateBadge date={eventDate} variant="primary" size="md" />
+            <DateBadge date={eventDate} lang={lang} variant="primary" size="md" />
 
             <h2 className="font-display font-bold text-neutral-900 text-xl leading-tight">
               {title}

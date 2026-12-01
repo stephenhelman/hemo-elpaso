@@ -6,6 +6,7 @@ import toast from "react-hot-toast";
 import { AlertTriangle } from "lucide-react";
 import { formatInSiteZone } from "@/lib/datetime";
 import type { VoicemailItem, VoicemailView } from "@/lib/phone/voicemail-board";
+import { TERMS } from "@/translation/terms";
 
 type Lang = "en" | "es";
 
@@ -28,17 +29,17 @@ const T = {
     } as Record<string, string>,
   },
   es: {
-    title: "Mensajes de voz", intro: "Mensajes dejados en la línea telefónica de HOEP. Solo la presidencia y la vicepresidencia pueden abrir esta página. Cada reproducción, y cada vez que se muestra un número, queda registrada. Los mensajes se borran a los 30 días.",
+    title: "Mensajes de voz", intro: "Mensajes dejados en la línea telefónica de HOEP. Solo la presidencia y la vicepresidencia pueden abrir esta página. Cada reproducción, y cada vez que se muestra un número, queda registrada. Los mensajes se eliminan a los 30 días.",
     empty: "No hay mensajes.", noneFound: "No hay mensajes de ese número.",
     off: "No se pueden dejar mensajes: falta la configuración PHONE_DATA_KEY.",
     unprotected: "Advertencia: las grabaciones se pueden obtener sin iniciar sesión. Active “Enforce HTTP Auth on Media URLs” en la consola de Twilio (configuración de voz).",
-    overdue: "Algunos mensajes pasaron de 30 días y no se pudieron borrar. Bórrelos aquí o pida ayuda si falla.",
+    overdue: "Algunos mensajes pasaron de 30 días y no se pudieron eliminar. Elimínelos aquí o pida ayuda si falla.",
     caller: "Quien llamó", hidden: "Número no disponible", showNumber: "Mostrar número", length: "{n} segundos", unknownLength: "Duración desconocida",
     new: "Nuevo", heard: "Escuchado", handled: "Atendido por {who}", handledPlain: "Atendido",
-    play: "Escuchar", playFailed: "No se pudo reproducir el mensaje.", markHandled: "Marcar como atendido", markOpen: "No atendido", remove: "Borrar",
-    confirmRemove: "¿Borrar este mensaje definitivamente?", removed: "Mensaje borrado.",
-    find: "Buscar los mensajes de una persona", findHelp: "Úselo cuando alguien pida que se borren sus mensajes.", number: "Teléfono", findButton: "Buscar", showAll: "Ver todos",
-    deleteFound: "Borrar estos {n}", confirmFound: "¿Borrar definitivamente estos {n} mensajes?",
+    play: "Escuchar", playFailed: "No se pudo reproducir el mensaje.", markHandled: "Marcar como atendido", markOpen: "No atendido", remove: TERMS.Delete,
+    confirmRemove: "¿Eliminar este mensaje definitivamente?", removed: "Mensaje eliminado.",
+    find: "Buscar los mensajes de una persona", findHelp: "Úselo cuando alguien pida que se eliminen sus mensajes.", number: "Teléfono", findButton: "Buscar", showAll: "Ver todos",
+    deleteFound: `${TERMS.Delete} estos {n}`, confirmFound: "¿Eliminar definitivamente estos {n} mensajes?",
     errors: {
       captured: "Modo de prueba: no se envía nada al proveedor telefónico.", not_configured: "Faltan las credenciales del teléfono.", failed: "El proveedor telefónico no respondió. Intente de nuevo.",
       not_found: "Ese mensaje ya no está. Actualice la página.", no_number: "Ese número no está disponible.", invalid: "Escriba el número completo (fuera de EE. UU., con + y el código del país).", unavailable: "La búsqueda necesita la configuración PHONE_DATA_KEY.", generic: "Algo salió mal.",

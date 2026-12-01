@@ -7,7 +7,7 @@ import { eventCallList } from "@/lib/rsvp/call-list";
 import { isFeatureEnabled } from "@/lib/features";
 import { confirmBlock } from "@/lib/rsvp/request-rules";
 import { invitationNamesCondition, CONDITION_WARNING } from "@/lib/invitations/condition-terms";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import InvitationsManager, { type InvRow } from "@/components/admin/invitations/InvitationsManager";
 
 export default async function EventInvitationsPage({ params }: { params: { id: string } }) {
@@ -25,7 +25,7 @@ export default async function EventInvitationsPage({ params }: { params: { id: s
     orderBy: { createdAt: "asc" },
   });
   const removedCount = await prisma.invitation.count({ where: { eventId: event.id, status: "removed" } });
-  const warnLocale = (await getLocaleCookie()) === "es" ? "es" : "en";
+  const warnLocale = await getBoardLocale(admin);
   const namesCondition = invitationNamesCondition(event);
   const [callRows, recordingsOn] = await Promise.all([eventCallList(event.id), isFeatureEnabled("recordings")]);
   const virtualBlock = confirmBlock({ type: "virtual", status: "pending", householdApproved: true, partySize: 1, inPersonTaken: 0, event, recordingsOn });

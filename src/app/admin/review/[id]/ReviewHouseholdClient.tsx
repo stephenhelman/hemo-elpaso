@@ -9,6 +9,8 @@ import type { ReviewHistoryEntry } from "@/lib/review/history";
 import ReviewHistory from "@/components/admin/review/ReviewHistory";
 import CallButton from "@/components/dialer/CallButton";
 import { useDialer } from "@/components/dialer/DialerProvider";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
 const card = "rounded-2xl border border-neutral-200 bg-white p-5 space-y-2";
@@ -16,6 +18,7 @@ const STATUS: Record<string, string> = { pending_review: "Pending review", appro
 const AGE: Record<string, string> = { "0_5": "0 to 5", "6_12": "6 to 12", "13_17": "13 to 17", "18_plus": "18 or older" };
 
 export default function ReviewHouseholdClient({ id }: { id: string }) {
+  const locale = useBoardLocale();
   const [h, setH] = useState<ReviewerHousehold | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -63,7 +66,7 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
         <p className="text-sm text-neutral-700">
           {h.address ? (h.address.unstructured ? <>Address (one line, fix on a call): <span className="font-mono">{h.address.line1}</span></> : [h.address.line1, h.address.line2, `${h.address.city ?? ""}, ${h.address.state ?? ""} ${h.address.zip ?? ""}`].filter(Boolean).join(", ")) : "No address"}
         </p>
-        <p className="text-xs text-neutral-500">Registered {new Date(h.createdAt).toLocaleDateString("en-US")} · {h.source === "phone" ? "by phone" : "online"}</p>
+        <p className="text-xs text-neutral-500">Registered {formatNumericDate(h.createdAt, locale)} · {h.source === "phone" ? "by phone" : "online"}</p>
         <p className="text-sm text-neutral-700">Affected member listed: <strong>{h.affectedMemberListed ? "yes" : "no"}</strong></p>
       </div>
 
@@ -93,12 +96,12 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
 
       <div className={card}>
         <h2 className="font-semibold text-neutral-900">Review</h2>
-        <p className="text-sm text-neutral-700">{STATUS[h.status] ?? h.status}{h.status === "on_hold" && h.holdReason ? `: ${HOLD_REASON_LABEL[h.holdReason as keyof typeof HOLD_REASON_LABEL]?.en ?? h.holdReason}` : ""}</p>
+        <p className="text-sm text-neutral-700">{STATUS[h.status] ?? h.status}{h.status === "on_hold" && h.holdReason ? `: ${HOLD_REASON_LABEL[h.holdReason as keyof typeof HOLD_REASON_LABEL]?.[locale] ?? h.holdReason}` : ""}</p>
         {holding ? (
           <div className="flex flex-wrap items-center gap-2">
             <select className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm" value={reason} onChange={(e) => setReason(e.target.value)}>
               <option value="">Choose a reason…</option>
-              {HOLD_REASONS.map((c) => <option key={c} value={c}>{HOLD_REASON_LABEL[c].en}</option>)}
+              {HOLD_REASONS.map((c) => <option key={c} value={c}>{HOLD_REASON_LABEL[c][locale]}</option>)}
             </select>
             <button className={`${btn} bg-neutral-900 text-white`} disabled={!reason || busy} onClick={() => change("on_hold", reason)}>Hold</button>
             <button className={`${btn} border border-neutral-300`} onClick={() => setHolding(false)}>Cancel</button>

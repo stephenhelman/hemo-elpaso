@@ -5,15 +5,14 @@ import { getAdminWithPermissions } from "@/lib/permissions";
 import PatientForm from "@/components/admin/patients/PatientForm";
 import { addressAutocompleteEnabled } from "@/lib/address/server";
 import { emptyAddress } from "@/lib/address/draft";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
-import type { Lang } from "@/types";
 
 export default async function NewPatientPage({ searchParams }: { searchParams: { eventId?: string } }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageUsers")) redirect("/admin/dashboard");
-  const locale = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale = await getBoardLocale(admin);
   const t = adminPatientsTranslation[locale];
 
   return (

@@ -1,24 +1,32 @@
 // src/components/ServerLanguageSwitcher.tsx
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import { useLocaleRefresh } from "@/hooks/useLocaleRefresh";
 import { useOptionalLanguage } from "@/context/LanguageContext";
 import { Globe } from "lucide-react";
 import { setLocaleCookie } from "@/lib/locale";
+import { chooseBoardLanguage } from "@/lib/board/language-client";
+import { errorText } from "@/lib/board/errors";
 
 interface ServerLanguageSwitcherProps {
   currentLocale: "en" | "es";
   /** "dark" for the dark admin sidebar. */
   tone?: "light" | "dark";
+  /** Admin pages: the choice is saved to the signed-in person's record, not only to this browser. */
+  saveToRecord?: boolean;
 }
 
 export default function ServerLanguageSwitcher({
   currentLocale,
   tone = "light",
+  saveToRecord = false,
 }: ServerLanguageSwitcherProps) {
   const [isChanging, setIsChanging] = useState(false);
   const [locale, setLocale] = useState(currentLocale);
+  // follows a change made elsewhere (the first-visit question, another switcher)
+  useEffect(() => setLocale(currentLocale), [currentLocale]);
   // Admin/portal layouts have no LanguageProvider; public pages do.
   const languageContext = useOptionalLanguage();
   const { refresh } = useLocaleRefresh();
@@ -32,8 +40,18 @@ export default function ServerLanguageSwitcher({
     // Optimistically update UI
     setLocale(newLocale);
 
-    // Set cookie
-    await setLocaleCookie(newLocale);
+    if (saveToRecord) {
+      const failed = await chooseBoardLanguage(newLocale);
+      if (failed) {
+        setLocale(locale);
+        setIsChanging(false);
+        toast.error(errorText(locale, failed));
+        return;
+      }
+    } else {
+      // Set cookie
+      await setLocaleCookie(newLocale);
+    }
     // Keep client pages (LanguageContext) in step, then re-render server components
     // without a reload; the current page stays visible until the new render arrives.
     languageContext?.setLocale(newLocale);

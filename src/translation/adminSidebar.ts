@@ -20,6 +20,7 @@ import {
   Voicemail,
   Smartphone,
 } from "lucide-react";
+import { TERMS } from "@/translation/terms";
 
 export const adminSidebarTranslation = {
   en: {
@@ -31,12 +32,12 @@ export const adminSidebarTranslation = {
     patientPortal: "Patient Portal",
   },
   es: {
-    adminPortal: "Portal de Administración",
-    backToWebsite: "Volver al Sitio",
-    logout: "Cerrar Sesión",
-    menu: "Menú Admin",
+    adminPortal: "Portal de administración",
+    backToWebsite: "Volver al sitio",
+    logout: "Cerrar sesión",
+    menu: "Menú admin",
     adminBadge: "ADMIN",
-    patientPortal: "Portal del Paciente",
+    patientPortal: "Portal del paciente",
   },
 };
 
@@ -104,7 +105,7 @@ export const adminNavItemsTranslation = [
   {
     href: "/admin/audit-logs",
     en: "Audit Log",
-    es: "Registro de Auditoría",
+    es: TERMS.ActivityLog,
     icon: Shield,
   },
   {

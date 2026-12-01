@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { listInactiveHouseholds, INACTIVE_YEARS } from "@/lib/retention";
 import InactiveHouseholdsClient from "@/components/admin/patients/InactiveHouseholdsClient";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export default async function InactiveHouseholdsPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageUsers")) redirect("/admin/dashboard");
-  const locale = (await getLocaleCookie()) === "es" ? "es" : "en";
+  const locale = await getBoardLocale(admin);
   const rows = await listInactiveHouseholds();
   return (
     <InactiveHouseholdsClient

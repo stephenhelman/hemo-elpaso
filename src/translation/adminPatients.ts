@@ -1,3 +1,5 @@
+import { TERMS } from "@/translation/terms";
+
 export const adminPatientsTranslation = {
   en: {
     heading: "Patients",
@@ -55,6 +57,9 @@ export const adminPatientsTranslation = {
     contactError: "Provide at least an email or a phone number.",
     roleAddressError: "That is a role address. Use the person’s own HOEP address.",
     genericError: "Something went wrong.",
+    primaryDxTitle: "Do you have a bleeding disorder, or are you a carrier or caregiver? (optional)",
+    errAttestation: "You need to confirm the statement about age and guardianship to continue.",
+    errMembers: "Please complete every person in your household.",
     consentHistory: "Consent history",
     when: "When", type: "Type", granted: "Granted", method: "Method", version: "Text version",
     activity: "Activity",
@@ -99,19 +104,19 @@ export const adminPatientsTranslation = {
     merge: "Combinar",
     merging: "Combinando…",
     mergeConfirm:
-      "¿Combinar este registro con el más antiguo? Las reservaciones, registros de asistencia y consentimientos pasan al registro más antiguo y este registro se elimina. No se puede deshacer.",
+      `¿Combinar este registro con el más antiguo? Las ${TERMS.rsvps}, las ${TERMS.checkIns} y los consentimientos pasan al registro más antiguo y este registro se elimina. No se puede deshacer.`,
     merged: "Combinado",
     notDuplicate: "No es duplicado",
     confirmationNotSent: "Confirmación no enviada",
     resendConfirmation: "Reenviar",
     confirmationResent: "Confirmación enviada",
     confirmationFailed: "No se pudo enviar",
-    notDuplicateDone: "Marca eliminada",
+    notDuplicateDone: "Marca quitada",
     hiddenDx: "oculto",
     back: "Volver a pacientes",
     newTitle: "Agregar paciente (llamada)",
     newHint:
-      "Ingresa lo que indique la persona que llama. El consentimiento se registra como otorgado por teléfono, por ti.",
+      "Escriba lo que indique la persona que llama. El consentimiento se registra como otorgado por teléfono, por usted.",
     firstName: "Nombre", lastName: "Apellido", email: "Correo", phone: "Teléfono",
     address: "Dirección postal", language: "Idioma preferido",
     familySize: "Tamaño del hogar", diagnoses: "Diagnósticos declarados (hogar)",
@@ -120,20 +125,24 @@ export const adminPatientsTranslation = {
     consentMedia: "Opcional: consentimiento para fotos/video",
     save: "Guardar", saving: "Guardando…", create: "Crear paciente",
     saved: "Guardado", created: "Paciente creado",
-    contactError: "Proporciona al menos un correo o un teléfono.",
-    roleAddressError: "Esa es una dirección de cargo. Use el correo propio de la persona en HOEP.",
+    contactError: "Proporcione al menos un correo o un teléfono.",
+    roleAddressError: `Esa es una dirección de ${TERMS.role}. Use el correo propio de la persona en HOEP.`,
     genericError: "Algo salió mal.",
+    // the board form says these in usted; the public form (translation/household.ts) says tú
+    primaryDxTitle: "¿La persona principal tiene un trastorno hemorrágico, o es portadora/portador o cuidador? (opcional)",
+    errAttestation: "Confirme la declaración sobre edad y tutela para continuar.",
+    errMembers: "Complete los datos de cada persona del hogar.",
     consentHistory: "Historial de consentimientos",
     when: "Cuándo", type: "Tipo", granted: "Otorgado", method: "Método", version: "Versión del texto",
     activity: "Actividad",
-    rsvps: "Reservaciones", checkIns: "Registros de asistencia",
+    rsvps: TERMS.Rsvps, checkIns: TERMS.CheckIns,
     duplicateOf: "Marcado como posible duplicado de",
     duplicatesOfThis: "Registros marcados como duplicados de este",
     danger: "Eliminar paciente",
     dangerText:
-      "Para solicitudes de eliminación. Elimina permanentemente a este paciente y sus reservaciones, registros de asistencia y consentimientos. Escribe DELETE para confirmar.",
+      `Para solicitudes de eliminación. Elimina permanentemente a este paciente y sus ${TERMS.rsvps}, ${TERMS.checkIns} y consentimientos. Escriba DELETE para confirmar.`,
     deleteBtn: "Eliminar permanentemente",
     deleted: "Paciente eliminado",
-    detailsViewed: "Ver esta página queda registrado en el registro de auditoría.",
+    detailsViewed: `Ver esta página queda registrado en el ${TERMS.activityLog}.`,
   },
 };

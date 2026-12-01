@@ -5,9 +5,10 @@ import { maskNumber } from "@/lib/twilio/mode";
 import { OPTIONS } from "./definitions";
 import type { LeftReason, Notice } from "./change";
 import type { BoardPerson, NumbersRemoved } from "./store";
+import { TERMS } from "@/translation/terms";
 
 const WHY: Record<LeftReason, { en: string; es: string }> = {
-  left_board: { en: " Their last board role was removed.", es: " Se retiró su último cargo en la junta." },
+  left_board: { en: " Their last board role was removed.", es: ` Se retiró su último ${TERMS.role} en la junta.` },
   record_deleted: { en: " Their record was deleted.", es: " Se eliminó su registro." },
 };
 const TO_VOICEMAIL = { en: " While the phone line is on, those calls go to voicemail.", es: " Mientras la línea telefónica esté activada, esas llamadas pasan a mensaje de voz." };
@@ -34,7 +35,7 @@ export function noticeLines(notice: Notice, actorName: string, people: BoardPers
   const voicemail = why && notice.cleared?.length ? TO_VOICEMAIL : null;
   return {
     en: `${actorName} removed the duty number ${target}.${why?.en ?? ""}${cleared("en")}${voicemail?.en ?? ""}`,
-    es: `${actorName} eliminó el número de guardia ${target}.${why?.es ?? ""}${cleared("es")}${voicemail?.es ?? ""}`,
+    es: `${actorName} quitó el número de guardia ${target}.${why?.es ?? ""}${cleared("es")}${voicemail?.es ?? ""}`,
   };
 }
 
@@ -77,9 +78,9 @@ export async function notifyEligibilityCleared(patientId: string): Promise<boole
   try {
     const name = await nameOf(patientId);
     return await notifyOfficersOfAdminAction({
-      subjectEn: "Phone settings cleared", subjectEs: "Configuración telefónica borrada",
+      subjectEn: "Phone settings cleared", subjectEs: "Configuración telefónica eliminada",
       linesEn: [`The HOEP email on the record of ${name} changed, so their phone line eligibility was cleared. Their numbers must be verified again, and they must sign the pledge and set their availability again.`],
-      linesEs: [`Cambió el correo de HOEP en el registro de ${name}, así que se borró su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad.`],
+      linesEs: [`Cambió el correo de HOEP en el registro de ${name}, así que se eliminó su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad.`],
     });
   } catch {
     return false;

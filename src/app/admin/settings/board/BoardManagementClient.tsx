@@ -1,6 +1,5 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { mailbox } from "@/lib/site";
 
 import { useState, useCallback } from "react";
@@ -29,6 +28,10 @@ import { roleAddressText } from "@/translation/roleAddresses";
 import { boardRoleText } from "@/translation/boardRoles";
 import { emailInputText } from "@/translation/emailInput";
 import { isLastActiveRole } from "@/lib/board/last-role";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatInSiteZone, formatNumericDate } from "@/lib/datetime";
+import { asLang } from "@/lib/board/language";
+import { errorText } from "@/lib/board/errors";
 
 // -------------------------------------------------------
 // Types
@@ -323,10 +326,7 @@ export default function BoardManagementClient({
                     </div>
                     <p className="text-xs text-neutral-400">
                       Until{" "}
-                      {new Date(record.assignedAt).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE,
-                        month: "short",
-                        year: "numeric",
-                      })}
+                      {formatInSiteZone(record.assignedAt, locale, { month: "short", year: "numeric" })}
                     </p>
                   </div>
                 ))}
@@ -370,6 +370,7 @@ function BoardRoleCard({
   onRemove: (id: string, role: string, name: string) => void;
   getPatientName: (p: BoardRoleRecord["patient"]) => string;
 }) {
+  const locale = useBoardLocale();
   const router = useRouter();
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailValue, setEmailValue] = useState(record?.fromEmail ?? "");
@@ -498,11 +499,7 @@ function BoardRoleCard({
 
           <p className="text-xs text-neutral-400 mt-2">
             Assigned{" "}
-            {new Date(record.assignedAt).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE,
-              month: "long",
-              day: "numeric",
-              year: "numeric",
-            })}{" "}
+            {formatInSiteZone(record.assignedAt, locale, { month: "long", day: "numeric", year: "numeric" })}{" "}
             by {record.assignedBy}
           </p>
 
@@ -793,7 +790,10 @@ function InviteBoardMemberForm({
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("");
+  const [language, setLanguage] = useState<"" | "en" | "es">("");
   const [saving, setSaving] = useState(false);
+  const locale = useBoardLocale();
+  const t = boardRoleText[locale];
 
   const handleSubmit = async () => {
     setSaving(true);
@@ -806,6 +806,7 @@ function InviteBoardMemberForm({
           lastName,
           email,
           role,
+          language,
           fromEmail: ROLE_FROM_EMAILS[role] ?? null,
         }),
       });
@@ -814,7 +815,7 @@ function InviteBoardMemberForm({
         toast.success(invitedMsg(firstName, ROLE_LABELS[role], email), { duration: 10000 });
         onSuccess();
       } else {
-        toast.error(data.error === "role_address" ? roleAddressMsg : data.error === "email_hidden_chars" ? hiddenMsg : data.error || "Failed to invite board member");
+        toast.error(data.error === "role_address" ? roleAddressMsg : data.error === "email_hidden_chars" ? hiddenMsg : data.error === "bad_language" ? errorText(locale, data.error) : data.error || "Failed to invite board member");
       }
     } catch {
       toast.error("Failed to invite board member");
@@ -897,6 +898,22 @@ function InviteBoardMemberForm({
             </optgroup>
           </select>
         </div>
+        <div>
+          <label htmlFor="invite-language" className="block text-sm font-medium text-neutral-700 mb-2">
+            {t.languageLabel} <span className="text-red-500">*</span>
+          </label>
+          <select
+            id="invite-language"
+            value={language}
+            onChange={(e) => setLanguage(asLang(e.target.value) ?? "")}
+            className={input}
+          >
+            <option value="">{t.languageChoose}</option>
+            <option value="es" lang="es">Español</option>
+            <option value="en" lang="en">English</option>
+          </select>
+          <p className="text-xs text-neutral-500 mt-1">{t.languageHelp}</p>
+        </div>
         <div className="flex gap-3 justify-end pt-2">
           <button
             onClick={onCancel}
@@ -906,7 +923,7 @@ function InviteBoardMemberForm({
           </button>
           <button
             onClick={handleSubmit}
-            disabled={saving || !firstName || !lastName || !email || !role}
+            disabled={saving || !firstName || !lastName || !email || !role || !language}
             className="flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-white text-sm font-semibold hover:bg-primary-600 transition-colors disabled:opacity-50"
           >
             {saving ? (
@@ -927,6 +944,7 @@ function InviteBoardMemberForm({
  * that carry household data show a note instead: the President/VP handles those (separation of duties).
  */
 function OrgSignIn({ patient, roleAddressMsg, hiddenMsg }: { patient: BoardRoleRecord["patient"]; roleAddressMsg: string; hiddenMsg: string }) {
+  const locale = useBoardLocale();
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [value, setValue] = useState(patient.email ?? "");
@@ -958,7 +976,7 @@ function OrgSignIn({ patient, roleAddressMsg, hiddenMsg }: { patient: BoardRoleR
     <div className="mt-2 text-xs text-neutral-600">
       <p>
         {patient.orgIdentities.length > 0
-          ? `HOEP sign-in linked (last used ${new Date(patient.orgIdentities[0].lastLoginAt).toLocaleDateString("en-US", { timeZone: "America/Denver" })})`
+          ? `HOEP sign-in linked (last used ${formatNumericDate(patient.orgIdentities[0].lastLoginAt, locale)})`
           : "HOEP sign-in not linked yet. It links the first time they sign in with this email."}
       </p>
       {editing ? (

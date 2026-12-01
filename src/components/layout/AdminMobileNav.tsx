@@ -33,7 +33,7 @@ export default function AdminMobileNav({ locale, items }: Props) {
             </span>
           </Link>
           <div className="flex items-center gap-2">
-            <ServerLanguageSwitcher currentLocale={locale} />
+            <ServerLanguageSwitcher currentLocale={locale} saveToRecord />
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-2 rounded-lg hover:bg-neutral-100 transition-colors"

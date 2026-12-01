@@ -1,4 +1,3 @@
-import { SITE_TIMEZONE } from "@/lib/site";
 import { addressAutocompleteEnabled } from "@/lib/address/server";
 import { emptyAddress } from "@/lib/address/draft";
 import { isUnstructuredAddress } from "@/lib/review/rules";
@@ -25,15 +24,15 @@ import { PATIENT_BOARD_TYPES, MEMBER_BOARD_TYPES } from "@/lib/consent/board-rul
 import { newest } from "@/lib/identity/merge-rules";
 import { currentSmsConsent, smsNeedsReconsent } from "@/lib/consent/sms";
 import { confirmationStatus } from "@/lib/patients/query";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
-import type { Lang } from "@/types";
+import { formatNumericDate, formatNumericDateTime } from "@/lib/datetime";
 
 export default async function PatientDetailPage({ params }: { params: { id: string } }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageUsers")) redirect("/admin/dashboard");
-  const locale = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale = await getBoardLocale(admin);
   const t = adminPatientsTranslation[locale];
   const canPHI = admin.can("canViewPHI");
 
@@ -56,7 +55,7 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
   await auditPatient(admin.id, AuditAction.PATIENT_VIEWED, p.id, "Patient detail viewed");
 
   const cur = currentConsents(p.consentRecords);
-  const fmt = (d: Date) => d.toLocaleString("en-US", { timeZone: SITE_TIMEZONE });
+  const fmt = (d: Date) => formatNumericDateTime(d, locale);
   const lines = (types: readonly string[], rows: typeof p.consentRecords): ConsentLine[] =>
     types.map((type) => ({
       type,
@@ -81,7 +80,7 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
       <div>
         <h1 className="text-3xl font-display font-bold text-neutral-900">{nm(p)}</h1>
         <p className="text-xs text-neutral-400 mt-1">
-          {t.detailsViewed} · {p.source} · {p.createdAt.toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })}
+          {t.detailsViewed} · {p.source} · {formatNumericDate(p.createdAt, locale)}
         </p>
       </div>
 
@@ -180,7 +179,7 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
         <ul className="text-sm text-neutral-600 space-y-1">
           {p.rsvps.map((r) => (
             <li key={r.id}>
-              {locale === "es" ? r.event.titleEs : r.event.titleEn} — {r.event.eventDate.toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })} ({r.attendeeCount})
+              {locale === "es" ? r.event.titleEs : r.event.titleEn} — {formatNumericDate(r.event.eventDate, locale)} ({r.attendeeCount})
               {r.cancelledAt ? <span className="ml-2 text-xs text-neutral-400">{locale === "es" ? "cancelada" : "cancelled"}</span> : !eventHasEnded(r.event) && <CancelRsvpButton patientId={p.id} rsvpId={r.id} locale={locale} />}
             </li>
           ))}

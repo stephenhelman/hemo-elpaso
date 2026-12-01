@@ -88,8 +88,8 @@ check which key was pressed, so it can't do press-1 screening.
 - [ ] Options 1, 2 and 3 each ring the assigned phone, showing HOEP's number.
 - [ ] Press 1 on the answering phone: the two are connected, with nothing extra after hanging up.
 - [ ] **Screening language:** the answering phone hears the prompt, "Press 1" and "Connecting" by the number owner's
-      language, not the caller's menu choice: Spanish only when the owner's record is in Spanish, otherwise English then
-      Spanish. A fallback number that is not a verified duty number hears both.
+      saved board language (the globe button on any admin page), not the caller's menu choice: that one language, or
+      English then Spanish until they have chosen. A fallback number that is not a verified duty number hears both.
 - [ ] Press another key, or nothing: the caller hears the voicemail greeting.
 - [ ] Don't answer, so personal voicemail picks up: the caller hears the voicemail greeting and nothing is left in that
       personal voicemail. (Confirmed 2026-11-27 with the earlier "call again" message: the parent call showed "completed",

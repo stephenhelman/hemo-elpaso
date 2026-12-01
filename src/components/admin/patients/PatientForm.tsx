@@ -71,8 +71,8 @@ export default function PatientForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!v.email.trim() && !v.phone.trim()) return toast.error(t.contactError);
-    if (mode === "create" && !householdComplete(v.members)) return toast.error(h.errMembers);
-    if (mode === "create" && !v.attestation) return toast.error(h.errAttestation);
+    if (mode === "create" && !householdComplete(v.members)) return toast.error(t.errMembers);
+    if (mode === "create" && !v.attestation) return toast.error(t.errAttestation);
     setSaving(true); setBadField(null);
     try {
       const res = await fetch(
@@ -112,9 +112,9 @@ export default function PatientForm({
             : data.field === "contact"
             ? t.contactError
             : data.field === "members" || data.field === "familySize"
-              ? h.errMembers
+              ? t.errMembers
               : data.field === "attestation"
-                ? h.errAttestation
+                ? t.errAttestation
                 : `${t.genericError}${data.field ? ` (${data.field})` : ""}`,
         );
         return;
@@ -191,7 +191,7 @@ export default function PatientForm({
 
       {canViewPHI && (
         <fieldset>
-          <legend className="text-sm font-medium text-neutral-700">{h.primaryDxTitle}</legend>
+          <legend className="text-sm font-medium text-neutral-700">{t.primaryDxTitle}</legend>
           <p className="text-xs text-neutral-500 mb-2">{t.diagnosesNote}</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             {DIAGNOSIS_VALUES.map((d) => (
