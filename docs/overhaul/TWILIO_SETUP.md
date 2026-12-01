@@ -275,3 +275,31 @@ the Call buttons work end to end without any account: nothing rings, and the res
 | `[twilio] rejected request` | The address in the console differs from `TWILIO_WEBHOOK_BASE_URL`, or the token is another account's |
 | `[twilio] not configured` | A variable is missing, or the account is refused (the log says why) |
 | "Test mode. No phone is rung." | `capture` mode, or the duty number isn't in `TWILIO_DEV_ALLOWLIST` |
+
+## Testing a draft menu with a real phone
+
+Use the tunnel setup above (a development subaccount, `TWILIO_MODE=allowlist`). A Vercel preview is not used: previews
+have no Twilio variables, and a protected preview can't receive webhooks. The development number needs no webhook for
+this: each test call carries its own addresses. Cost: about $0.014 a minute plus the spoken text.
+
+1. In `TWILIO_DEV_ALLOWLIST` put **only** the phone that will be the test number.
+2. As admin@ on `http://localhost:3000`: Settings → Phone → Phone menu → Edit. Add that phone as the test number and
+   press **Verify by phone**; answer and type the code.
+3. Start a draft with a ring group, a recorded message and a voicemail. Save.
+4. **Call the test number.** Walk through:
+   - [ ] The test notice (English, Spanish), the greeting, 911, and "For English, press 1. Para español, oprima 2."
+   - [ ] Press 1: the English menu. After pressing, Refresh the page: "Tested on …".
+   - [ ] Ring group: says whether it would ring now, is outside hours, or nobody can be rung. Change the line's hours or
+         duty on the page during the call and choose it again: the answer follows.
+   - [ ] Recorded message: read aloud, then the menu again.
+   - [ ] Voicemail: the greeting, then "a test records nothing". No beep.
+   - [ ] A wrong key: "not one of the choices". No key: the menu twice, then "End of the test".
+   - [ ] Press 0, then 2: the Spanish menu; repeat the three kinds.
+5. **Let voicemail answer:** change a word and save, so the draft reads "Not tested". Call, don't pick up, and let the
+   phone's voicemail take the whole call. Refresh: still not tested.
+6. **Edit mid-call:** call and press 1. Straight away change a menu line and save (the menu is read twice before the call
+   ends on its own), then press a key: "This test can no longer be used."
+7. **A newer test ends an older one:** with a call connected, start another test; the first call refuses its next key.
+8. **Nothing else rang:** in the development console, Monitor → Logs → Calls shows only calls to the test number, with
+   no child calls; Monitor → Logs → Call recordings is empty. Duty phones stayed silent.
+9. Remove the test number if it isn't staying, and take the tunnel address out of `.env.local`.

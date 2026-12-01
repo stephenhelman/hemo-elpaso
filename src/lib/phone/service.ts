@@ -9,6 +9,8 @@ import { CODE_DIGITS, VERIFY_CALL_LIMIT, destinationFor, type OptionKey } from "
 import { notifyRoutingChange } from "./notify";
 import { boardPeople, mutateRouting, readRouting } from "./store";
 import { PHONE_PATHS } from "./ivr";
+import { confirmTestNumber, testNumberWaiting } from "./test-number-service";
+import { readTestNumber } from "./test-number";
 
 export interface Actor { id: string; name: string }
 export type ServiceResult<T = object> = ({ ok: true; noticeSent: boolean } & T) | { ok: false; error: ChangeError | "rate_limited" | "call_failed" | "not_configured" };
@@ -44,11 +46,13 @@ export async function startVerification(actor: Actor, numberId: string, now = ne
   return { ok: true, noticeSent: true, code, captured: call.captured };
 }
 
-/** Is a verification code waiting for this number? (Asked by the webhook before it prompts.) */
-export const verificationWaiting = async (numberId: string, now = new Date()) => challengeOpen(await readRouting(), numberId, now);
+/** Is a verification code waiting for this number, a duty number or the test number? (The webhook asks.) */
+export const verificationWaiting = async (numberId: string, now = new Date()) =>
+  challengeOpen(await readRouting(), numberId, now) || (await testNumberWaiting(numberId, now));
 
 /** The digits typed on the called phone (webhook). */
 export async function confirmVerification(numberId: string, digits: string, now = new Date()): Promise<CodeOutcome> {
+  if ((await readTestNumber())?.id === numberId) return confirmTestNumber(numberId, digits, now);
   let outcome: CodeOutcome = "closed";
   const r = await mutateRouting({ type: "system", id: null }, (routing): Change => {
     const answer = answerChallenge(routing, numberId, digits, now);

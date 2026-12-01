@@ -34,6 +34,8 @@ import { ROUTING_KEY, readRouting } from "../src/lib/phone/store";
 import { encryptCaller } from "../src/lib/phone/caller";
 import { restorePhoneSystem, savePhoneSystem, setPhoneSystem } from "./_phone-flag";
 import { PLEDGE_VERSION } from "../src/content/legal/pledge";
+import { TEST_NUMBER_KEY } from "../src/lib/phone/menu/lines";
+import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
 import { CLIENT_REPORT_LIMIT } from "../src/lib/flyers/client-report";
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { readR2Config } from "../src/lib/r2-config";
@@ -286,6 +288,57 @@ test("production build: the Phone menu page shows version 1 to admin@, the Presi
   } finally {
     if (before === undefined) await prisma.appSetting.delete({ where: { key: ROUTING_KEY } });
     else await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: before as never } });
+  }
+});
+
+test("production build: the menu editing page is admin@'s alone: draft, test number, a captured test, and discard", async () => {
+  const email = `${tag}.editadmin@${domain}`;
+  const account = await prisma.patient.create({ data: { email, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Edit", lastName: tag } } } });
+  patients.push(account.id);
+  subs.push(`google-oauth2|${tag}editadmin`);
+  const adminCookie = await cookieFor(`google-oauth2|${tag}editadmin`, email);
+  const send = (method: string, path: string, cookie: string, body?: unknown) =>
+    fetch(`${BASE}/api/admin/settings/phone-menu/${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
+  const startedAt = new Date();
+  const setAside = await prisma.phoneMenuVersion.findMany({ where: { status: { in: ["draft", "submitted"] } }, select: { id: true, status: true } });
+  for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: "discarded" } });
+  const numberBefore = await prisma.appSetting.findUnique({ where: { key: TEST_NUMBER_KEY } });
+  await prisma.appSetting.deleteMany({ where: { key: TEST_NUMBER_KEY } });
+  try {
+    const writes: [string, string][] = [["POST", "draft"], ["PUT", "draft"], ["DELETE", "draft"], ["PUT", "duty"], ["PUT", "hours"], ["POST", "test-number"], ["DELETE", "test-number"], ["POST", "test-number/verify"], ["POST", "test"]];
+    for (const [method, path] of writes) {
+      for (const [who, cookie] of [["President", president], ["Secretary", secretary]] as const) assert.equal((await send(method, path, cookie, {})).status, 403, `${who} ${method} ${path}`);
+    }
+    const away = await get("/admin/settings/phone/menu/edit", president);
+    assert.ok(!(await away.text()).includes("Edit the phone menu"), `the President gets no editing page (${away.status})`);
+
+    const made = await send("POST", "draft", adminCookie, { fromId: VERSION_ONE_ID });
+    assert.equal(made.status, 200, `${made.status}\n${serverLog.slice(-1500)}`);
+    const { versionId } = await made.json();
+    assert.equal((await send("POST", "draft", adminCookie, { fromId: VERSION_ONE_ID })).status, 409);
+    assert.equal((await send("POST", "test-number", adminCookie, { number: "915-555-0175" })).status, 200);
+    assert.equal((await send("PUT", "draft", adminCookie, { versionId, revision: 1, definition: versionOne() })).status, 200);
+    const test = await send("POST", "test", adminCookie, { versionId, revision: 2 });
+    assert.deepEqual(await test.json(), { ok: true, captured: true, counted: true });
+
+    for (const [lang, words] of [["en", ["Edit the phone menu", "Draft version", "Test call", "Tested on", "Who answers the new menu", "0175"]], ["es", ["Editar el menú telefónico", "Borrador: versión", "Llamada de prueba", "Se probó el", "Quién atiende el menú nuevo"]]] as const) {
+      const res = await get("/admin/settings/phone/menu/edit", `${adminCookie}; locale=${lang}`);
+      const html = await res.text();
+      assert.equal(res.status, 200, `${lang}: ${res.status}\n${serverLog.slice(-1500)}`);
+      notBroken(html, `settings/phone/menu/edit (${lang})`);
+      for (const w of words) assert.ok(html.includes(w), `${lang}: ${w}`);
+      assert.ok(!/555-?0175(?![0-9])/.test(html), "the test number is masked");
+    }
+    const menuPage = await (await get("/admin/settings/phone/menu", president)).text();
+    assert.ok(menuPage.includes("is open") && !menuPage.includes('href="/admin/settings/phone/menu/edit"'), "the President sees there is a draft, with no way to edit it");
+    assert.equal((await send("DELETE", "draft", adminCookie, { versionId })).status, 200);
+  } finally {
+    await prisma.phoneMenuVersion.deleteMany({ where: { createdById: account.id } });
+    for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: v.status } });
+    await prisma.appSetting.deleteMany({ where: { OR: [{ key: TEST_NUMBER_KEY }, { key: { startsWith: `${RATE_LIMIT_PREFIX}phone.menu_test.`, endsWith: account.id } }] } });
+    if (numberBefore) await prisma.appSetting.create({ data: { key: TEST_NUMBER_KEY, value: numberBefore.value as never } });
+    await prisma.auditLog.deleteMany({ where: { resourceType: { in: ["PhoneMenuVersion", "PhoneTestNumber"] }, createdAt: { gte: startedAt } } });
+    await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
   }
 });
 

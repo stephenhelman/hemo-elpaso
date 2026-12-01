@@ -110,6 +110,23 @@ Setting someone up, in this order:
 - Changing someone's role: add the new one **before** removing the old one, or their numbers are removed and must be
   added and verified again.
 
+## Phone menu test number
+
+One number, belonging to whoever holds the settings account (admin@): their own phone. Test calls of a draft menu ring it
+and nothing else. It is not a duty number and the phone line never rings it.
+
+- Add it: admin@ → Settings → Phone → Phone menu → "Edit the draft, duty and test number" → **Test number** → Add, then
+  **Verify by phone** and type the code on that phone. The officers are emailed about each change.
+- Put only your own phone there. A test call plays the draft menu to whoever answers.
+
+**When the settings-account holder changes** (the Workspace admin@ password and two-factor move to another person):
+
+1. The outgoing holder, or the new one on first sign-in: **Remove** the test number.
+2. The new holder adds and verifies their own.
+3. Confirm the officers received the two emails.
+
+The site cannot tell that the person behind the account changed, so this step is by hand.
+
 ## Calls from the website: day to day
 
 - Who: the President and Vice President; the Secretary and Treasurer only if admin@ gives them the permission (Settings →

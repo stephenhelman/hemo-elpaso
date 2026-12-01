@@ -27,6 +27,15 @@ export const PROMPT_TEXT = {
   menu_officer: { en: "To speak with an officer, press 3.", es: `Para hablar con un ${TERMS.officer}, oprima 3.` },
   // the new menu (./menu, not on the line yet): the locked language step
   menu_language: { en: "For English, press 1.", es: "Para español, oprima 2." },
+  // heard only on a test call of a draft menu (./menu/test-player.ts), by the settings account's own test number
+  test_intro: { en: "This is a test of the draft phone menu. Nobody will be rung and nothing will be recorded.", es: "Esta es una prueba del borrador del menú telefónico. No sonará ningún teléfono y no se grabará nada." },
+  test_ring_open: { en: "In a live call, the person on duty for this choice would be rung now.", es: "En una llamada real, ahora sonaría el teléfono de quien está de guardia para esta opción." },
+  test_ring_closed: { en: "In a live call, nobody would be rung now: it is outside this choice's hours. The caller would go to voicemail.", es: "En una llamada real, ahora no sonaría ningún teléfono: está fuera del horario de esta opción. La llamada pasaría a mensaje de voz." },
+  test_ring_nobody: { en: "In a live call, nobody can be rung for this choice. The caller would go to voicemail.", es: "En una llamada real, nadie puede recibir llamadas para esta opción. La llamada pasaría a mensaje de voz." },
+  test_voicemail: { en: "In a live call, the caller would leave a message here. A test records nothing.", es: "En una llamada real, aquí se dejaría un mensaje. En la prueba no se graba nada." },
+  test_back_language: { en: "To change language in this test, press 0.", es: "Para cambiar de idioma en esta prueba, oprima 0." },
+  test_stale: { en: "This test can no longer be used. Check the website. Goodbye.", es: "Esta prueba ya no se puede usar. Revise el sitio web. Adiós." },
+  test_end: { en: "End of the test. Goodbye.", es: "Fin de la prueba. Adiós." },
   invalid: { en: "That is not one of the choices.", es: "Esa no es una de las opciones." },
   goodbye: { en: "We did not get your choice. Please call again. Goodbye.", es: "No recibimos su opción. Por favor llame de nuevo. Adiós." },
   // nobody could be reached and no message can be taken

@@ -5,13 +5,16 @@
 import { menuChoiceText, menuScreenText, promptText, type PromptId } from "../prompts";
 import { MENU_LANGS, type MenuDefinition, type MenuLang, type MenuOption } from "./definition";
 
-export interface Spoken { lang: MenuLang; text: string }
+/** `prompt`: one of our fixed prompts (a recording may replace it on a call); absent: the menu's own words. */
+export interface Spoken { lang: MenuLang; text: string; prompt?: PromptId }
 
-const say = (id: PromptId, lang: MenuLang): Spoken => ({ lang, text: promptText(id, lang) });
+const say = (id: PromptId, lang: MenuLang): Spoken => ({ lang, text: promptText(id, lang), prompt: id });
 
-/** Before any choice: locked, the same for every version. Greeting and 911, then the language step. */
-export const openingScript = (): Spoken[] =>
-  (["welcome", "emergency", "menu_language"] as const).flatMap((id) => MENU_LANGS.map((lang) => say(id, lang)));
+/** Before any choice: locked, the same for every version. Greeting and 911 in English, then in Spanish, then the language step. */
+export const openingScript = (): Spoken[] => [
+  ...MENU_LANGS.flatMap((lang) => (["welcome", "emergency"] as const).map((id) => say(id, lang))),
+  ...MENU_LANGS.map((lang) => say("menu_language", lang)),
+];
 
 export type Outcome =
   /** The person on duty is rung. Whoever picks up hears this in THEIR language and presses 1; otherwise voicemail. */
