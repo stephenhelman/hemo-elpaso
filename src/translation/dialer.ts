@@ -1,6 +1,7 @@
 /** Words for the board dialer (components/dialer). Spanish is listed for review in docs/overhaul/ES_REVIEW.md. */
 import type { DialOutcome, DialPurpose } from "@/lib/dialer/rules";
 import type { EndReason, Problem } from "@/lib/dialer/state";
+import { TERMS } from "@/translation/terms";
 
 export const dialerText = {
   en: {
@@ -21,7 +22,7 @@ export const dialerText = {
     ringMe: "Llamar a mi teléfono", ringMeAnyway: "Llamar de todos modos: a mi teléfono", ringMeHint: "Primero suena su teléfono. Oprima 1 y llamamos a la familia. Así cada minuto cuesta más.",
     cancel: "Cancelar", close: "Cerrar", finishFirst: "Primero termine la llamada actual y guarde su resultado.",
     afterHours: (time: string) => `En El Paso son las ${time}, fuera del horario de llamadas (9 a.m. a 8 p.m.). Llame solo si la familia lo espera.`,
-    allowMic: "Permita el micrófono si el navegador lo pide.", connecting: "Conectando…", ringing: "Sonando…", connected: "Conectado",
+    allowMic: "Permita el micrófono si el navegador lo pide.", connecting: `${TERMS.connecting}…`, ringing: "Sonando…", connected: "Conectado",
     reconnecting: "Se perdió la conexión. Intentando reconectar…", keepOpen: "Deje esta página abierta y la pantalla encendida durante la llamada.",
     mute: "Silenciar", unmute: "Activar micrófono", muted: "Su micrófono está apagado.", keypad: "Teclado", hideKeypad: "Ocultar teclado", hangUp: "Colgar", pressed: "Marcado",
     ownRinging: (n: string) => `Llamando a su teléfono ${n}. Conteste y oprima 1.`, ownCalling: "Llamando a la familia…",

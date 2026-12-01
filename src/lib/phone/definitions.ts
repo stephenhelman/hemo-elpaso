@@ -10,6 +10,7 @@
  */
 import { siteParts, siteWeekdayHour } from "@/lib/datetime";
 import { toUsE164 } from "@/lib/twilio/mode";
+import { TERMS } from "@/translation/terms";
 
 export const OPTION_KEYS = ["events", "spanish", "officer"] as const;
 export type OptionKey = (typeof OPTION_KEYS)[number];
@@ -24,7 +25,7 @@ export interface OptionDef {
 export const OPTIONS: Record<OptionKey, OptionDef> = {
   events: { digit: "1", languages: ["en"], label: { en: "1 · Events (English)", es: "1 · Eventos (inglés)" } },
   spanish: { digit: "2", languages: ["es"], label: { en: "2 · Spanish", es: "2 · Español" } },
-  officer: { digit: "3", languages: ["en", "es"], label: { en: "3 · Officer", es: "3 · Directivo" } },
+  officer: { digit: "3", languages: ["en", "es"], label: { en: "3 · Officer", es: `3 · ${TERMS.officer[0].toUpperCase()}${TERMS.officer.slice(1)}` } },
 };
 export const optionForDigit = (digit: unknown): OptionKey | null => OPTION_KEYS.find((k) => OPTIONS[k].digit === digit) ?? null;
 

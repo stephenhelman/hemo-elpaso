@@ -1,8 +1,9 @@
 import { getSession } from "@/lib/auth0";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
+import BoardLocaleProvider from "@/components/admin/BoardLocaleProvider";
+import LanguageQuestion from "@/components/admin/LanguageQuestion";
 import { redirect } from "next/navigation";
 import AdminSidebar from "@/components/admin/AdminSidebar";
-import { Lang } from "@/types";
 import { UserProvider } from "@auth0/nextjs-auth0/client";
 import { inter, poppins, bonum } from "@/lib/fonts";
 import "@/app/globals.css";
@@ -19,7 +20,6 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await getSession();
-  const locale = (await getLocaleCookie()) as Lang;
 
   if (!session?.user) {
     redirect("/api/auth/login?returnTo=/admin/dashboard");
@@ -30,6 +30,8 @@ export default async function AdminLayout({
   if (!admin) {
     redirect("/");
   }
+
+  const locale = await getBoardLocale(admin);
 
   // The dialer: for canUseDialer with the phone_dialer switch on. "Ring my phone" needs a verified duty number (only its
   // masked form reaches the page).
@@ -49,10 +51,13 @@ export default async function AdminLayout({
           {/* Admin chrome only: the sidebar (lg+) or the fixed admin bar (below lg, hence pt-14). Never the public Navbar/Footer. */}
           <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64 overflow-x-clip">
             <UserProvider>
-              <DialerProvider enabled={dialer} ownPhone={duty ? maskNumber(duty) : null} locale={locale === "es" ? "es" : "en"}>{children}</DialerProvider>
+              <BoardLocaleProvider locale={locale} saved={admin.boardLanguage}>
+                <DialerProvider enabled={dialer} ownPhone={duty ? maskNumber(duty) : null} locale={locale}>{children}</DialerProvider>
+              </BoardLocaleProvider>
             </UserProvider>
           </main>
         </div>
+        {!admin.boardLanguage && <LanguageQuestion />}
         <ToastProvider />
       </body>
     </html>

@@ -9,18 +9,18 @@ export const eventTopicEnum = {
   },
   FUNDRAISING: {
     en: "Fundraising",
-    es: "Recaudación de Fondos",
+    es: "Recaudación de fondos",
   },
   ADVOCACY: {
     en: "Advocacy",
     es: "Defensa",
   },
   YOUTH: { en: "Youth", es: "Juventud" },
-  FAMILY_SUPPORT: { en: "Family Support", es: "Apoyo Familiar" },
-  MEDICAL_UPDATE: { en: "Medical Update", es: "Actualización Medica" },
+  FAMILY_SUPPORT: { en: "Family Support", es: "Apoyo familiar" },
+  MEDICAL_UPDATE: { en: "Medical Update", es: "Actualización médica" },
   FINANCIAL_ASSISTANCE: {
     en: "Financial Assistance",
-    es: "Asistencia Financiera",
+    es: "Asistencia financiera",
   },
 };
 

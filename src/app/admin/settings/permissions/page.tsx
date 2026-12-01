@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { prisma } from "@/lib/db";
 import { PERMISSION_CATALOG, ROLE_KEYS } from "@/lib/permission-catalog";
 import { LOCK_TEXT, cellLock } from "@/lib/permission-rules";
@@ -15,7 +15,7 @@ export default async function PermissionsPage() {
   if (!admin) redirect("/");
   if (!admin.can("canManagePermissions")) redirect("/admin/dashboard");
 
-  const locale: Lang = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale: Lang = await getBoardLocale(admin);
   let loadError = false;
   let matrix = (await readMatrixFresh().catch(() => { loadError = true; return null; }))?.matrix;
   if (!matrix) matrix = (await import("@/lib/permission-catalog")).DEFAULT_MATRIX;

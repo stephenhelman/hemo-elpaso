@@ -1,3 +1,5 @@
+import { TERMS } from "@/translation/terms";
+
 /** The "My phone" page (a board member's own phone line settings). The pledge's words are content/legal/pledge.ts. */
 export const myPhoneText = {
   en: {
@@ -56,7 +58,7 @@ export const myPhoneText = {
     ready: "El nuevo menú podría llamarle ahora mismo.",
     notReady: "El nuevo menú no le llamaría ahora mismo:",
     gaps: {
-      not_board: "No tiene un cargo activo en la junta.",
+      not_board: `No tiene un ${TERMS.role} activo en la junta.`,
       no_pledge: "Firme el compromiso de confidencialidad.",
       no_number: "No tiene un número verificado. Pida a la cuenta de administración que lo agregue y verifique.",
       no_language: "Elija al menos un idioma en el que pueda atender llamadas.",
@@ -66,8 +68,8 @@ export const myPhoneText = {
     signedOn: "Firmó la versión {version} el {date}.",
     nameLabel: "Escriba su nombre completo para firmar",
     sign: "Firmar el compromiso",
-    signed: "Firmado. Se avisó a los directivos.",
-    signedNoNotice: "Firmado, pero no se envió el correo a los directivos.",
+    signed: `Firmado. Se avisó a los ${TERMS.officers}.`,
+    signedNoNotice: `Firmado, pero no se envió el correo a los ${TERMS.officers}.`,
     settings: "Llamadas",
     languages: "Idiomas en los que puedo atender llamadas",
     english: "Inglés",

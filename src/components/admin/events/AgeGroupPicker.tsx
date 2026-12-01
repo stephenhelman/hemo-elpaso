@@ -1,6 +1,7 @@
 "use client";
 
 import { AGE_GROUPS, ageGroupLabels } from "@/lib/households/constants";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 /** Event age-group targeting. Empty = any age. Values match HouseholdMember.ageGroup. */
 export default function AgeGroupPicker({
@@ -10,6 +11,7 @@ export default function AgeGroupPicker({
   value: string[];
   onChange: (v: string[]) => void;
 }) {
+  const locale = useBoardLocale();
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
       {AGE_GROUPS.map((a) => (
@@ -24,7 +26,7 @@ export default function AgeGroupPicker({
               : "border-neutral-200 hover:border-primary-200"
           }`}
         >
-          {ageGroupLabels[a].en}
+          {ageGroupLabels[a][locale]}
         </button>
       ))}
     </div>

@@ -1,4 +1,3 @@
-import { SITE_TIMEZONE } from "@/lib/site";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle, Printer, Users, XCircle } from "lucide-react";
@@ -10,6 +9,9 @@ import { StatCard } from "@/components/ui/StatCard";
 import { PATIENT_ONLY } from "@/lib/patients/query";
 import { ATTENDEE_WITH_MEMBER, mapPeople, type RsvpPerson } from "@/lib/rsvp/people";
 import { relationshipLabels, type Relationship } from "@/lib/households/constants";
+import { formatEventDateTime, formatEventTime, formatNumericDate } from "@/lib/datetime";
+import { getBoardLocale } from "@/lib/board/locale";
+import type { BoardLang } from "@/lib/board/language";
 
 export default async function EventAttendeesPage({
   params,
@@ -21,6 +23,7 @@ export default async function EventAttendeesPage({
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({
     where: { id: params.id },
@@ -73,7 +76,7 @@ export default async function EventAttendeesPage({
             </Link>
           </div>
           <p className="text-neutral-500">
-            {new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, weekday: "long", month: "long", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}
+            {formatEventDateTime(event.eventDate, locale)}
           </p>
         </div>
 
@@ -110,8 +113,8 @@ export default async function EventAttendeesPage({
                           Party of {r.attendeeCount} · {r.source}
                           {r.patient.contactProfile?.phone ? ` · ${r.patient.contactProfile.phone}` : ""}
                         </p>
-                        <PeopleLine people={peopleOf(r)} guests={r.guestCount} />
-                        <p className="text-xs text-neutral-400 mt-1">RSVP&apos;d {new Date(r.rsvpDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })}</p>
+                        <PeopleLine locale={locale} people={peopleOf(r)} guests={r.guestCount} />
+                        <p className="text-xs text-neutral-400 mt-1">RSVP&apos;d {formatNumericDate(r.rsvpDate, locale)}</p>
                       </div>
                       <ManualCheckInButton rsvpId={r.id} eventId={event.id} isCheckedIn={false} patientName={nm(r.patient)} />
                     </div>
@@ -142,9 +145,9 @@ export default async function EventAttendeesPage({
                           <p className="text-sm text-neutral-500">
                             {c.headcount ?? r?.attendeeCount ?? 1} present{r ? ` (RSVP'd ${r.attendeeCount})` : " (walk-in)"}
                           </p>
-                          {r && <PeopleLine people={peopleOf(r)} guests={r.guestCount} showCheckedIn guestsIn={c.guestsCheckedIn} />}
+                          {r && <PeopleLine locale={locale} people={peopleOf(r)} guests={r.guestCount} showCheckedIn guestsIn={c.guestsCheckedIn} />}
                           <p className="text-xs text-neutral-400 mt-1">
-                            Checked in {new Date(c.checkInTime).toLocaleTimeString("en-US", { timeZone: SITE_TIMEZONE, hour: "numeric", minute: "2-digit" })}
+                            Checked in {formatEventTime(c.checkInTime, locale)}
                           </p>
                         </div>
                         <ManualCheckInButton checkInId={c.id} eventId={c.eventId} patientName={nm(c.patient)} isCheckedIn={true} />
@@ -162,14 +165,14 @@ export default async function EventAttendeesPage({
 }
 
 /** First names, relationship and a NO PHOTOS marker per person; guests as a count. */
-function PeopleLine({ people, guests, showCheckedIn = false, guestsIn = 0 }: { people: RsvpPerson[]; guests: number; showCheckedIn?: boolean; guestsIn?: number }) {
+function PeopleLine({ locale, people, guests, showCheckedIn = false, guestsIn = 0 }: { locale: BoardLang; people: RsvpPerson[]; guests: number; showCheckedIn?: boolean; guestsIn?: number }) {
   return (
     <ul className="mt-1 text-sm text-neutral-600 space-y-0.5">
       {people.map((p) => (
         <li key={p.attendeeId} className="flex items-center gap-2 flex-wrap">
           {showCheckedIn && <span className={p.checkedIn ? "text-green-600" : "text-neutral-300"}>{p.checkedIn ? "✔" : "○"}</span>}
           <span>{p.name}</span>
-          {p.relationship && <span className="text-neutral-400">{relationshipLabels[p.relationship as Relationship]?.en ?? p.relationship}</span>}
+          {p.relationship && <span className="text-neutral-400">{relationshipLabels[p.relationship as Relationship]?.[locale] ?? p.relationship}</span>}
           {p.noPhotos && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">NO PHOTOS</span>}
         </li>
       ))}

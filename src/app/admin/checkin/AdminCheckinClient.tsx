@@ -1,6 +1,5 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import {
@@ -13,6 +12,7 @@ import QrScanner from "@/components/admin/QrScanner";
 import GuestList from "@/components/admin/GuestList";
 import WalkInForm from "@/components/admin/WalkInForm";
 import { Lang } from "@/types";
+import { formatEventDate } from "@/lib/datetime";
 
 interface Props {
   locale: Lang;
@@ -124,12 +124,7 @@ export default function AdminCheckinClient({ locale, preselectedEventId, initial
                       {event.titleEn}
                     </h3>
                     <p className="text-sm text-neutral-500 mb-3">
-                      {new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE,
-                        weekday: "long",
-                        year: "numeric",
-                        month: "long",
-                        day: "numeric",
-                      })}
+                      {formatEventDate(event.eventDate, locale)}
                     </p>
                     <div className="flex items-center gap-2 text-sm text-neutral-600">
                       <Users className="w-4 h-4" />
@@ -172,7 +167,7 @@ export default function AdminCheckinClient({ locale, preselectedEventId, initial
               <div className="bg-primary-50 rounded-xl border border-primary-200 p-4">
                 <h3 className="font-semibold text-primary-900 mb-1">{selectedEventData.titleEn}</h3>
                 <p className="text-sm text-primary-700">
-                  {new Date(selectedEventData.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                  {formatEventDate(selectedEventData.eventDate, locale)}
                 </p>
               </div>
             )}

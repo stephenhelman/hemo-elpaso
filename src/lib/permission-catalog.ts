@@ -1,3 +1,5 @@
+import { TERMS } from "@/translation/terms";
+
 /**
  * The permission catalog and the role list. PURE: no DB, no Next, so it is unit-testable and importable anywhere.
  *
@@ -25,7 +27,7 @@ export const PERMISSION_CATALOG = [
   { key: "canSendBulkEmails", category: "data", phi: false, label: { en: "Send bulk emails", es: "Enviar correos masivos" } },
   { key: "canSendIndividualEmails", category: "data", phi: false, label: { en: "Send individual emails", es: "Enviar correos individuales" } },
   { key: "canManageEmailTemplates", category: "data", phi: false, label: { en: "Edit email templates", es: "Editar plantillas de correo" } },
-  { key: "canViewAuditLogs", category: "data", phi: true, label: { en: "View the audit log", es: "Ver el registro de auditoría" } },
+  { key: "canViewAuditLogs", category: "data", phi: true, label: { en: "View the audit log", es: `Ver el ${TERMS.activityLog}` } },
   { key: "canManageVolunteers", category: "data", phi: false, label: { en: "Manage volunteers", es: "Administrar voluntarios" } },
   { key: "canManageSettings", category: "settings", phi: false, label: { en: "Manage site settings", es: "Administrar la configuración del sitio" } },
   { key: "canManageFeatureToggles", category: "settings", phi: false, label: { en: "Manage feature toggles", es: "Administrar funciones activables" } },
@@ -34,7 +36,7 @@ export const PERMISSION_CATALOG = [
   { key: "canAssignBoardRoles", category: "settings", phi: false, label: { en: "Assign board roles", es: "Asignar cargos de la junta" } },
   { key: "canSwapPhoneDuty", category: "data", phi: false, label: { en: "Change who is on phone duty", es: "Cambiar quién atiende el teléfono" } },
   { key: "canUseDialer", category: "data", phi: false, label: { en: "Call families from the website (HOEP’s number)", es: "Llamar a familias desde el sitio web (número de HOEP)" } },
-  { key: "canListenVoicemail", category: "data", phi: true, label: { en: "Listen to and delete voicemail, and see callers’ numbers (health information)", es: "Escuchar y borrar mensajes de voz y ver los números de quienes llaman (información de salud)" } },
+  { key: "canListenVoicemail", category: "data", phi: true, label: { en: "Listen to and delete voicemail, and see callers’ numbers (health information)", es: "Escuchar y eliminar mensajes de voz y ver los números de quienes llaman (información de salud)" } },
   { key: "canManagePhoneRouting", category: "settings", phi: false, label: { en: "Manage phone numbers and call routing", es: "Administrar números y desvío de llamadas" } },
   { key: "canEditSiteContent", category: "settings", phi: false, label: { en: "Edit site content (Sanity)", es: "Editar el contenido del sitio (Sanity)" } },
 ] as const;

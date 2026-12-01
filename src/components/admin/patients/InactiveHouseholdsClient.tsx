@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import { SITE_TIMEZONE } from "@/lib/site";
+import { formatShortDate } from "@/lib/datetime";
+import { TERMS } from "@/translation/terms";
 
 type Row = { id: string; name: string; lastActivity: string; contactedAt: string | null };
 
@@ -21,12 +22,12 @@ const T = {
   },
   es: {
     title: "Hogares inactivos",
-    intro: (y: number) => `Hogares sin confirmación de asistencia, registro de entrada ni cambios en ${y} años. La Política de Privacidad dice que primero nos comunicamos y solo borramos si no hay respuesta. Aquí no se borra nada automáticamente.`,
+    intro: (y: number) => `Hogares sin ${TERMS.rsvp} de asistencia, ${TERMS.checkIn} ni cambios en ${y} años. La Política de privacidad dice que primero nos comunicamos y solo eliminamos si no hay respuesta. Aquí no se elimina nada automáticamente.`,
     empty: "No hay hogares inactivos.",
     name: "Hogar", last: "Última actividad", status: "Estado", actions: "Acciones",
     notContacted: "Sin contactar", contacted: (d: string) => `Contactado el ${d}`,
-    mark: "Marcar como contactado", del: "Borrar", view: "Abrir",
-    delAsk: (n: string) => `¿Borrar de forma permanente el hogar "${n}" y todo lo relacionado (miembros, consentimientos, confirmaciones, registros de entrada)? No se puede deshacer.`,
+    mark: "Marcar como contactado", del: TERMS.Delete, view: "Abrir",
+    delAsk: (n: string) => `¿Eliminar de forma permanente el hogar "${n}" y todo lo relacionado (miembros, consentimientos, ${TERMS.rsvps}, ${TERMS.checkIns})? No se puede deshacer.`,
     done: "Listo", err: "Algo salió mal",
   },
 } as const;
@@ -36,7 +37,7 @@ export default function InactiveHouseholdsClient({ rows: initial, locale, years 
   const router = useRouter();
   const [rows, setRows] = useState(initial);
   const [busy, setBusy] = useState<string | null>(null);
-  const fmt = (iso: string) => new Date(iso).toLocaleDateString(locale === "es" ? "es-US" : "en-US", { timeZone: SITE_TIMEZONE, year: "numeric", month: "short", day: "numeric" });
+  const fmt = (iso: string) => formatShortDate(iso, locale);
 
   const mark = async (r: Row) => {
     setBusy(r.id);

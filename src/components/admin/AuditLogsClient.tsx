@@ -1,10 +1,10 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Search, ChevronLeft, ChevronRight, Shield } from "lucide-react";
 import { Lang } from "@/types";
+import { formatCount, formatEventTime, formatShortDate } from "@/lib/datetime";
 
 interface AuditLogEntry {
   id: string;
@@ -42,6 +42,7 @@ export default function AuditLogsClient({
   currentPage,
   allActions,
   currentFilters,
+  locale,
 }: Props) {
   const router = useRouter();
   const [filters, setFilters] = useState({
@@ -92,7 +93,7 @@ export default function AuditLogsClient({
               Audit Log
             </h1>
             <p className="text-sm text-neutral-500">
-              {total.toLocaleString()} entries — read-only
+              {formatCount(total, locale)} entries — read-only
             </p>
           </div>
         </div>
@@ -222,8 +223,8 @@ export default function AuditLogsClient({
                     return (
                       <tr key={log.id} className="hover:bg-neutral-50 transition-colors">
                         <td className="px-4 py-3 whitespace-nowrap text-neutral-500 text-xs">
-                          <div>{ts.toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, month: "short", day: "numeric", year: "numeric" })}</div>
-                          <div className="text-neutral-400">{ts.toLocaleTimeString("en-US", { timeZone: SITE_TIMEZONE, hour: "numeric", minute: "2-digit" })}</div>
+                          <div>{formatShortDate(ts, locale)}</div>
+                          <div className="text-neutral-400">{formatEventTime(ts, locale)}</div>
                         </td>
                         <td className="px-4 py-3">
                           <span className="inline-block px-2 py-0.5 rounded-md bg-neutral-100 text-neutral-700 text-xs font-mono">

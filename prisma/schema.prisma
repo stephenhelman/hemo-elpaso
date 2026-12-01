@@ -306,6 +306,9 @@ model Patient {
   email             String? // stored lowercased + trimmed; not unique (duplicates flagged via possibleDuplicateOfId)
   role              String   @default("patient")
   preferredLanguage String   @default("en")
+  // A board member's own language for the admin side, its notices and phone prompts ("en" | "es"). null = not chosen.
+  // Not preferredLanguage: that one is the household's, and its "en" default can't tell a choice from no choice.
+  boardLanguage     String?
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

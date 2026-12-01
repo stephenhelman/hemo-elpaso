@@ -7,6 +7,7 @@
  * languages: whoever answers must understand "press 1", or the family's call goes to voicemail. The number is never
  * logged.
  */
+import { asLang } from "@/lib/board/language";
 import { prisma } from "@/lib/db";
 import type { VoiceLang } from "@/lib/twilio/twiml";
 import { readRouting } from "./store";
@@ -15,15 +16,12 @@ export const BOTH_LANGUAGES: readonly VoiceLang[] = ["en", "es"];
 /** Twilio gives up on a webhook after 15 seconds, and the caller is waiting. */
 export const ANSWERER_TIMEOUT_MS = 3000;
 
-/**
- * The known language of a verified duty number's owner, or null. preferredLanguage defaults to "en" on every record,
- * so "en" doesn't show that anyone chose it; only "es" says something about the person.
- */
+/** The saved board language of a verified duty number's owner, or null when they haven't chosen one. */
 export async function ownerLanguage(number: string): Promise<VoiceLang | null> {
   const owner = (await readRouting()).numbers.find((n) => n.number === number && n.verifiedAt)?.ownerId;
   if (!owner) return null;
-  const p = await prisma.patient.findUnique({ where: { id: owner }, select: { preferredLanguage: true } });
-  return p?.preferredLanguage === "es" ? "es" : null;
+  const p = await prisma.patient.findUnique({ where: { id: owner }, select: { boardLanguage: true } });
+  return asLang(p?.boardLanguage);
 }
 
 /** One language when it is known, otherwise both. Never empty. */

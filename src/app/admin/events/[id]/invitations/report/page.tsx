@@ -5,13 +5,15 @@ import { AuditAction } from "@prisma/client";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { SITE_TIMEZONE } from "@/lib/site";
 import { buildInvitationReport, reasonLabel, triggerLabel } from "@/lib/invitations/report";
+import { formatInSiteZone } from "@/lib/datetime";
+import { getBoardLocale } from "@/lib/board/locale";
+import type { BoardLang } from "@/lib/board/language";
 
 export const dynamic = "force-dynamic";
 
-const when = (d: Date) =>
-  d.toLocaleString("en-US", { timeZone: SITE_TIMEZONE, month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (d: Date, locale: BoardLang) =>
+  formatInSiteZone(d, locale, { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 
 /**
  * Who was matched, sent and removed for one event, and by whom. President and Vice President only (canManageUsers).
@@ -22,6 +24,7 @@ export default async function InvitationReportPage({ params }: { params: { id: s
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageUsers")) redirect("/admin/dashboard");
+  const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({ where: { id: params.id }, select: { id: true, titleEn: true } });
   if (!event) notFound();
@@ -67,7 +70,7 @@ export default async function InvitationReportPage({ params }: { params: { id: s
         {report.matched.map((r) => (
           <tr key={r.invitationId}>
             <td className="px-4 py-3 font-medium">{r.household.name}</td>
-            <td className="px-4 py-3 whitespace-nowrap">{when(r.at)}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{when(r.at, locale)}</td>
             <td className="px-4 py-3">{triggerLabel(r.trigger)}</td>
             <td className="px-4 py-3">{r.by?.name ?? "—"}</td>
             <td className="px-4 py-3">{r.status}</td>
@@ -79,7 +82,7 @@ export default async function InvitationReportPage({ params }: { params: { id: s
         {report.sent.map((r) => (
           <tr key={r.invitationId}>
             <td className="px-4 py-3 font-medium">{r.household.name}</td>
-            <td className="px-4 py-3 whitespace-nowrap">{when(r.at)}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{when(r.at, locale)}</td>
             <td className="px-4 py-3">{r.by?.name ?? "—"}</td>
             <td className="px-4 py-3">{r.status}</td>
           </tr>
@@ -90,7 +93,7 @@ export default async function InvitationReportPage({ params }: { params: { id: s
         {report.removed.map((r, i) => (
           <tr key={`${r.invitationId}-${i}`}>
             <td className="px-4 py-3 font-medium">{r.household.name}</td>
-            <td className="px-4 py-3 whitespace-nowrap">{when(r.at)}</td>
+            <td className="px-4 py-3 whitespace-nowrap">{when(r.at, locale)}</td>
             <td className="px-4 py-3">{r.by?.name ?? "—"}</td>
             <td className="px-4 py-3">{reasonLabel(r.reason)}</td>
             <td className="px-4 py-3 text-xs text-neutral-500">{r.backOnList ? "back on the list" : ""}</td>

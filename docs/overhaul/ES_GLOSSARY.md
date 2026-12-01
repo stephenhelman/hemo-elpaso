@@ -2,14 +2,33 @@
 
 For video scripts and Spanish dubs. When a script names a button, menu or status, copy the Spanish exactly as written here, including capitals and accents.
 
-Exported from the source code on 2026-11-30 (commit `7f0418b`). Nothing was translated or corrected for this file: it records what is already written, including inconsistencies. Re-export after any Spanish change.
+Exported from the source code on 2026-11-30, branch `feat/board-i18n-phase0`. It records what is written in the code. Re-export after any Spanish change.
 
 **Before you script a screen**
 
 - Much of the board side still shows **English** even when Spanish is selected. See "Screens with no Spanish yet" below. Do not dub those screens as if their buttons were in Spanish.
 - Public page headings and body text can be edited in Sanity. This file only has what is in the code, so check public pages on the live site.
-- The Spanish has not all been checked by a fluent reviewer (see `ES_REVIEW.md`).
+- The Spanish has not all been checked by a fluent reviewer (see `ES_REVIEW.md`). The agreed words below are **pending a fluent board member's confirmation**: check before recording.
 - `{…}` or `{name}` marks a part the site fills in (a name, a number, a date).
+
+## Agreed words
+
+For board screens, board emails and phone prompts. They live in one file, `src/translation/terms.ts`.
+
+| Idea | Use | Not |
+| --- | --- | --- |
+| Officer | **directivo**, directivos | oficial |
+| Delete for good | **Eliminar** | Borrar |
+| Take off a list | **Quitar** | Eliminar |
+| Board role | **cargo** (also what someone attended as, in attendance tables) | rol |
+| Switches | **Activado / Desactivado** | Activo, Activa, Habilitada |
+| Consents | **Sí / No** | |
+| RSVP (action) | **Confirmar asistencia** | RSVP |
+| RSVP (noun) | **confirmación, confirmaciones** | RSVPs, reservaciones |
+| Connecting | **Conectando** | Comunicando |
+| Check-ins | **Llegadas** (llegada) | registro de entrada, registros de asistencia |
+| Audit log | **Historial de actividad** | Registro de auditoría |
+| Voice | **usted**, sentence case | tú, Title Case |
 
 ## Core terms
 
@@ -17,9 +36,9 @@ Exported from the source code on 2026-11-30 (commit `7f0418b`). Nothing was tran
 
 | Español | English |
 | --- | --- |
-| Portal de Administración | Admin Portal |
+| Portal de administración | Admin Portal |
 | Panel | Dashboard (menu item) |
-| Panel de Administración | Admin Dashboard (page heading) |
+| Panel de administración | Admin Dashboard (page heading) |
 | Eventos | Events |
 | Asistencia | Attendance |
 | Pacientes | Patients |
@@ -29,11 +48,11 @@ Exported from the source code on 2026-11-30 (commit `7f0418b`). Nothing was tran
 | Hogares inactivos | Inactive households |
 | Mensajes de voz | Voicemail |
 | Mi teléfono | My phone |
-| Registro de Auditoría | Audit Log (menu item only) |
+| Historial de actividad | Audit Log (menu item only) |
 | Contenido del sitio | Site content (menu item only) |
 | Configuración | Settings (menu item only; the page and its tabs are in English) |
-| Volver al Sitio | Back to Website |
-| Cerrar Sesión | Logout (board menu) |
+| Volver al sitio | Back to Website |
+| Cerrar sesión | Logout (board menu) |
 
 ### Sign-in and account menu
 
@@ -67,29 +86,20 @@ Exported from the source code on 2026-11-30 (commit `7f0418b`). Nothing was tran
 | Llamada de confirmación | Confirmation call |
 | Llamada de revisión de registro | Registration review call |
 
-## One idea, more than one Spanish word
+## Public pages still differ
 
-Pick one before recording. Until the site is changed, say what the screen being filmed shows.
+The agreed words were applied to board text. These public and family texts were left as they are; script what the screen shows.
 
-| Idea | Spanish in use | Where |
-| --- | --- | --- |
-| Officer | **directivo(s)** · **oficial(es)** | directivo: phone line, Settings → Phone, My phone. oficial: Permissions, Board sign-in, Email routing, merge notice |
-| Delete | **Eliminar** · **Borrar** | Borrar: Voicemail, Inactive households. Eliminar: most other screens |
-| Remove | **Eliminar** · **Quitar** | Quitar: family page, household admin. Eliminar: Settings → Phone |
-| Board role | **cargo** · **rol** | cargo: Permissions, board notices. rol: event attendance tables, welcome email |
-| On / Off | **Activa/Inactiva** · **Activo/Inactivo** · **Sí/No** | Feature toggles · Board sign-in · Consents |
-| RSVP | **RSVP** · **confirmar asistencia** · **reservaciones** | board stats and events · family pages and emails · patient admin |
-| Registro | registration, check-in record and log all use it | "Revisión de registros", "registro de entrada", "Registro de Auditoría" |
-| Connecting | **Comunicando** · **Conectando** | phone line voice · call bar on screen |
-| Log out | **Cerrar Sesión** · **Cerrar sesión** | capitals differ between board and public menus |
-| Capitals | **Crear Evento** · **Guardar cambios** | older board screens use Title Case, newer ones sentence case |
-| Register of address | **usted** · **tú** | newer board screens use usted; parts of registration, RSVP and older board text use tú ("Contáctanos" · "Contáctenos") |
-| Get Involved | **Participa** · **Involúcrese** | menu and buttons · browser tab title |
-| Spelling | **Actualización Medica** | missing accent (should be reviewed) in `translation/enumConfig.ts` |
+| Where | Public text today |
+| --- | --- |
+| RSVP emails and page, registration | "código QR de registro" for the check-in code |
+| Parts of registration, RSVP and "Contáctanos" | tú (see `ES_REVIEW.md`) |
+| Menu and browser tab | "Participa" · "Involúcrese" |
+| Privacy, Children's Policy and consent text (versioned) | "borrar" where the board now says "eliminar" |
 
 ## Screens with no Spanish yet
 
-These show English whatever language is chosen. Menu items that lead to some of them are already in Spanish.
+These are still mostly English whatever language is chosen, even where a date, status or reason on them is now in Spanish. Menu items that lead to some of them are already in Spanish.
 
 - Registration review (list and household page), review history, merge dialog, Duplicates
 - Event invitations and the call list, invitation report, RSVP requests
@@ -107,25 +117,25 @@ Everything below is generated from the code: short labels, buttons, menus and st
 
 | Español | English | Source (under src/) |
 | --- | --- | --- |
-| Portal de Administración | Admin Portal | `translation/adminSidebar.ts:34` |
-| Volver al Sitio | Back to Website | `translation/adminSidebar.ts:35` |
-| Cerrar Sesión | Logout | `translation/adminSidebar.ts:36` |
-| Menú Admin | Admin Menu | `translation/adminSidebar.ts:37` |
-| ADMIN | ADMIN | `translation/adminSidebar.ts:38` |
-| Portal del Paciente | Patient Portal | `translation/adminSidebar.ts:39` |
-| Panel | Dashboard | `translation/adminSidebar.ts:47` |
-| Eventos | Events | `translation/adminSidebar.ts:53` |
-| Asistencia | Attendance | `translation/adminSidebar.ts:59` |
-| Pacientes | Patients | `translation/adminSidebar.ts:65` |
-| Revisión de registros | Registration review | `translation/adminSidebar.ts:71` |
-| Inicios de sesión | Sign-ins | `translation/adminSidebar.ts:77` |
-| Duplicados | Duplicates | `translation/adminSidebar.ts:83` |
-| Hogares inactivos | Inactive households | `translation/adminSidebar.ts:89` |
-| Mensajes de voz | Voicemail | `translation/adminSidebar.ts:95` |
-| Mi teléfono | My phone | `translation/adminSidebar.ts:101` |
-| Registro de Auditoría | Audit Log | `translation/adminSidebar.ts:107` |
-| Contenido del sitio | Site content | `translation/adminSidebar.ts:113` |
-| Configuración | Settings | `translation/adminSidebar.ts:119` |
+| Portal de administración | Admin Portal | `translation/adminSidebar.ts:35` |
+| Volver al sitio | Back to Website | `translation/adminSidebar.ts:36` |
+| Cerrar sesión | Logout | `translation/adminSidebar.ts:37` |
+| Menú admin | Admin Menu | `translation/adminSidebar.ts:38` |
+| ADMIN | ADMIN | `translation/adminSidebar.ts:39` |
+| Portal del paciente | Patient Portal | `translation/adminSidebar.ts:40` |
+| Panel | Dashboard | `translation/adminSidebar.ts:48` |
+| Eventos | Events | `translation/adminSidebar.ts:54` |
+| Asistencia | Attendance | `translation/adminSidebar.ts:60` |
+| Pacientes | Patients | `translation/adminSidebar.ts:66` |
+| Revisión de registros | Registration review | `translation/adminSidebar.ts:72` |
+| Inicios de sesión | Sign-ins | `translation/adminSidebar.ts:78` |
+| Duplicados | Duplicates | `translation/adminSidebar.ts:84` |
+| Hogares inactivos | Inactive households | `translation/adminSidebar.ts:90` |
+| Mensajes de voz | Voicemail | `translation/adminSidebar.ts:96` |
+| Mi teléfono | My phone | `translation/adminSidebar.ts:102` |
+| Historial de actividad | Audit Log | `translation/adminSidebar.ts:108` |
+| Contenido del sitio | Site content | `translation/adminSidebar.ts:114` |
+| Configuración | Settings | `translation/adminSidebar.ts:120` |
 
 ## Board: dashboard, events and attendance
 
@@ -137,130 +147,130 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Volante | Flyer | `lib/flyers/text.ts:27` |
 | Descargar el volante | Download the flyer | `lib/flyers/text.ts:28` |
 | Guardado. | Saved. | `lib/flyers/text.ts:31` |
-| Panel de Administración | Admin Dashboard | `translation/adminPages.ts:23` |
-| Bienvenido, {…} | Welcome back, {…} | `translation/adminPages.ts:24` |
-| Crear Evento | Create Event | `translation/adminPages.ts:25` |
-| Ver Reportes | View Reports | `translation/adminPages.ts:26` |
-| Gestionar Usuarios | Manage Users | `translation/adminPages.ts:27` |
-| Total de Pacientes | Total Patients | `translation/adminPages.ts:28` |
-| Total de Eventos | Total Events | `translation/adminPages.ts:29` |
-| Tasa de RSVP | RSVP Rate | `translation/adminPages.ts:30` |
-| Tasa de Asistencia | Attendance Rate | `translation/adminPages.ts:32` |
-| Próximos Eventos | Upcoming Events | `translation/adminPages.ts:34` |
-| Ver Todos | View All | `translation/adminPages.ts:35` |
-| No hay próximos eventos | No upcoming events | `translation/adminPages.ts:36` |
-| RSVPs | RSVPs | `translation/adminPages.ts:37` |
-| Actividad Reciente | Recent Activity | `translation/adminPages.ts:38` |
-| Sin actividad reciente | No recent activity | `translation/adminPages.ts:39` |
-| RSVP a | RSVP'd to | `translation/adminPages.ts:40` |
-| Eventos | Events | `translation/adminPages.ts:93` |
-| Buscar eventos... | Search events... | `translation/adminPages.ts:96` |
-| Todos los Estados | All Status | `translation/adminPages.ts:97` |
-| Todas las Categorías | All Categories | `translation/adminPages.ts:98` |
-| Borrador | Draft | `translation/adminPages.ts:100` |
-| Publicado | Published | `translation/adminPages.ts:101` |
-| Cancelado | Cancelled | `translation/adminPages.ts:102` |
-| Completado | Completed | `translation/adminPages.ts:103` |
-| Educación | Education | `translation/adminPages.ts:106` |
-| Apoyo Familiar | Family Support | `translation/adminPages.ts:107` |
-| Jóvenes | Youth | `translation/adminPages.ts:108` |
-| Recaudación de Fondos | Fundraising | `translation/adminPages.ts:109` |
-| Actualización Médica | Medical Update | `translation/adminPages.ts:110` |
-| Social | Social | `translation/adminPages.ts:111` |
-| Mostrando {…} de {…} eventos | Showing {…} of {…} events | `translation/adminPages.ts:113` |
-| Próximos Eventos ({…}) | Upcoming Events ({…}) | `translation/adminPages.ts:114` |
-| Eventos Pasados ({…}) | Past Events ({…}) | `translation/adminPages.ts:115` |
-| Ningún evento próximo coincide con tus filtros | No upcoming events match your filters | `translation/adminPages.ts:116` |
-| Sin Límite | Unlimited | `translation/adminPages.ts:117` |
-| Sí | Yes | `translation/adminPages.ts:118` |
-| No | No | `translation/adminPages.ts:119` |
-| Fecha | Date | `translation/adminPages.ts:121` |
-| Evento | Event | `translation/adminPages.ts:122` |
-| Ubicación | Location | `translation/adminPages.ts:123` |
-| Estado | Status | `translation/adminPages.ts:125` |
-| Acciones | Actions | `translation/adminPages.ts:126` |
-| Título | Title | `translation/adminPages.ts:129` |
-| Categoría | Category | `translation/adminPages.ts:133` |
-| Capacidad | Capacity | `translation/adminPages.ts:135` |
-| Prioridad | Priority | `translation/adminPages.ts:136` |
-| Todos los Asistentes | All Attendees | `translation/adminPages.ts:221` |
-| Total de Registros | Total Check-Ins | `translation/adminPages.ts:223` |
-| Familias Únicas | Unique Families | `translation/adminPages.ts:224` |
-| Eventos con Asistencia | Events with Attendance | `translation/adminPages.ts:225` |
-| Promedio por Evento | Avg per Event | `translation/adminPages.ts:226` |
-| Volver a Eventos | Back to Events | `translation/adminPages.ts:396` |
-| Editar Evento | Edit Event | `translation/adminPages.ts:397` |
-| Información Básica | Basic Information | `translation/adminPages.ts:399` |
-| Título del Evento | Event Title | `translation/adminPages.ts:400` |
-| Descripción del Evento | Event Description | `translation/adminPages.ts:402` |
-| Fecha y Hora del Evento * | Event Date & Time * | `translation/adminPages.ts:404` |
-| Fecha Límite de RSVP | RSVP Deadline | `translation/adminPages.ts:405` |
-| Ubicación * | Location * | `translation/adminPages.ts:406` |
-| Capacidad Máxima | Max Capacity | `translation/adminPages.ts:407` |
-| Dejar vacío para ilimitado | Leave empty for unlimited | `translation/adminPages.ts:408` |
-| Estado * | Status * | `translation/adminPages.ts:409` |
-| Categoría * | Category * | `translation/adminPages.ts:410` |
-| Evento Prioritario | Priority Event | `translation/adminPages.ts:425` |
-| Habilitar Funciones en Vivo | Enable Live Features | `translation/adminPages.ts:426` |
-| Volantes del Evento | Event Flyers | `translation/adminPages.ts:427` |
-| Guardar Cambios | Save Changes | `translation/adminPages.ts:429` |
-| Guardando... | Saving... | `translation/adminPages.ts:430` |
-| Eliminar Evento | Delete Event | `translation/adminPages.ts:431` |
-| Eliminando... | Deleting... | `translation/adminPages.ts:432` |
-| ¿Eliminar Evento? | Delete Event? | `translation/adminPages.ts:433` |
-| Eliminar | Delete | `translation/adminPages.ts:435` |
-| Error al actualizar el evento | Failed to update event | `translation/adminPages.ts:436` |
-| Error al eliminar el evento | Failed to delete event | `translation/adminPages.ts:437` |
-| Todos los Eventos | All Events | `translation/adminPages.ts:599` |
-| Todos los Roles | All Roles | `translation/adminPages.ts:600` |
-| Desde Fecha | From Date | `translation/adminPages.ts:601` |
-| Hasta Fecha | To Date | `translation/adminPages.ts:602` |
-| Mostrando {…} de {…} registros | Showing {…} of {…} check-ins | `translation/adminPages.ts:603` |
-| Nombre del Asistente | Attendee Name | `translation/adminPages.ts:604` |
-| Correo | Email | `translation/adminPages.ts:604` |
-| Teléfono | Phone | `translation/adminPages.ts:604` |
-| Rol | Role | `translation/adminPages.ts:604` |
-| Hora de Registro | Check-In Time | `translation/adminPages.ts:604` |
-| Asistente | Attendee | `translation/adminPages.ts:608` |
-| Contacto | Contact | `translation/adminPages.ts:609` |
-| Miembro de Junta | Board Member | `translation/adminPages.ts:615` |
-| Admin | Admin | `translation/adminPages.ts:616` |
-| Patrocinador | Sponsor | `translation/adminPages.ts:617` |
-| Donante | Donor | `translation/adminPages.ts:618` |
-| Voluntario | Volunteer | `translation/adminPages.ts:619` |
-| bg-blue-100 text-blue-800 | bg-blue-100 text-blue-800 | `translation/adminPages.ts:622` |
-| bg-purple-100 text-purple-800 | bg-purple-100 text-purple-800 | `translation/adminPages.ts:623` |
-| bg-neutral-200 text-neutral-700 | bg-neutral-200 text-neutral-700 | `translation/adminPages.ts:624` |
-| bg-amber-100 text-amber-800 | bg-amber-100 text-amber-800 | `translation/adminPages.ts:625` |
-| bg-green-100 text-green-800 | bg-green-100 text-green-800 | `translation/adminPages.ts:626` |
-| bg-teal-100 text-teal-800 | bg-teal-100 text-teal-800 | `translation/adminPages.ts:627` |
-| Horas de Voluntariado | Volunteer Hours | `translation/adminPages.ts:630` |
-| Total de horas de voluntariado registradas | Total volunteer hours logged | `translation/adminPages.ts:631` |
-| Desglose de Asistencia por Rol | Attendance Breakdown by Role | `translation/adminPages.ts:648` |
-| Pacientes | Patients | `translation/adminPages.ts:650` |
-| Patrocinadores | Sponsors | `translation/adminPages.ts:651` |
-| Donantes | Donors | `translation/adminPages.ts:652` |
-| Voluntarios | Volunteers | `translation/adminPages.ts:653` |
-| Asistencia Total: | Total Attendance: | `translation/adminPages.ts:655` |
-| Total de RSVPs | Total RSVPs | `translation/adminPages.ts:673` |
-| Asistencia de Pacientes | Patient Attendance | `translation/adminPages.ts:674` |
-| Solo pacientes | Patients only | `translation/adminPages.ts:675` |
-| Participación en Preguntas | Q&A Engagement | `translation/adminPages.ts:677` |
-| {…} respondidas | {…} answered | `translation/adminPages.ts:678` |
-| Respuestas a Encuestas | Poll Responses | `translation/adminPages.ts:679` |
-| Tasa de Respuesta | Answer Rate | `translation/adminPages.ts:680` |
-| Respuestas a Preguntas | Q&A answers | `translation/adminPages.ts:681` |
+| Panel de administración | Admin Dashboard | `translation/adminPages.ts:25` |
+| Bienvenido, {…} | Welcome back, {…} | `translation/adminPages.ts:26` |
+| Crear evento | Create Event | `translation/adminPages.ts:27` |
+| Ver reportes | View Reports | `translation/adminPages.ts:28` |
+| Gestionar usuarios | Manage Users | `translation/adminPages.ts:29` |
+| Total de pacientes | Total Patients | `translation/adminPages.ts:30` |
+| Total de eventos | Total Events | `translation/adminPages.ts:31` |
+| Tasa de confirmaciones | RSVP Rate | `translation/adminPages.ts:32` |
+| Tasa de asistencia | Attendance Rate | `translation/adminPages.ts:34` |
+| Próximos eventos | Upcoming Events | `translation/adminPages.ts:36` |
+| Ver todos | View All | `translation/adminPages.ts:37` |
+| No hay próximos eventos | No upcoming events | `translation/adminPages.ts:38` |
+| confirmaciones | RSVPs | `translation/adminPages.ts:39` |
+| Actividad reciente | Recent Activity | `translation/adminPages.ts:40` |
+| Sin actividad reciente | No recent activity | `translation/adminPages.ts:41` |
+| Confirmó asistencia a | RSVP'd to | `translation/adminPages.ts:42` |
+| Eventos | Events | `translation/adminPages.ts:95` |
+| Buscar eventos... | Search events... | `translation/adminPages.ts:98` |
+| Todos los estados | All Status | `translation/adminPages.ts:99` |
+| Todas las categorías | All Categories | `translation/adminPages.ts:100` |
+| Borrador | Draft | `translation/adminPages.ts:102` |
+| Publicado | Published | `translation/adminPages.ts:103` |
+| Cancelado | Cancelled | `translation/adminPages.ts:104` |
+| Completado | Completed | `translation/adminPages.ts:105` |
+| Educación | Education | `translation/adminPages.ts:108` |
+| Apoyo familiar | Family Support | `translation/adminPages.ts:109` |
+| Jóvenes | Youth | `translation/adminPages.ts:110` |
+| Recaudación de fondos | Fundraising | `translation/adminPages.ts:111` |
+| Actualización médica | Medical Update | `translation/adminPages.ts:112` |
+| Social | Social | `translation/adminPages.ts:113` |
+| Mostrando {…} de {…} eventos | Showing {…} of {…} events | `translation/adminPages.ts:115` |
+| Próximos eventos ({…}) | Upcoming Events ({…}) | `translation/adminPages.ts:116` |
+| Eventos pasados ({…}) | Past Events ({…}) | `translation/adminPages.ts:117` |
+| Ningún evento próximo coincide con sus filtros | No upcoming events match your filters | `translation/adminPages.ts:118` |
+| Sin límite | Unlimited | `translation/adminPages.ts:119` |
+| Sí | Yes | `translation/adminPages.ts:120` |
+| No | No | `translation/adminPages.ts:121` |
+| Fecha | Date | `translation/adminPages.ts:123` |
+| Evento | Event | `translation/adminPages.ts:124` |
+| Ubicación | Location | `translation/adminPages.ts:125` |
+| Confirmaciones | RSVPs | `translation/adminPages.ts:126` |
+| Estado | Status | `translation/adminPages.ts:127` |
+| Acciones | Actions | `translation/adminPages.ts:128` |
+| Título | Title | `translation/adminPages.ts:131` |
+| Categoría | Category | `translation/adminPages.ts:135` |
+| Capacidad | Capacity | `translation/adminPages.ts:137` |
+| Prioridad | Priority | `translation/adminPages.ts:138` |
+| Todos los asistentes | All Attendees | `translation/adminPages.ts:223` |
+| Total de llegadas | Total Check-Ins | `translation/adminPages.ts:225` |
+| Familias únicas | Unique Families | `translation/adminPages.ts:226` |
+| Eventos con asistencia | Events with Attendance | `translation/adminPages.ts:227` |
+| Promedio por evento | Avg per Event | `translation/adminPages.ts:228` |
+| Volver a eventos | Back to Events | `translation/adminPages.ts:398` |
+| Editar evento | Edit Event | `translation/adminPages.ts:399` |
+| Información básica | Basic Information | `translation/adminPages.ts:401` |
+| Título del evento | Event Title | `translation/adminPages.ts:402` |
+| Descripción del evento | Event Description | `translation/adminPages.ts:404` |
+| Fecha y hora del evento * | Event Date & Time * | `translation/adminPages.ts:406` |
+| Fecha límite para confirmar asistencia | RSVP Deadline | `translation/adminPages.ts:407` |
+| Ubicación * | Location * | `translation/adminPages.ts:408` |
+| Capacidad máxima | Max Capacity | `translation/adminPages.ts:409` |
+| Déjelo vacío si no hay límite | Leave empty for unlimited | `translation/adminPages.ts:410` |
+| Estado * | Status * | `translation/adminPages.ts:411` |
+| Categoría * | Category * | `translation/adminPages.ts:412` |
+| Evento prioritario | Priority Event | `translation/adminPages.ts:427` |
+| Habilitar funciones en vivo | Enable Live Features | `translation/adminPages.ts:428` |
+| Volantes del evento | Event Flyers | `translation/adminPages.ts:429` |
+| Guardar cambios | Save Changes | `translation/adminPages.ts:431` |
+| Guardando... | Saving... | `translation/adminPages.ts:432` |
+| Eliminar evento | Delete Event | `translation/adminPages.ts:433` |
+| Eliminando... | Deleting... | `translation/adminPages.ts:434` |
+| ¿Eliminar evento? | Delete Event? | `translation/adminPages.ts:435` |
+| Eliminar | Delete | `translation/adminPages.ts:437` |
+| Error al actualizar el evento | Failed to update event | `translation/adminPages.ts:438` |
+| Error al eliminar el evento | Failed to delete event | `translation/adminPages.ts:439` |
+| Todos los eventos | All Events | `translation/adminPages.ts:601` |
+| Todos los cargos | All Roles | `translation/adminPages.ts:602` |
+| Desde la fecha | From Date | `translation/adminPages.ts:603` |
+| Hasta la fecha | To Date | `translation/adminPages.ts:604` |
+| Mostrando {…} de {…} llegadas | Showing {…} of {…} check-ins | `translation/adminPages.ts:605` |
+| Nombre del asistente | Attendee Name | `translation/adminPages.ts:606` |
+| Correo | Email | `translation/adminPages.ts:606` |
+| Teléfono | Phone | `translation/adminPages.ts:606` |
+| Cargo | Role | `translation/adminPages.ts:606` |
+| Hora de llegada | Check-In Time | `translation/adminPages.ts:606` |
+| Asistente | Attendee | `translation/adminPages.ts:610` |
+| Contacto | Contact | `translation/adminPages.ts:611` |
+| Miembro de la junta | Board Member | `translation/adminPages.ts:617` |
+| Admin | Admin | `translation/adminPages.ts:618` |
+| Patrocinador | Sponsor | `translation/adminPages.ts:619` |
+| Donante | Donor | `translation/adminPages.ts:620` |
+| Voluntario | Volunteer | `translation/adminPages.ts:621` |
+| bg-blue-100 text-blue-800 | bg-blue-100 text-blue-800 | `translation/adminPages.ts:624` |
+| bg-purple-100 text-purple-800 | bg-purple-100 text-purple-800 | `translation/adminPages.ts:625` |
+| bg-neutral-200 text-neutral-700 | bg-neutral-200 text-neutral-700 | `translation/adminPages.ts:626` |
+| bg-amber-100 text-amber-800 | bg-amber-100 text-amber-800 | `translation/adminPages.ts:627` |
+| bg-green-100 text-green-800 | bg-green-100 text-green-800 | `translation/adminPages.ts:628` |
+| bg-teal-100 text-teal-800 | bg-teal-100 text-teal-800 | `translation/adminPages.ts:629` |
+| Horas de voluntariado | Volunteer Hours | `translation/adminPages.ts:632` |
+| Total de horas de voluntariado registradas | Total volunteer hours logged | `translation/adminPages.ts:633` |
+| Desglose de asistencia por cargo | Attendance Breakdown by Role | `translation/adminPages.ts:650` |
+| Pacientes | Patients | `translation/adminPages.ts:652` |
+| Patrocinadores | Sponsors | `translation/adminPages.ts:653` |
+| Donantes | Donors | `translation/adminPages.ts:654` |
+| Voluntarios | Volunteers | `translation/adminPages.ts:655` |
+| Asistencia total: | Total Attendance: | `translation/adminPages.ts:657` |
+| Total de confirmaciones | Total RSVPs | `translation/adminPages.ts:675` |
+| Asistencia de pacientes | Patient Attendance | `translation/adminPages.ts:676` |
+| Solo pacientes | Patients only | `translation/adminPages.ts:677` |
+| Participación en preguntas | Q&A Engagement | `translation/adminPages.ts:679` |
+| {…} respondidas | {…} answered | `translation/adminPages.ts:680` |
+| Respuestas a encuestas | Poll Responses | `translation/adminPages.ts:681` |
+| Tasa de respuesta | Answer Rate | `translation/adminPages.ts:682` |
+| Respuestas a preguntas | Q&A answers | `translation/adminPages.ts:683` |
 | Defensa | Advocacy | `translation/enumConfig.ts:16` |
 | Juventud | Youth | `translation/enumConfig.ts:18` |
-| Actualización Medica | Medical Update | `translation/enumConfig.ts:20` |
-| Asistencia Financiera | Financial Assistance | `translation/enumConfig.ts:23` |
+| Asistencia financiera | Financial Assistance | `translation/enumConfig.ts:23` |
 
 ## Board: patients, households and consents
 
 | Español | English | Source (under src/) |
 | --- | --- | --- |
-| Hogar (persona principal y menores) | Household (primary person and minors) | `app/admin/patients/[id]/page.tsx:68` |
-| cancelada | cancelled | `app/admin/patients/[id]/page.tsx:184` |
+| Hogar (persona principal y menores) | Household (primary person and minors) | `app/admin/patients/[id]/page.tsx:67` |
+| cancelada | cancelled | `app/admin/patients/[id]/page.tsx:183` |
 | Cancelar asistencia | Cancel RSVP | `components/admin/patients/CancelRsvpButton.tsx:10` |
 | Asistencia cancelada | RSVP cancelled | `components/admin/patients/CancelRsvpButton.tsx:10` |
 | No se pudo cancelar | Could not cancel | `components/admin/patients/CancelRsvpButton.tsx:10` |
@@ -287,107 +297,107 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | La familia lo pidió por correo | Family asked by email | `components/admin/patients/ConsentPanel.tsx:30` |
 | La familia lo pidió en persona | Family asked in person | `components/admin/patients/ConsentPanel.tsx:30` |
 | Otro (solo para retirar) | Other (withdraw only) | `components/admin/patients/ConsentPanel.tsx:30` |
-| Hogares inactivos | Inactive households | `components/admin/patients/InactiveHouseholdsClient.tsx:23` |
-| Hogar | Household | `components/admin/patients/InactiveHouseholdsClient.tsx:26` |
-| Última actividad | Last activity | `components/admin/patients/InactiveHouseholdsClient.tsx:26` |
-| Estado | Status | `components/admin/patients/InactiveHouseholdsClient.tsx:26` |
-| Acciones | Actions | `components/admin/patients/InactiveHouseholdsClient.tsx:26` |
-| Sin contactar | Not contacted | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
-| Contactado el {…} | Contacted {…} | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
-| Marcar como contactado | Mark contacted | `components/admin/patients/InactiveHouseholdsClient.tsx:28` |
-| Borrar | Delete | `components/admin/patients/InactiveHouseholdsClient.tsx:28` |
-| Abrir | Open | `components/admin/patients/InactiveHouseholdsClient.tsx:28` |
-| Listo | Done | `components/admin/patients/InactiveHouseholdsClient.tsx:30` |
-| Algo salió mal | Something went wrong | `components/admin/patients/InactiveHouseholdsClient.tsx:30` |
+| Hogares inactivos | Inactive households | `components/admin/patients/InactiveHouseholdsClient.tsx:24` |
+| Hogar | Household | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
+| Última actividad | Last activity | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
+| Estado | Status | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
+| Acciones | Actions | `components/admin/patients/InactiveHouseholdsClient.tsx:27` |
+| Sin contactar | Not contacted | `components/admin/patients/InactiveHouseholdsClient.tsx:28` |
+| Contactado el {…} | Contacted {…} | `components/admin/patients/InactiveHouseholdsClient.tsx:28` |
+| Marcar como contactado | Mark contacted | `components/admin/patients/InactiveHouseholdsClient.tsx:29` |
+| Eliminar | Delete | `components/admin/patients/InactiveHouseholdsClient.tsx:29` |
+| Abrir | Open | `components/admin/patients/InactiveHouseholdsClient.tsx:29` |
+| Listo | Done | `components/admin/patients/InactiveHouseholdsClient.tsx:31` |
+| Algo salió mal | Something went wrong | `components/admin/patients/InactiveHouseholdsClient.tsx:31` |
 | Automático | Automatic | `components/admin/patients/PatientForm.tsx:172` |
-| Hijo/a | Child | `lib/households/constants.ts:21` (household forms only; check-in, attendee list and age picker show English) |
-| Cónyuge / pareja | Spouse / partner | `lib/households/constants.ts:22` (household forms only; check-in, attendee list and age picker show English) |
-| Padre / madre | Parent | `lib/households/constants.ts:23` (household forms only; check-in, attendee list and age picker show English) |
-| Hermano/a | Sibling | `lib/households/constants.ts:24` (household forms only; check-in, attendee list and age picker show English) |
-| Otro | Other | `lib/households/constants.ts:25` (household forms only; check-in, attendee list and age picker show English) |
-| 0–5 años | 0–5 years | `lib/households/constants.ts:29` (household forms only; check-in, attendee list and age picker show English) |
-| 6–12 años | 6–12 years | `lib/households/constants.ts:30` (household forms only; check-in, attendee list and age picker show English) |
-| 13–17 años | 13–17 years | `lib/households/constants.ts:31` (household forms only; check-in, attendee list and age picker show English) |
-| 18 años o más | 18 or older | `lib/households/constants.ts:32` (household forms only; check-in, attendee list and age picker show English) |
-| Menor | Minor | `lib/households/constants.ts:36` (household forms only; check-in, attendee list and age picker show English) |
-| Pendiente | Pending | `lib/households/constants.ts:37` (household forms only; check-in, attendee list and age picker show English) |
-| Confirmado | Confirmed | `lib/households/constants.ts:38` (household forms only; check-in, attendee list and age picker show English) |
-| Rechazó | Declined | `lib/households/constants.ts:39` (household forms only; check-in, attendee list and age picker show English) |
-| Venció | Expired | `lib/households/constants.ts:40` (household forms only; check-in, attendee list and age picker show English) |
-| Hemofilia A | Hemophilia A | `lib/patients/diagnoses.ts:20` (forms only; the invitation list shows English) |
-| Hemofilia B | Hemophilia B | `lib/patients/diagnoses.ts:21` (forms only; the invitation list shows English) |
-| Enfermedad de von Willebrand | von Willebrand disease | `lib/patients/diagnoses.ts:24` (forms only; the invitation list shows English) |
-| Otro trastorno hemorrágico | Other bleeding disorder | `lib/patients/diagnoses.ts:26` (forms only; the invitation list shows English) |
-| Portadora/portador | Carrier | `lib/patients/diagnoses.ts:27` (forms only; the invitation list shows English) |
-| Familiar / cuidador | Family member / caregiver | `lib/patients/diagnoses.ts:30` (forms only; the invitation list shows English) |
-| Necesita una llamada | Needs a call | `lib/review/rules.ts:23` (written, but no screen shows it yet) |
-| Posible duplicado | Possible duplicate | `lib/review/rules.ts:24` (written, but no screen shows it yet) |
-| Sin persona afectada indicada | No affected member stated | `lib/review/rules.ts:25` (written, but no screen shows it yet) |
-| Pacientes | Patients | `translation/adminPatients.ts:72` |
-| Agregar paciente | Add patient | `translation/adminPatients.ts:74` |
-| Exportar CSV | Export CSV | `translation/adminPatients.ts:75` |
-| Buscar nombre, correo o teléfono | Search name, email or phone | `translation/adminPatients.ts:76` |
-| Todos los diagnósticos | All diagnoses | `translation/adminPatients.ts:77` |
-| Todos los idiomas | All languages | `translation/adminPatients.ts:78` |
-| Cualquier consentimiento | Any consent | `translation/adminPatients.ts:79` |
-| Datos y contacto: sí | Data & contact: yes | `translation/adminPatients.ts:81` |
-| Datos y contacto: no / ninguno | Data & contact: no / none | `translation/adminPatients.ts:82` |
-| Medios: sí | Media: yes | `translation/adminPatients.ts:83` |
-| Medios: no / ninguno | Media: no / none | `translation/adminPatients.ts:84` |
-| Solo posibles duplicados | Possible duplicates only | `translation/adminPatients.ts:86` |
-| En revisión | Pending review | `translation/adminPatients.ts:88` |
-| En espera | On hold | `translation/adminPatients.ts:89` |
-| Mostrando {…} de {…} | Showing {…} of {…} | `translation/adminPatients.ts:90` |
-| Ningún paciente coincide. | No patients match. | `translation/adminPatients.ts:91` |
-| Nombre | Name | `translation/adminPatients.ts:93` |
-| Teléfono | Phone | `translation/adminPatients.ts:93` |
-| Correo | Email | `translation/adminPatients.ts:93` |
-| Idioma | Lang | `translation/adminPatients.ts:93` |
-| Familia | Family | `translation/adminPatients.ts:94` |
-| Diagnósticos | Diagnoses | `translation/adminPatients.ts:94` |
-| Origen | Source | `translation/adminPatients.ts:95` |
-| Creado | Created | `translation/adminPatients.ts:95` |
-| Datos | Data | `translation/adminPatients.ts:97` |
-| Medios | Media | `translation/adminPatients.ts:97` |
-| sí | yes | `translation/adminPatients.ts:97` |
-| no | no | `translation/adminPatients.ts:97` |
-| Combinar | Merge | `translation/adminPatients.ts:99` |
-| Combinando… | Merging… | `translation/adminPatients.ts:100` |
-| Combinado | Merged | `translation/adminPatients.ts:103` |
-| No es duplicado | Not a duplicate | `translation/adminPatients.ts:104` |
-| Confirmación no enviada | Confirmation not sent | `translation/adminPatients.ts:105` |
-| Reenviar | Resend | `translation/adminPatients.ts:106` |
-| Confirmación enviada | Confirmation sent | `translation/adminPatients.ts:107` |
-| No se pudo enviar | Could not send | `translation/adminPatients.ts:108` |
-| Marca eliminada | Flag cleared | `translation/adminPatients.ts:109` |
-| oculto | hidden | `translation/adminPatients.ts:110` |
-| Volver a pacientes | Back to patients | `translation/adminPatients.ts:111` |
-| Agregar paciente (llamada) | Add patient (phone call-in) | `translation/adminPatients.ts:112` |
-| Nombre | First name | `translation/adminPatients.ts:115` |
-| Apellido | Last name | `translation/adminPatients.ts:115` |
-| Dirección postal | Mailing address | `translation/adminPatients.ts:116` |
-| Idioma preferido | Preferred language | `translation/adminPatients.ts:116` |
-| Tamaño del hogar | Household size | `translation/adminPatients.ts:117` |
-| Diagnósticos declarados (hogar) | Stated diagnoses (household) | `translation/adminPatients.ts:117` |
-| Opcional: consentimiento para fotos/video | Optional: consent to photos/video | `translation/adminPatients.ts:120` |
-| Guardar | Save | `translation/adminPatients.ts:121` |
-| Guardando… | Saving… | `translation/adminPatients.ts:121` |
-| Crear paciente | Create patient | `translation/adminPatients.ts:121` |
-| Guardado | Saved | `translation/adminPatients.ts:122` |
-| Paciente creado | Patient created | `translation/adminPatients.ts:122` |
-| Algo salió mal. | Something went wrong. | `translation/adminPatients.ts:125` |
-| Historial de consentimientos | Consent history | `translation/adminPatients.ts:126` |
-| Tipo | Type | `translation/adminPatients.ts:127` |
-| Otorgado | Granted | `translation/adminPatients.ts:127` |
-| Versión del texto | Text version | `translation/adminPatients.ts:127` |
-| Actividad | Activity | `translation/adminPatients.ts:128` |
-| Reservaciones | RSVPs | `translation/adminPatients.ts:129` |
-| Registros de asistencia | Check-ins | `translation/adminPatients.ts:129` |
-| Marcado como posible duplicado de | Flagged as a possible duplicate of | `translation/adminPatients.ts:130` |
-| Registros marcados como duplicados de este | Records flagged as duplicates of this one | `translation/adminPatients.ts:131` |
-| Eliminar paciente | Delete patient | `translation/adminPatients.ts:132` |
-| Eliminar permanentemente | Delete permanently | `translation/adminPatients.ts:135` |
-| Paciente eliminado | Patient deleted | `translation/adminPatients.ts:136` |
+| Hijo/a | Child | `lib/households/constants.ts:21` |
+| Cónyuge / pareja | Spouse / partner | `lib/households/constants.ts:22` |
+| Padre / madre | Parent | `lib/households/constants.ts:23` |
+| Hermano/a | Sibling | `lib/households/constants.ts:24` |
+| Otro | Other | `lib/households/constants.ts:25` |
+| 0–5 años | 0–5 years | `lib/households/constants.ts:29` |
+| 6–12 años | 6–12 years | `lib/households/constants.ts:30` |
+| 13–17 años | 13–17 years | `lib/households/constants.ts:31` |
+| 18 años o más | 18 or older | `lib/households/constants.ts:32` |
+| Menor | Minor | `lib/households/constants.ts:36` |
+| Pendiente | Pending | `lib/households/constants.ts:37` |
+| Confirmado | Confirmed | `lib/households/constants.ts:38` |
+| Rechazó | Declined | `lib/households/constants.ts:39` |
+| Venció | Expired | `lib/households/constants.ts:40` |
+| Hemofilia A | Hemophilia A | `lib/patients/diagnoses.ts:20` |
+| Hemofilia B | Hemophilia B | `lib/patients/diagnoses.ts:21` |
+| Enfermedad de von Willebrand | von Willebrand disease | `lib/patients/diagnoses.ts:24` |
+| Otro trastorno hemorrágico | Other bleeding disorder | `lib/patients/diagnoses.ts:26` |
+| Portadora/portador | Carrier | `lib/patients/diagnoses.ts:27` |
+| Familiar / cuidador | Family member / caregiver | `lib/patients/diagnoses.ts:30` |
+| Necesita una llamada | Needs a call | `lib/review/rules.ts:23` |
+| Posible duplicado | Possible duplicate | `lib/review/rules.ts:24` |
+| Sin persona afectada indicada | No affected member stated | `lib/review/rules.ts:25` |
+| Pacientes | Patients | `translation/adminPatients.ts:77` |
+| Agregar paciente | Add patient | `translation/adminPatients.ts:79` |
+| Exportar CSV | Export CSV | `translation/adminPatients.ts:80` |
+| Buscar nombre, correo o teléfono | Search name, email or phone | `translation/adminPatients.ts:81` |
+| Todos los diagnósticos | All diagnoses | `translation/adminPatients.ts:82` |
+| Todos los idiomas | All languages | `translation/adminPatients.ts:83` |
+| Cualquier consentimiento | Any consent | `translation/adminPatients.ts:84` |
+| Datos y contacto: sí | Data & contact: yes | `translation/adminPatients.ts:86` |
+| Datos y contacto: no / ninguno | Data & contact: no / none | `translation/adminPatients.ts:87` |
+| Medios: sí | Media: yes | `translation/adminPatients.ts:88` |
+| Medios: no / ninguno | Media: no / none | `translation/adminPatients.ts:89` |
+| Solo posibles duplicados | Possible duplicates only | `translation/adminPatients.ts:91` |
+| En revisión | Pending review | `translation/adminPatients.ts:93` |
+| En espera | On hold | `translation/adminPatients.ts:94` |
+| Mostrando {…} de {…} | Showing {…} of {…} | `translation/adminPatients.ts:95` |
+| Ningún paciente coincide. | No patients match. | `translation/adminPatients.ts:96` |
+| Nombre | Name | `translation/adminPatients.ts:98` |
+| Teléfono | Phone | `translation/adminPatients.ts:98` |
+| Correo | Email | `translation/adminPatients.ts:98` |
+| Idioma | Lang | `translation/adminPatients.ts:98` |
+| Familia | Family | `translation/adminPatients.ts:99` |
+| Diagnósticos | Diagnoses | `translation/adminPatients.ts:99` |
+| Origen | Source | `translation/adminPatients.ts:100` |
+| Creado | Created | `translation/adminPatients.ts:100` |
+| Datos | Data | `translation/adminPatients.ts:102` |
+| Medios | Media | `translation/adminPatients.ts:102` |
+| sí | yes | `translation/adminPatients.ts:102` |
+| no | no | `translation/adminPatients.ts:102` |
+| Combinar | Merge | `translation/adminPatients.ts:104` |
+| Combinando… | Merging… | `translation/adminPatients.ts:105` |
+| Combinado | Merged | `translation/adminPatients.ts:108` |
+| No es duplicado | Not a duplicate | `translation/adminPatients.ts:109` |
+| Confirmación no enviada | Confirmation not sent | `translation/adminPatients.ts:110` |
+| Reenviar | Resend | `translation/adminPatients.ts:111` |
+| Confirmación enviada | Confirmation sent | `translation/adminPatients.ts:112` |
+| No se pudo enviar | Could not send | `translation/adminPatients.ts:113` |
+| Marca quitada | Flag cleared | `translation/adminPatients.ts:114` |
+| oculto | hidden | `translation/adminPatients.ts:115` |
+| Volver a pacientes | Back to patients | `translation/adminPatients.ts:116` |
+| Agregar paciente (llamada) | Add patient (phone call-in) | `translation/adminPatients.ts:117` |
+| Nombre | First name | `translation/adminPatients.ts:120` |
+| Apellido | Last name | `translation/adminPatients.ts:120` |
+| Dirección postal | Mailing address | `translation/adminPatients.ts:121` |
+| Idioma preferido | Preferred language | `translation/adminPatients.ts:121` |
+| Tamaño del hogar | Household size | `translation/adminPatients.ts:122` |
+| Diagnósticos declarados (hogar) | Stated diagnoses (household) | `translation/adminPatients.ts:122` |
+| Opcional: consentimiento para fotos/video | Optional: consent to photos/video | `translation/adminPatients.ts:125` |
+| Guardar | Save | `translation/adminPatients.ts:126` |
+| Guardando… | Saving… | `translation/adminPatients.ts:126` |
+| Crear paciente | Create patient | `translation/adminPatients.ts:126` |
+| Guardado | Saved | `translation/adminPatients.ts:127` |
+| Paciente creado | Patient created | `translation/adminPatients.ts:127` |
+| Algo salió mal. | Something went wrong. | `translation/adminPatients.ts:130` |
+| Historial de consentimientos | Consent history | `translation/adminPatients.ts:135` |
+| Tipo | Type | `translation/adminPatients.ts:136` |
+| Otorgado | Granted | `translation/adminPatients.ts:136` |
+| Versión del texto | Text version | `translation/adminPatients.ts:136` |
+| Actividad | Activity | `translation/adminPatients.ts:137` |
+| Confirmaciones | RSVPs | `translation/adminPatients.ts:138` |
+| Llegadas | Check-ins | `translation/adminPatients.ts:138` |
+| Marcado como posible duplicado de | Flagged as a possible duplicate of | `translation/adminPatients.ts:139` |
+| Registros marcados como duplicados de este | Records flagged as duplicates of this one | `translation/adminPatients.ts:140` |
+| Eliminar paciente | Delete patient | `translation/adminPatients.ts:141` |
+| Eliminar permanentemente | Delete permanently | `translation/adminPatients.ts:144` |
+| Paciente eliminado | Patient deleted | `translation/adminPatients.ts:145` |
 | Número de personas en tu hogar (contándote) | Number of people in your household (including you) | `translation/household.ts:70` |
 | Otras personas en tu hogar | Other people in your household | `translation/household.ts:71` |
 | Persona {…} | Person {…} | `translation/household.ts:73` |
@@ -427,174 +437,173 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | {…} {…} en total | {…} {…} in total | `translation/household.ts:130` |
 | Confirmaciones pendientes | Pending confirmations | `translation/household.ts:132` |
 | {…} pendiente{…} | {…} pending | `translation/household.ts:133` |
-| Usar el otro correo | Use the other email | `translation/roleAddresses.ts:13` |
+| Usar el otro correo | Use the other email | `translation/roleAddresses.ts:15` |
 
 ## Board: dialer (call bar)
 
 | Español | English | Source (under src/) |
 | --- | --- | --- |
-| Barra de llamada | Call bar | `translation/dialer.ts:20` |
-| Llamar | Call | `translation/dialer.ts:20` |
-| Llamar desde este dispositivo | Call from this device | `translation/dialer.ts:20` |
-| Llamar de todos modos desde este dispositivo | Call anyway from this device | `translation/dialer.ts:20` |
-| Llamar a mi teléfono | Ring my phone | `translation/dialer.ts:21` |
-| Llamar de todos modos: a mi teléfono | Call anyway: ring my phone | `translation/dialer.ts:21` |
-| Cancelar | Cancel | `translation/dialer.ts:22` |
-| Cerrar | Close | `translation/dialer.ts:22` |
-| Conectando… | Connecting… | `translation/dialer.ts:24` |
-| Sonando… | Ringing… | `translation/dialer.ts:24` |
-| Conectado | Connected | `translation/dialer.ts:24` |
-| Se perdió la conexión. Intentando reconectar… | Connection lost. Trying to reconnect… | `translation/dialer.ts:25` |
-| Silenciar | Mute | `translation/dialer.ts:26` |
-| Activar micrófono | Unmute | `translation/dialer.ts:26` |
-| Teclado | Keypad | `translation/dialer.ts:26` |
-| Ocultar teclado | Hide keypad | `translation/dialer.ts:26` |
-| Colgar | Hang up | `translation/dialer.ts:26` |
-| Marcado | Pressed | `translation/dialer.ts:26` |
-| Llamando a la familia… | Calling the family… | `translation/dialer.ts:27` |
-| Revisando cómo terminó la llamada… | Checking how the call ended… | `translation/dialer.ts:28` |
-| ¿Cómo le fue? | How did it go? | `translation/dialer.ts:29` |
-| Guardar resultado | Save result | `translation/dialer.ts:29` |
-| Guardando… | Saving… | `translation/dialer.ts:29` |
-| Omitir | Skip | `translation/dialer.ts:29` |
-| Resultado guardado | Result saved | `translation/dialer.ts:29` |
-| Llamada de invitación | Invitation call | `translation/dialer.ts:37` |
-| Llamada de confirmación | Confirmation call | `translation/dialer.ts:38` |
-| Llamada de revisión de registro | Registration review call | `translation/dialer.ts:39` |
-| Hablamos | Reached | `translation/dialer.ts:43` (call bar only; review queue and review history show English) |
-| Dejé mensaje de voz | Left voicemail | `translation/dialer.ts:44` (call bar only; review queue and review history show English) |
-| Hablamos y confirmó | Reached and confirmed | `translation/dialer.ts:45` (call bar only; review queue and review history show English) |
-| No contestaron | No answer | `translation/dialer.ts:46` (call bar only; review queue and review history show English) |
-| Número equivocado | Wrong number | `translation/dialer.ts:47` (call bar only; review queue and review history show English) |
-| Llamar más tarde | Call back later | `translation/dialer.ts:48` (call bar only; review queue and review history show English) |
-| La llamada terminó | Call ended | `translation/dialer.ts:52` (call bar only; review queue and review history show English) |
-| Usted colgó | You hung up | `translation/dialer.ts:54` (call bar only; review queue and review history show English) |
-| Se cortó la llamada: se perdió la conexión | The call dropped: the connection was lost | `translation/dialer.ts:55` (call bar only; review queue and review history show English) |
-| Nadie contestó | Nobody answered | `translation/dialer.ts:56` (call bar only; review queue and review history show English) |
-| La línea estaba ocupada | The line was busy | `translation/dialer.ts:57` (call bar only; review queue and review history show English) |
-| La llamada no se pudo completar | The call did not go through | `translation/dialer.ts:58` (call bar only; review queue and review history show English) |
-| La llamada terminó antes de que contestaran | The call ended before anyone answered | `translation/dialer.ts:59` (call bar only; review queue and review history show English) |
+| Barra de llamada | Call bar | `translation/dialer.ts:21` |
+| Llamar | Call | `translation/dialer.ts:21` |
+| Llamar desde este dispositivo | Call from this device | `translation/dialer.ts:21` |
+| Llamar de todos modos desde este dispositivo | Call anyway from this device | `translation/dialer.ts:21` |
+| Llamar a mi teléfono | Ring my phone | `translation/dialer.ts:22` |
+| Llamar de todos modos: a mi teléfono | Call anyway: ring my phone | `translation/dialer.ts:22` |
+| Cancelar | Cancel | `translation/dialer.ts:23` |
+| Cerrar | Close | `translation/dialer.ts:23` |
+| Conectando… | Connecting… | `translation/dialer.ts:25` |
+| Sonando… | Ringing… | `translation/dialer.ts:25` |
+| Conectado | Connected | `translation/dialer.ts:25` |
+| Se perdió la conexión. Intentando reconectar… | Connection lost. Trying to reconnect… | `translation/dialer.ts:26` |
+| Silenciar | Mute | `translation/dialer.ts:27` |
+| Activar micrófono | Unmute | `translation/dialer.ts:27` |
+| Teclado | Keypad | `translation/dialer.ts:27` |
+| Ocultar teclado | Hide keypad | `translation/dialer.ts:27` |
+| Colgar | Hang up | `translation/dialer.ts:27` |
+| Marcado | Pressed | `translation/dialer.ts:27` |
+| Llamando a la familia… | Calling the family… | `translation/dialer.ts:28` |
+| Revisando cómo terminó la llamada… | Checking how the call ended… | `translation/dialer.ts:29` |
+| ¿Cómo le fue? | How did it go? | `translation/dialer.ts:30` |
+| Guardar resultado | Save result | `translation/dialer.ts:30` |
+| Guardando… | Saving… | `translation/dialer.ts:30` |
+| Omitir | Skip | `translation/dialer.ts:30` |
+| Resultado guardado | Result saved | `translation/dialer.ts:30` |
+| Llamada de invitación | Invitation call | `translation/dialer.ts:38` |
+| Llamada de confirmación | Confirmation call | `translation/dialer.ts:39` |
+| Llamada de revisión de registro | Registration review call | `translation/dialer.ts:40` |
+| Hablamos | Reached | `translation/dialer.ts:44` |
+| Dejé mensaje de voz | Left voicemail | `translation/dialer.ts:45` |
+| Hablamos y confirmó | Reached and confirmed | `translation/dialer.ts:46` |
+| No contestaron | No answer | `translation/dialer.ts:47` |
+| Número equivocado | Wrong number | `translation/dialer.ts:48` |
+| Llamar más tarde | Call back later | `translation/dialer.ts:49` |
+| La llamada terminó | Call ended | `translation/dialer.ts:53` |
+| Usted colgó | You hung up | `translation/dialer.ts:55` |
+| Se cortó la llamada: se perdió la conexión | The call dropped: the connection was lost | `translation/dialer.ts:56` |
+| Nadie contestó | Nobody answered | `translation/dialer.ts:57` |
+| La línea estaba ocupada | The line was busy | `translation/dialer.ts:58` |
+| La llamada no se pudo completar | The call did not go through | `translation/dialer.ts:59` |
+| La llamada terminó antes de que contestaran | The call ended before anyone answered | `translation/dialer.ts:60` |
 
 ## Board: My phone, Phone settings, Voicemail
 
 | Español | English | Source (under src/) |
 | --- | --- | --- |
-| Teléfono | Phone | `app/admin/settings/phone/PhoneClient.tsx:34` |
-| Quién atiende | Who answers | `app/admin/settings/phone/PhoneClient.tsx:37` |
-| Elija un número… | Choose a number… | `app/admin/settings/phone/PhoneClient.tsx:37` |
-| Guardar | Save | `app/admin/settings/phone/PhoneClient.tsx:37` |
-| Suena ahora | Rings now | `app/admin/settings/phone/PhoneClient.tsx:38` |
-| No suena ahora | Not ringing now | `app/admin/settings/phone/PhoneClient.tsx:38` |
-| Horario (hora de El Paso) | Hours (El Paso time) | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| A cualquier hora | Any time | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Dom | Sun | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Lun | Mon | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Mar | Tue | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Mié | Wed | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Jue | Thu | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Vie | Fri | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Sáb | Sat | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Desde | From | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Hasta | To | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Guardar horario | Save hours | `app/admin/settings/phone/PhoneClient.tsx:39` |
-| Números de guardia | Duty numbers | `app/admin/settings/phone/PhoneClient.tsx:40` |
-| Verificado | Verified | `app/admin/settings/phone/PhoneClient.tsx:41` |
-| Sin verificar | Not verified | `app/admin/settings/phone/PhoneClient.tsx:41` |
-| Verificar por teléfono | Verify by phone | `app/admin/settings/phone/PhoneClient.tsx:41` |
-| Verificar de nuevo | Verify again | `app/admin/settings/phone/PhoneClient.tsx:41` |
-| Eliminar | Remove | `app/admin/settings/phone/PhoneClient.tsx:41` |
-| Actualizar | Refresh | `app/admin/settings/phone/PhoneClient.tsx:43` |
-| Agregar un número | Add a number | `app/admin/settings/phone/PhoneClient.tsx:44` |
-| Miembro de la junta | Board member | `app/admin/settings/phone/PhoneClient.tsx:44` |
-| Elija una persona… | Choose a person… | `app/admin/settings/phone/PhoneClient.tsx:44` |
-| Agregar | Add | `app/admin/settings/phone/PhoneClient.tsx:44` |
-| Mensajes de voz | Voicemail | `app/admin/voicemails/VoicemailsClient.tsx:31` |
-| No hay mensajes. | No messages. | `app/admin/voicemails/VoicemailsClient.tsx:32` |
-| Quien llamó | Caller | `app/admin/voicemails/VoicemailsClient.tsx:36` |
-| Número no disponible | Number not available | `app/admin/voicemails/VoicemailsClient.tsx:36` |
-| Mostrar número | Show number | `app/admin/voicemails/VoicemailsClient.tsx:36` |
-| {n} segundos | {n} seconds | `app/admin/voicemails/VoicemailsClient.tsx:36` |
-| Duración desconocida | Length unknown | `app/admin/voicemails/VoicemailsClient.tsx:36` |
-| Nuevo | New | `app/admin/voicemails/VoicemailsClient.tsx:37` |
-| Escuchado | Played | `app/admin/voicemails/VoicemailsClient.tsx:37` |
-| Atendido por {who} | Handled by {who} | `app/admin/voicemails/VoicemailsClient.tsx:37` |
-| Atendido | Handled | `app/admin/voicemails/VoicemailsClient.tsx:37` |
-| Escuchar | Play | `app/admin/voicemails/VoicemailsClient.tsx:38` |
-| Marcar como atendido | Mark handled | `app/admin/voicemails/VoicemailsClient.tsx:38` |
-| No atendido | Not handled | `app/admin/voicemails/VoicemailsClient.tsx:38` |
-| Borrar | Delete | `app/admin/voicemails/VoicemailsClient.tsx:38` |
-| ¿Borrar este mensaje definitivamente? | Delete this message for good? | `app/admin/voicemails/VoicemailsClient.tsx:39` |
-| Mensaje borrado. | Message deleted. | `app/admin/voicemails/VoicemailsClient.tsx:39` |
-| Buscar los mensajes de una persona | Find a caller’s messages | `app/admin/voicemails/VoicemailsClient.tsx:40` |
-| Teléfono | Phone number | `app/admin/voicemails/VoicemailsClient.tsx:40` |
-| Buscar | Find | `app/admin/voicemails/VoicemailsClient.tsx:40` |
-| Ver todos | Show all | `app/admin/voicemails/VoicemailsClient.tsx:40` |
-| Borrar estos {n} | Delete these {n} | `app/admin/voicemails/VoicemailsClient.tsx:41` |
-| ¿Borrar definitivamente estos {n} mensajes? | Delete these {n} messages for good? | `app/admin/voicemails/VoicemailsClient.tsx:41` |
-| 1 · Eventos (inglés) | 1 · Events (English) | `lib/phone/definitions.ts:25` |
-| 2 · Español | 2 · Spanish | `lib/phone/definitions.ts:26` |
-| 3 · Directivo | 3 · Officer | `lib/phone/definitions.ts:27` |
-| Mi configuración de la línea telefónica | My phone line settings | `translation/myPhone.ts:53` |
-| El nuevo menú no le llamaría ahora mismo: | The new menu would not ring you right now: | `translation/myPhone.ts:57` |
-| Escriba su nombre completo para firmar | Type your full name to sign | `translation/myPhone.ts:67` |
-| Firmar el compromiso | Sign the pledge | `translation/myPhone.ts:68` |
-| Llamadas | Calls | `translation/myPhone.ts:71` |
-| Idiomas en los que puedo atender llamadas | Languages I can take calls in | `translation/myPhone.ts:72` |
-| Inglés | English | `translation/myPhone.ts:73` |
-| Español | Spanish | `translation/myPhone.ts:74` |
-| Disponible para llamadas | Available for calls | `translation/myPhone.ts:75` |
-| Mi horario (hora de El Paso) | My hours (El Paso time) | `translation/myPhone.ts:77` |
-| Número al que llamar | Number to ring | `translation/myPhone.ts:82` |
-| Mi número verificado más reciente | My newest verified number | `translation/myPhone.ts:83` |
-| sin verificar | not verified | `translation/myPhone.ts:84` |
-| Guardado. | Saved. | `translation/myPhone.ts:87` |
+| Teléfono | Phone | `app/admin/settings/phone/PhoneClient.tsx:35` |
+| Quién atiende | Who answers | `app/admin/settings/phone/PhoneClient.tsx:38` |
+| Elija un número… | Choose a number… | `app/admin/settings/phone/PhoneClient.tsx:38` |
+| Guardar | Save | `app/admin/settings/phone/PhoneClient.tsx:38` |
+| Suena ahora | Rings now | `app/admin/settings/phone/PhoneClient.tsx:39` |
+| No suena ahora | Not ringing now | `app/admin/settings/phone/PhoneClient.tsx:39` |
+| Horario (hora de El Paso) | Hours (El Paso time) | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| A cualquier hora | Any time | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Dom | Sun | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Lun | Mon | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Mar | Tue | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Mié | Wed | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Jue | Thu | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Vie | Fri | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Sáb | Sat | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Desde | From | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Hasta | To | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Guardar horario | Save hours | `app/admin/settings/phone/PhoneClient.tsx:40` |
+| Números de guardia | Duty numbers | `app/admin/settings/phone/PhoneClient.tsx:41` |
+| Verificado | Verified | `app/admin/settings/phone/PhoneClient.tsx:42` |
+| Sin verificar | Not verified | `app/admin/settings/phone/PhoneClient.tsx:42` |
+| Verificar por teléfono | Verify by phone | `app/admin/settings/phone/PhoneClient.tsx:42` |
+| Verificar de nuevo | Verify again | `app/admin/settings/phone/PhoneClient.tsx:42` |
+| Quitar | Remove | `app/admin/settings/phone/PhoneClient.tsx:42` |
+| Actualizar | Refresh | `app/admin/settings/phone/PhoneClient.tsx:44` |
+| Agregar un número | Add a number | `app/admin/settings/phone/PhoneClient.tsx:45` |
+| Miembro de la junta | Board member | `app/admin/settings/phone/PhoneClient.tsx:45` |
+| Elija una persona… | Choose a person… | `app/admin/settings/phone/PhoneClient.tsx:45` |
+| Agregar | Add | `app/admin/settings/phone/PhoneClient.tsx:45` |
+| Mensajes de voz | Voicemail | `app/admin/voicemails/VoicemailsClient.tsx:32` |
+| No hay mensajes. | No messages. | `app/admin/voicemails/VoicemailsClient.tsx:33` |
+| Quien llamó | Caller | `app/admin/voicemails/VoicemailsClient.tsx:37` |
+| Número no disponible | Number not available | `app/admin/voicemails/VoicemailsClient.tsx:37` |
+| Mostrar número | Show number | `app/admin/voicemails/VoicemailsClient.tsx:37` |
+| {n} segundos | {n} seconds | `app/admin/voicemails/VoicemailsClient.tsx:37` |
+| Duración desconocida | Length unknown | `app/admin/voicemails/VoicemailsClient.tsx:37` |
+| Nuevo | New | `app/admin/voicemails/VoicemailsClient.tsx:38` |
+| Escuchado | Played | `app/admin/voicemails/VoicemailsClient.tsx:38` |
+| Atendido por {who} | Handled by {who} | `app/admin/voicemails/VoicemailsClient.tsx:38` |
+| Atendido | Handled | `app/admin/voicemails/VoicemailsClient.tsx:38` |
+| Escuchar | Play | `app/admin/voicemails/VoicemailsClient.tsx:39` |
+| Marcar como atendido | Mark handled | `app/admin/voicemails/VoicemailsClient.tsx:39` |
+| No atendido | Not handled | `app/admin/voicemails/VoicemailsClient.tsx:39` |
+| Eliminar | Delete | `app/admin/voicemails/VoicemailsClient.tsx:39` |
+| ¿Eliminar este mensaje definitivamente? | Delete this message for good? | `app/admin/voicemails/VoicemailsClient.tsx:40` |
+| Mensaje eliminado. | Message deleted. | `app/admin/voicemails/VoicemailsClient.tsx:40` |
+| Buscar los mensajes de una persona | Find a caller’s messages | `app/admin/voicemails/VoicemailsClient.tsx:41` |
+| Teléfono | Phone number | `app/admin/voicemails/VoicemailsClient.tsx:41` |
+| Buscar | Find | `app/admin/voicemails/VoicemailsClient.tsx:41` |
+| Ver todos | Show all | `app/admin/voicemails/VoicemailsClient.tsx:41` |
+| Eliminar estos {n} | Delete these {n} | `app/admin/voicemails/VoicemailsClient.tsx:42` |
+| ¿Eliminar definitivamente estos {n} mensajes? | Delete these {n} messages for good? | `app/admin/voicemails/VoicemailsClient.tsx:42` |
+| 1 · Eventos (inglés) | 1 · Events (English) | `lib/phone/definitions.ts:26` |
+| 2 · Español | 2 · Spanish | `lib/phone/definitions.ts:27` |
+| 3 · Directivo | 3 · Officer | `lib/phone/definitions.ts:28` |
+| Mi configuración de la línea telefónica | My phone line settings | `translation/myPhone.ts:55` |
+| El nuevo menú no le llamaría ahora mismo: | The new menu would not ring you right now: | `translation/myPhone.ts:59` |
+| Escriba su nombre completo para firmar | Type your full name to sign | `translation/myPhone.ts:69` |
+| Firmar el compromiso | Sign the pledge | `translation/myPhone.ts:70` |
+| Llamadas | Calls | `translation/myPhone.ts:73` |
+| Idiomas en los que puedo atender llamadas | Languages I can take calls in | `translation/myPhone.ts:74` |
+| Inglés | English | `translation/myPhone.ts:75` |
+| Español | Spanish | `translation/myPhone.ts:76` |
+| Disponible para llamadas | Available for calls | `translation/myPhone.ts:77` |
+| Mi horario (hora de El Paso) | My hours (El Paso time) | `translation/myPhone.ts:79` |
+| Número al que llamar | Number to ring | `translation/myPhone.ts:84` |
+| Mi número verificado más reciente | My newest verified number | `translation/myPhone.ts:85` |
+| sin verificar | not verified | `translation/myPhone.ts:86` |
+| Guardado. | Saved. | `translation/myPhone.ts:89` |
 
 ## Board: Settings (permissions, toggles, sign-in, email routing, templates, board roles)
 
 | Español | English | Source (under src/) |
 | --- | --- | --- |
-| Funciones activables | Feature toggles | `app/admin/settings/features/FeaturesClient.tsx:12` |
-| Versión vigente de la política de privacidad | Live privacy policy version | `app/admin/settings/features/FeaturesClient.tsx:12` |
-| Activa | On | `app/admin/settings/features/FeaturesClient.tsx:12` |
-| Inactiva | Off | `app/admin/settings/features/FeaturesClient.tsx:12` |
-| desde | since | `app/admin/settings/features/FeaturesClient.tsx:12` |
-| Permisos | Permissions | `app/admin/settings/permissions/PermissionsClient.tsx:20` |
-| Guardar cambios | Save changes | `app/admin/settings/permissions/PermissionsClient.tsx:21` |
-| Guardando… | Saving… | `app/admin/settings/permissions/PermissionsClient.tsx:21` |
-| Cargo | Role | `app/admin/settings/permissions/PermissionsClient.tsx:24` |
-| Permisos de datos | Data permissions | `app/admin/settings/permissions/PermissionsClient.tsx:24` |
-| Permisos de configuración | Settings permissions | `app/admin/settings/permissions/PermissionsClient.tsx:24` |
-| Información de salud o de contacto de familias | Health or family contact information | `app/admin/settings/permissions/PermissionsClient.tsx:24` |
-| Presidente/a | President | `app/admin/settings/permissions/PermissionsClient.tsx:29` |
-| Vicepresidente/a | Vice President | `app/admin/settings/permissions/PermissionsClient.tsx:29` |
-| Secretario/a | Secretary | `app/admin/settings/permissions/PermissionsClient.tsx:30` |
-| Tesorero/a | Treasurer | `app/admin/settings/permissions/PermissionsClient.tsx:30` |
-| Coord. de Eventos | Events Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:31` |
-| Enlace de Patrocinadores | Sponsor Liaison | `app/admin/settings/permissions/PermissionsClient.tsx:31` |
-| Líder de Comunic. | Comms Lead | `app/admin/settings/permissions/PermissionsClient.tsx:32` |
-| Coord. de Jóvenes | Youth Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:32` |
-| Coord. de Voluntarios | Volunteer Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:33` |
-| Coord. de Recaudación | Fundraising Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:33` |
-| En General | At Large | `app/admin/settings/permissions/PermissionsClient.tsx:34` |
-| Admin (solo configuración) | Admin (settings only) | `app/admin/settings/permissions/PermissionsClient.tsx:34` |
-| Acceso de la junta | Board sign-in | `app/admin/settings/signin/SignInClient.tsx:24` |
-| Activo | On | `app/admin/settings/signin/SignInClient.tsx:24` |
-| Inactivo | Off | `app/admin/settings/signin/SignInClient.tsx:24` |
-| Oficiales | Officers | `app/admin/settings/signin/SignInClient.tsx:26` |
-| Inicio de sesión de HOEP vinculado | HOEP sign-in linked | `app/admin/settings/signin/SignInClient.tsx:26` |
-| Aún sin vincular | Not linked yet | `app/admin/settings/signin/SignInClient.tsx:26` |
-| Nadie tiene este cargo | Nobody holds this role | `app/admin/settings/signin/SignInClient.tsx:26` |
-| Coordinador/a de Eventos | Events Coordinator | `lib/board/assign.ts:23` (welcome email only; board screens show English role names) |
-| Líder de Comunicaciones | Communications Lead | `lib/board/assign.ts:25` (welcome email only; board screens show English role names) |
-| Coordinador/a de Jóvenes | Youth Coordinator | `lib/board/assign.ts:26` (welcome email only; board screens show English role names) |
-| Coordinador/a de Voluntarios | Volunteer Coordinator | `lib/board/assign.ts:27` (welcome email only; board screens show English role names) |
-| Coordinador/a de Recaudación | Fundraising Coordinator | `lib/board/assign.ts:28` (welcome email only; board screens show English role names) |
-| Miembro de la Junta en General | Board Member At Large | `lib/board/assign.ts:29` (welcome email only; board screens show English role names) |
-| Cargo de la junta asignado | Board role assigned | `lib/board/assign.ts:118` (welcome email only; board screens show English role names) |
-| Cargos activos: {…}. | Active roles: {…}. | `lib/board/notices.ts:15` |
-| Cambió la dirección de envío de un cargo | Board send-as address changed | `lib/board/notices.ts:20` |
-| Se desvinculó un inicio de sesión de HOEP | Board HOEP sign-in unlinked | `lib/board/notices.ts:41` |
-| Cargo de la junta retirado | Board role removed | `lib/board/remove.ts:42` |
+| Funciones activables | Feature toggles | `app/admin/settings/features/FeaturesClient.tsx:14` |
+| Versión vigente de la política de privacidad | Live privacy policy version | `app/admin/settings/features/FeaturesClient.tsx:14` |
+| Activado | On | `app/admin/settings/features/FeaturesClient.tsx:14` |
+| Desactivado | Off | `app/admin/settings/features/FeaturesClient.tsx:14` |
+| desde | since | `app/admin/settings/features/FeaturesClient.tsx:14` |
+| Permisos | Permissions | `app/admin/settings/permissions/PermissionsClient.tsx:21` |
+| Guardar cambios | Save changes | `app/admin/settings/permissions/PermissionsClient.tsx:22` |
+| Guardando… | Saving… | `app/admin/settings/permissions/PermissionsClient.tsx:22` |
+| Cargo | Role | `app/admin/settings/permissions/PermissionsClient.tsx:25` |
+| Permisos de datos | Data permissions | `app/admin/settings/permissions/PermissionsClient.tsx:25` |
+| Permisos de configuración | Settings permissions | `app/admin/settings/permissions/PermissionsClient.tsx:25` |
+| Información de salud o de contacto de familias | Health or family contact information | `app/admin/settings/permissions/PermissionsClient.tsx:25` |
+| Presidente/a | President | `app/admin/settings/permissions/PermissionsClient.tsx:30` |
+| Vicepresidente/a | Vice President | `app/admin/settings/permissions/PermissionsClient.tsx:30` |
+| Secretario/a | Secretary | `app/admin/settings/permissions/PermissionsClient.tsx:31` |
+| Tesorero/a | Treasurer | `app/admin/settings/permissions/PermissionsClient.tsx:31` |
+| Coord. de eventos | Events Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:32` |
+| Enlace de patrocinadores | Sponsor Liaison | `app/admin/settings/permissions/PermissionsClient.tsx:32` |
+| Líder de comunic. | Comms Lead | `app/admin/settings/permissions/PermissionsClient.tsx:33` |
+| Coord. de jóvenes | Youth Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:33` |
+| Coord. de voluntarios | Volunteer Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:34` |
+| Coord. de recaudación | Fundraising Coord. | `app/admin/settings/permissions/PermissionsClient.tsx:34` |
+| En general | At Large | `app/admin/settings/permissions/PermissionsClient.tsx:35` |
+| Admin (solo configuración) | Admin (settings only) | `app/admin/settings/permissions/PermissionsClient.tsx:35` |
+| Acceso de la junta | Board sign-in | `app/admin/settings/signin/SignInClient.tsx:25` |
+| Directivos | Officers | `app/admin/settings/signin/SignInClient.tsx:27` |
+| Inicio de sesión de HOEP vinculado | HOEP sign-in linked | `app/admin/settings/signin/SignInClient.tsx:27` |
+| Aún sin vincular | Not linked yet | `app/admin/settings/signin/SignInClient.tsx:27` |
+| Nadie tiene este cargo | Nobody holds this role | `app/admin/settings/signin/SignInClient.tsx:27` |
+| Coordinador/a de eventos | Events Coordinator | `lib/board/assign.ts:25` (welcome email only; board screens show English role names) |
+| Líder de comunicaciones | Communications Lead | `lib/board/assign.ts:27` (welcome email only; board screens show English role names) |
+| Coordinador/a de jóvenes | Youth Coordinator | `lib/board/assign.ts:28` (welcome email only; board screens show English role names) |
+| Coordinador/a de voluntarios | Volunteer Coordinator | `lib/board/assign.ts:29` (welcome email only; board screens show English role names) |
+| Coordinador/a de recaudación | Fundraising Coordinator | `lib/board/assign.ts:30` (welcome email only; board screens show English role names) |
+| Miembro de la junta en general | Board Member At Large | `lib/board/assign.ts:31` (welcome email only; board screens show English role names) |
+| Cargo de la junta asignado | Board role assigned | `lib/board/assign.ts:120` (welcome email only; board screens show English role names) |
+| Algo salió mal. | Something went wrong. | `lib/board/errors.ts:29` |
+| Cargos activos: {…}. | Active roles: {…}. | `lib/board/notices.ts:16` |
+| Cambió la dirección de envío de un cargo | Board send-as address changed | `lib/board/notices.ts:21` |
+| Se desvinculó un inicio de sesión de HOEP | Board HOEP sign-in unlinked | `lib/board/notices.ts:42` |
+| Cargo de la junta retirado | Board role removed | `lib/board/remove.ts:43` |
 | Cambio en el enrutamiento de correo: {…} | Email routing changed: {…} | `lib/email-routing/change.ts:76` |
 | Formulario de contacto: Consulta general | Contact form: General inquiry | `lib/email-routing/definitions.ts:62` |
 | Formulario de contacto: Apoyo familiar / paciente | Contact form: Family / Patient support | `lib/email-routing/definitions.ts:67` |
@@ -622,70 +631,72 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Registro de voluntarios | Volunteer sign-up | `lib/features/registry.ts:52` |
 | Aún no está construida | Not built yet | `lib/features/registry.ts:66` |
 | Requiere la política v{…} | Requires policy v{…} | `lib/features/registry.ts:67` |
-| Ver el panel de administración | View admin dashboard | `lib/permission-catalog.ts:11` |
-| Administrar eventos (invitaciones, asistentes, registro) | Manage events (invitations, attendees, check-in) | `lib/permission-catalog.ts:12` |
-| Ver estadísticas de eventos | View event statistics | `lib/permission-catalog.ts:13` |
-| Elegir eventos para el boletín | Select events for the newsletter | `lib/permission-catalog.ts:14` |
-| Aprobar el boletín | Approve the newsletter | `lib/permission-catalog.ts:15` |
-| Administrar las actas | Manage meeting minutes | `lib/permission-catalog.ts:16` |
-| Publicar las actas | Publish meeting minutes | `lib/permission-catalog.ts:17` |
-| Ver diagnósticos declarados (información de salud) | View stated diagnoses (health information) | `lib/permission-catalog.ts:18` |
-| Revisar la verificación de diagnóstico | Review diagnosis verification | `lib/permission-catalog.ts:19` |
-| Administrar pacientes y hogares | Manage patients and households | `lib/permission-catalog.ts:20` |
-| Ver finanzas | View financials | `lib/permission-catalog.ts:22` |
-| Administrar finanzas | Manage financials | `lib/permission-catalog.ts:23` |
-| Aprobar ayuda financiera | Approve financial assistance | `lib/permission-catalog.ts:24` |
-| Enviar correos masivos | Send bulk emails | `lib/permission-catalog.ts:25` |
-| Enviar correos individuales | Send individual emails | `lib/permission-catalog.ts:26` |
-| Editar plantillas de correo | Edit email templates | `lib/permission-catalog.ts:27` |
-| Ver el registro de auditoría | View the audit log | `lib/permission-catalog.ts:28` |
-| Administrar voluntarios | Manage volunteers | `lib/permission-catalog.ts:29` |
-| Administrar la configuración del sitio | Manage site settings | `lib/permission-catalog.ts:30` |
-| Administrar funciones activables | Manage feature toggles | `lib/permission-catalog.ts:31` |
-| Administrar la matriz de permisos | Manage the permissions matrix | `lib/permission-catalog.ts:32` |
-| Administrar el enrutamiento de correo | Manage email routing | `lib/permission-catalog.ts:33` |
-| Asignar cargos de la junta | Assign board roles | `lib/permission-catalog.ts:34` |
-| Cambiar quién atiende el teléfono | Change who is on phone duty | `lib/permission-catalog.ts:35` |
-| Administrar números y desvío de llamadas | Manage phone numbers and call routing | `lib/permission-catalog.ts:38` |
-| Editar el contenido del sitio (Sanity) | Edit site content (Sanity) | `lib/permission-catalog.ts:39` |
+| Ver el panel de administración | View admin dashboard | `lib/permission-catalog.ts:13` |
+| Administrar eventos (invitaciones, asistentes, registro) | Manage events (invitations, attendees, check-in) | `lib/permission-catalog.ts:14` |
+| Ver estadísticas de eventos | View event statistics | `lib/permission-catalog.ts:15` |
+| Elegir eventos para el boletín | Select events for the newsletter | `lib/permission-catalog.ts:16` |
+| Aprobar el boletín | Approve the newsletter | `lib/permission-catalog.ts:17` |
+| Administrar las actas | Manage meeting minutes | `lib/permission-catalog.ts:18` |
+| Publicar las actas | Publish meeting minutes | `lib/permission-catalog.ts:19` |
+| Ver diagnósticos declarados (información de salud) | View stated diagnoses (health information) | `lib/permission-catalog.ts:20` |
+| Revisar la verificación de diagnóstico | Review diagnosis verification | `lib/permission-catalog.ts:21` |
+| Administrar pacientes y hogares | Manage patients and households | `lib/permission-catalog.ts:22` |
+| Ver finanzas | View financials | `lib/permission-catalog.ts:24` |
+| Administrar finanzas | Manage financials | `lib/permission-catalog.ts:25` |
+| Aprobar ayuda financiera | Approve financial assistance | `lib/permission-catalog.ts:26` |
+| Enviar correos masivos | Send bulk emails | `lib/permission-catalog.ts:27` |
+| Enviar correos individuales | Send individual emails | `lib/permission-catalog.ts:28` |
+| Editar plantillas de correo | Edit email templates | `lib/permission-catalog.ts:29` |
+| Ver el historial de actividad | View the audit log | `lib/permission-catalog.ts:30` |
+| Administrar voluntarios | Manage volunteers | `lib/permission-catalog.ts:31` |
+| Administrar la configuración del sitio | Manage site settings | `lib/permission-catalog.ts:32` |
+| Administrar funciones activables | Manage feature toggles | `lib/permission-catalog.ts:33` |
+| Administrar la matriz de permisos | Manage the permissions matrix | `lib/permission-catalog.ts:34` |
+| Administrar el enrutamiento de correo | Manage email routing | `lib/permission-catalog.ts:35` |
+| Asignar cargos de la junta | Assign board roles | `lib/permission-catalog.ts:36` |
+| Cambiar quién atiende el teléfono | Change who is on phone duty | `lib/permission-catalog.ts:37` |
+| Administrar números y desvío de llamadas | Manage phone numbers and call routing | `lib/permission-catalog.ts:40` |
+| Editar el contenido del sitio (Sanity) | Edit site content (Sanity) | `lib/permission-catalog.ts:41` |
 | Cambio en los permisos | Permissions changed | `lib/permission-matrix/index.ts:69` |
-| Información de Plantilla | Template Information | `translation/adminSettings.ts:30` |
-| Tipo de Plantilla | Template Type | `translation/adminSettings.ts:31` |
-| Estado | Status | `translation/adminSettings.ts:32` |
-| Habilitada | Enabled | `translation/adminSettings.ts:33` |
-| Deshabilitada | Disabled | `translation/adminSettings.ts:34` |
-| Línea de Asunto del Correo | Email Subject Line | `translation/adminSettings.ts:35` |
-| Asunto * | Subject * | `translation/adminSettings.ts:36` |
-| para personalizar correos | to personalize emails | `translation/adminSettings.ts:39` |
-| VISTA PREVIA | PREVIEW | `translation/adminSettings.ts:40` |
-| Variables Disponibles (clic para insertar) | Available Variables (click to insert) | `translation/adminSettings.ts:42` |
-| Cancelar | Cancel | `translation/adminSettings.ts:46` |
-| Vista Previa | Preview | `translation/adminSettings.ts:47` |
-| Guardando... | Saving... | `translation/adminSettings.ts:48` |
-| Guardar Cambios | Save Changes | `translation/adminSettings.ts:49` |
-| La línea de asunto no puede estar vacía | Subject line cannot be empty | `translation/adminSettings.ts:50` |
-| ¡Plantilla actualizada exitosamente! | Template updated successfully! | `translation/adminSettings.ts:51` |
-| Error al actualizar la plantilla | Failed to update template | `translation/adminSettings.ts:52` |
-| Notificaciones de Eventos | Event Notifications | `translation/adminSettings.ts:79` |
-| Otras Notificaciones | Other Notifications | `translation/adminSettings.ts:83` |
-| Asunto: | Subject: | `translation/adminSettings.ts:89` |
-| +{…} más | +{…} more | `translation/adminSettings.ts:90` |
-| Plantilla habilitada | Template enabled | `translation/adminSettings.ts:91` |
-| Plantilla deshabilitada | Template disabled | `translation/adminSettings.ts:92` |
-| Enrutamiento de correo | Email Routing | `translation/adminSettings.ts:142` |
-| A dónde llegan los mensajes entrantes | Where incoming messages go | `translation/adminSettings.ts:145` |
-| A dónde llegan las respuestas | Where replies go | `translation/adminSettings.ts:146` |
-| Destinatarios | Recipients | `translation/adminSettings.ts:148` |
-| Las respuestas llegan a | Replies go to | `translation/adminSettings.ts:149` |
-| Agregar otra dirección @{domain} | Add another @{domain} address | `translation/adminSettings.ts:150` |
-| nombre | name | `translation/adminSettings.ts:151` |
-| Agregar | Add | `translation/adminSettings.ts:152` |
-| Quitar | Remove | `translation/adminSettings.ts:153` |
-| Guardar | Save | `translation/adminSettings.ts:154` |
-| Enviar prueba | Send test | `translation/adminSettings.ts:156` |
-| Enviando… | Sending… | `translation/adminSettings.ts:157` |
-| Usando el valor predeterminado | Using the default | `translation/adminSettings.ts:158` |
-| Sin cambios. | No change. | `translation/adminSettings.ts:165` |
+| Información de la plantilla | Template Information | `translation/adminSettings.ts:31` |
+| Tipo de plantilla | Template Type | `translation/adminSettings.ts:32` |
+| Estado | Status | `translation/adminSettings.ts:33` |
+| Activado | Enabled | `translation/adminSettings.ts:34` |
+| Desactivado | Disabled | `translation/adminSettings.ts:35` |
+| Línea de asunto del correo | Email Subject Line | `translation/adminSettings.ts:36` |
+| Asunto * | Subject * | `translation/adminSettings.ts:37` |
+| para personalizar correos | to personalize emails | `translation/adminSettings.ts:40` |
+| VISTA PREVIA | PREVIEW | `translation/adminSettings.ts:41` |
+| Variables disponibles (haga clic para insertar) | Available Variables (click to insert) | `translation/adminSettings.ts:43` |
+| Cancelar | Cancel | `translation/adminSettings.ts:47` |
+| Vista previa | Preview | `translation/adminSettings.ts:48` |
+| Guardando... | Saving... | `translation/adminSettings.ts:49` |
+| Guardar cambios | Save Changes | `translation/adminSettings.ts:50` |
+| La línea de asunto no puede estar vacía | Subject line cannot be empty | `translation/adminSettings.ts:51` |
+| ¡Plantilla actualizada exitosamente! | Template updated successfully! | `translation/adminSettings.ts:52` |
+| Error al actualizar la plantilla | Failed to update template | `translation/adminSettings.ts:53` |
+| Notificaciones de eventos | Event Notifications | `translation/adminSettings.ts:80` |
+| Otras notificaciones | Other Notifications | `translation/adminSettings.ts:84` |
+| Asunto: | Subject: | `translation/adminSettings.ts:90` |
+| +{…} más | +{…} more | `translation/adminSettings.ts:91` |
+| Plantilla activada | Template enabled | `translation/adminSettings.ts:92` |
+| Plantilla desactivada | Template disabled | `translation/adminSettings.ts:93` |
+| Enrutamiento de correo | Email Routing | `translation/adminSettings.ts:143` |
+| A dónde llegan los mensajes entrantes | Where incoming messages go | `translation/adminSettings.ts:146` |
+| A dónde llegan las respuestas | Where replies go | `translation/adminSettings.ts:147` |
+| Destinatarios | Recipients | `translation/adminSettings.ts:149` |
+| Las respuestas llegan a | Replies go to | `translation/adminSettings.ts:150` |
+| Agregar otra dirección @{domain} | Add another @{domain} address | `translation/adminSettings.ts:151` |
+| nombre | name | `translation/adminSettings.ts:152` |
+| Agregar | Add | `translation/adminSettings.ts:153` |
+| Quitar | Remove | `translation/adminSettings.ts:154` |
+| Guardar | Save | `translation/adminSettings.ts:155` |
+| Enviar prueba | Send test | `translation/adminSettings.ts:157` |
+| Enviando… | Sending… | `translation/adminSettings.ts:158` |
+| Usando el valor predeterminado | Using the default | `translation/adminSettings.ts:159` |
+| Sin cambios. | No change. | `translation/adminSettings.ts:166` |
+| Idioma de la persona | Their language | `translation/boardRoles.ts:17` |
+| Elija un idioma… | Choose a language… | `translation/boardRoles.ts:18` |
 
 ## Public site: header, footer, sign-in, language
 
@@ -1136,31 +1147,30 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Por favor confirma tus datos con HOEP | Please confirm your details with HOEP | `lib/households/confirmation.ts:33` |
 | Estás invitado/a: {…} | You're invited: {…} | `lib/invitations/send.ts:83` |
 | Gracias por registrarte con HOEP | Thanks for registering with HOEP | `lib/patients/confirmation.ts:18` |
-| Ahora sin asignar | Now unassigned | `lib/phone/notify.ts:30` |
-| Cambió la guardia telefónica | Phone duty changed | `lib/phone/notify.ts:52` |
-| Cambió la configuración del teléfono | Phone settings changed | `lib/phone/notify.ts:52` |
-| Compromiso de confidencialidad firmado | Confidentiality pledge signed | `lib/phone/notify.ts:67` |
-| Configuración telefónica borrada | Phone settings cleared | `lib/phone/notify.ts:80` |
+| Ahora sin asignar | Now unassigned | `lib/phone/notify.ts:31` |
+| Cambió la guardia telefónica | Phone duty changed | `lib/phone/notify.ts:53` |
+| Cambió la configuración del teléfono | Phone settings changed | `lib/phone/notify.ts:53` |
+| Compromiso de confidencialidad firmado | Confidentiality pledge signed | `lib/phone/notify.ts:68` |
+| Configuración telefónica eliminada | Phone settings cleared | `lib/phone/notify.ts:81` |
 | Su enlace para confirmar asistencia | Your RSVP link | `lib/review/access-link.ts:102` |
-| Bienvenido/a a la Junta de HOEP | Welcome to the HOEP Board | `messages/BoardRoleAssigned.tsx:37` |
-| ¡Felicitaciones, {…}! | Congratulations, {…}! | `messages/BoardRoleAssigned.tsx:38` |
-| Su Rol | Your Role | `messages/BoardRoleAssigned.tsx:41` |
-| Su Dirección de Correo de la Junta | Your Board Email Address | `messages/BoardRoleAssigned.tsx:42` |
-| Próximos Pasos | Next Steps | `messages/BoardRoleAssigned.tsx:45` |
-| Ir al Panel de Administración | Go to Admin Dashboard | `messages/BoardRoleAssigned.tsx:47` |
-| El Equipo de HOEP | The HOEP Team | `messages/BoardRoleAssigned.tsx:49` |
+| Bienvenido/a a la junta de HOEP | Welcome to the HOEP Board | `messages/BoardRoleAssigned.tsx:38` |
+| ¡Felicitaciones, {…}! | Congratulations, {…}! | `messages/BoardRoleAssigned.tsx:39` |
+| Su cargo | Your Role | `messages/BoardRoleAssigned.tsx:42` |
+| Su dirección de correo de la junta | Your Board Email Address | `messages/BoardRoleAssigned.tsx:43` |
+| Próximos pasos | Next Steps | `messages/BoardRoleAssigned.tsx:46` |
+| Ir al panel de administración | Go to Admin Dashboard | `messages/BoardRoleAssigned.tsx:48` |
+| El equipo de HOEP | The HOEP Team | `messages/BoardRoleAssigned.tsx:50` |
 | Hemos recibido su mensaje | We received your message | `messages/ContactAutoReply.tsx:24` |
 | Gracias, {…} | Thank you, {…} | `messages/ContactAutoReply.tsx:25` |
-| El equipo de HOEP | The HOEP Team | `messages/ContactAutoReply.tsx:28` |
-| Consulta General | General Inquiry | `messages/ContactFormNotification.tsx:20` |
-| Apoyo Familiar / Paciente | Family / Patient Support | `messages/ContactFormNotification.tsx:21` |
+| Consulta general | General Inquiry | `messages/ContactFormNotification.tsx:20` |
+| Apoyo familiar / paciente | Family / Patient Support | `messages/ContactFormNotification.tsx:21` |
 | Voluntariado | Volunteering | `messages/ContactFormNotification.tsx:22` |
 | Patrocinio | Sponsorship | `messages/ContactFormNotification.tsx:23` |
 | Medios / Prensa | Media / Press | `messages/ContactFormNotification.tsx:24` |
 | Otro | Other | `messages/ContactFormNotification.tsx:25` |
 | Nuevo mensaje de contacto de {…} — {…} | New contact form message from {…} — {…} | `messages/ContactFormNotification.tsx:41` |
-| Nuevo Mensaje de Contacto | New Contact Form Message | `messages/ContactFormNotification.tsx:46` |
-| Detalles del Remitente | Sender Details | `messages/ContactFormNotification.tsx:57` |
+| Nuevo mensaje de contacto | New Contact Form Message | `messages/ContactFormNotification.tsx:46` |
+| Detalles del remitente | Sender Details | `messages/ContactFormNotification.tsx:57` |
 | Nombre: | Name: | `messages/ContactFormNotification.tsx:62` |
 | Correo: | Email: | `messages/ContactFormNotification.tsx:68` |
 | Teléfono: | Phone: | `messages/ContactFormNotification.tsx:79` |
@@ -1203,6 +1213,13 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Ver en YouTube | Watch on YouTube | `messages/RsvpRequestEmail.tsx:51` |
 | Ver / cancelar mi asistencia | View / cancel my RSVP | `messages/RsvpRequestEmail.tsx:53` |
 
+## Other shared labels
+
+| Español | English | Source (under src/) |
+| --- | --- | --- |
+| ¿En qué idioma quiere usar la administración? | Which language do you want to use for the board pages? | `translation/languageQuestion.ts:3` |
+| Continuar sin guardar | Continue without saving | `translation/languageQuestion.ts:8` |
+
 ## Phone line: spoken words (full prompts)
 
 Source: `lib/phone/prompts.ts`. `{…}` is the organization name ("Hemophilia Outreach of El Paso", never "HOEP") or the spoken web/email address. Board-member prompts are what a person on phone duty, or using "Ring my phone", hears.
@@ -1225,7 +1242,7 @@ Source: `lib/phone/prompts.ts`. `{…}` is the organization name ("Hemophilia Ou
 | `screen_spanish` | board member | Llamada de {…} para la línea en español. | A call from {…}, for the Spanish line. |
 | `screen_officer` | board member | Llamada de {…} para un directivo. | A call from {…}, for an officer. |
 | `accept` | board member | Oprima 1 para contestar. | Press 1 to accept. |
-| `connecting` | board member | Comunicando. | Connecting. |
+| `connecting` | board member | Conectando. | Connecting. |
 | `dialer_screen` | board member | Le llama {…}. Oprima 1 para llamar a la familia que eligió. | This is {…}. Press 1 to call the family you chose. |
 | `dialer_not_accepted` | board member | No se hizo ninguna llamada. Adiós. | No call was made. Goodbye. |
 | `dialer_unavailable` | board member | Esta llamada ya no se puede hacer. Revise el sitio web. Adiós. | This call can no longer be placed. Check the website. Goodbye. |

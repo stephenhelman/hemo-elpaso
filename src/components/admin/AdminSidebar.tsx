@@ -100,7 +100,7 @@ export default function AdminSidebar({
           {/* Bottom actions */}
           <div className="p-3 border-t border-neutral-800 space-y-1">
             <div className="px-3 py-2">
-              <ServerLanguageSwitcher currentLocale={locale} tone="dark" />
+              <ServerLanguageSwitcher currentLocale={locale} tone="dark" saveToRecord />
             </div>
             <Link
               href="/"

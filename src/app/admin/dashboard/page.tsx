@@ -8,7 +8,7 @@ import Link from "next/link";
 import { StatCard } from "@/components/ui/StatCard";
 import { Lang } from "@/types";
 import { adminDashboardTranslation } from "@/translation/adminPages";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export default async function AdminDashboardPage() {
   const admin = await getAdminWithPermissions();
@@ -20,7 +20,7 @@ export default async function AdminDashboardPage() {
     select: { contactProfile: { select: { firstName: true } } },
   });
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
   const t = adminDashboardTranslation[locale as Lang];
 
   // Fetch dashboard data

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import MergeDialog from "@/components/admin/merge/MergeDialog";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 interface Unmatched { id: string; provider: string; email: string; lastLoginAt: string; unlinkedByHand: boolean; matches: number }
 interface Person { id: string; name: string; email: string | null; hasHousehold: boolean; boardRoles: string[]; adults: { id: string; name: string }[]; identities: { id: string; provider: string; email: string; linkedVia: string | null; householdMemberId: string | null }[] }
@@ -17,6 +19,7 @@ async function api(url: string, init?: RequestInit) {
 }
 
 export default function IdentitiesClient() {
+  const locale = useBoardLocale();
   const [unmatched, setUnmatched] = useState<Unmatched[]>([]);
   const [q, setQ] = useState("");
   const [people, setPeople] = useState<Person[]>([]);
@@ -64,7 +67,7 @@ export default function IdentitiesClient() {
             <li key={u.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm">
                 <p className="font-medium">{PROVIDER[u.provider] ?? u.provider} · {u.email}</p>
-                <p className="text-neutral-500">Last seen {new Date(u.lastLoginAt).toLocaleDateString("en-US", { timeZone: "America/Denver" })} · {u.matches} matching {u.matches === 1 ? "household" : "households"}{u.unlinkedByHand ? " · unlinked by hand" : ""}</p>
+                <p className="text-neutral-500">Last seen {formatNumericDate(u.lastLoginAt, locale)} · {u.matches} matching {u.matches === 1 ? "household" : "households"}{u.unlinkedByHand ? " · unlinked by hand" : ""}</p>
               </div>
               <button className={`${btn} bg-primary text-white`} onClick={() => setLinkTarget(linkTarget === u.id ? null : u.id)}>{linkTarget === u.id ? "Cancel" : "Link to a person"}</button>
             </li>

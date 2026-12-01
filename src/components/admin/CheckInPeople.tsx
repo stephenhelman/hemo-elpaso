@@ -3,6 +3,7 @@
 import { Undo2 } from "lucide-react";
 import { MAX_HEADCOUNT } from "@/lib/checkin-constants";
 import { relationshipLabels, ageGroupLabels, type AgeGroup, type Relationship } from "@/lib/households/constants";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 export interface CheckInPerson {
   attendeeId: string;
@@ -39,6 +40,7 @@ export default function CheckInPeople({
   onUndo?: (attendeeId: string) => void;
   busy?: boolean;
 }) {
+  const locale = useBoardLocale();
   const toggle = (id: string) =>
     onChange({ ...value, attendeeIds: value.attendeeIds.includes(id) ? value.attendeeIds.filter((x) => x !== id) : [...value.attendeeIds, id] });
   return (
@@ -55,8 +57,8 @@ export default function CheckInPeople({
           <span className="font-medium text-neutral-900">{p.name}</span>
           {p.relationship && (
             <span className="text-neutral-400">
-              {relationshipLabels[p.relationship as Relationship]?.en ?? p.relationship}
-              {p.ageGroup ? ` · ${ageGroupLabels[p.ageGroup as AgeGroup]?.en ?? p.ageGroup}` : ""}
+              {relationshipLabels[p.relationship as Relationship]?.[locale] ?? p.relationship}
+              {p.ageGroup ? ` · ${ageGroupLabels[p.ageGroup as AgeGroup]?.[locale] ?? p.ageGroup}` : ""}
             </span>
           )}
           {p.noPhotos && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">NO PHOTOS</span>}

@@ -1,4 +1,3 @@
-import { SITE_TIMEZONE } from "@/lib/site";
 import { notFound, redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { canSeeAttendeeContact, maskAttendeeContact } from "@/lib/attendee-contact";
@@ -10,8 +9,8 @@ import AttendanceBreakdown from "@/components/admin/stats/AttendanceBreakdown";
 import { headers } from "next/headers";
 import ExportAllButton from "@/components/admin/stats/ExportAllButton";
 import AttendeeListExport from "@/components/admin/stats/AttendeeListExport";
-import { getLocaleCookie } from "@/lib/locale";
-import type { Lang } from "@/types";
+import { getBoardLocale } from "@/lib/board/locale";
+import { formatEventDate } from "@/lib/datetime";
 
 interface Props {
   params: { id: string };
@@ -23,7 +22,7 @@ export default async function EventStatsPage({ params }: Props) {
   if (!admin.can("canViewEventStats")) redirect("/admin/dashboard");
   const showContact = canSeeAttendeeContact(admin);
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   // Fetch event with all engagement data
   const event = await prisma.event.findUnique({
@@ -102,12 +101,7 @@ export default async function EventStatsPage({ params }: Props) {
           </h1>
           <p className="text-neutral-600">{event.titleEn}</p>
           <p className="text-sm text-neutral-500 mt-1">
-            {new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE,
-              weekday: "long",
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            })}
+            {formatEventDate(event.eventDate, locale)}
           </p>
         </div>
         <ExportAllButton

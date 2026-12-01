@@ -4,6 +4,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { AlertTriangle, Lock } from "lucide-react";
 import type { Lang } from "@/types";
+import { TERMS } from "@/translation/terms";
 
 type Matrix = Record<string, string[]>;
 interface Perm { key: string; label: string; category: "data" | "settings"; phi: boolean }
@@ -17,21 +18,21 @@ const T = {
     role: "Role", data: "Data permissions", settings: "Settings permissions", phi: "Health or family contact information",
   },
   es: {
-    title: "Permisos", intro: "Qué puede hacer cada cargo. Las celdas bloqueadas no se pueden cambiar aquí. Cada cambio se registra y se avisa por correo a los cuatro oficiales.",
-    save: "Guardar cambios", saving: "Guardando…", saved: "Guardado. Se avisó a los oficiales.", savedNoNotice: "Guardado, pero no se pudo enviar el aviso a los oficiales.", nochange: "No hay cambios que guardar.",
-    failed: "No se pudo guardar.", locked: "Esa celda está bloqueada.", noManager: "Al menos uno entre Presidente o Vicepresidente debe conservar “Administrar pacientes y hogares”.",
-    loadError: "No se pudieron leer los permisos guardados; se muestran los valores predeterminados.", warn: "Nadie tiene actualmente el cargo de Presidente o Vicepresidente, así que nadie puede ver los registros de las familias. Asigne uno en Administración de la junta.",
-    role: "Cargo", data: "Permisos de datos", settings: "Permisos de configuración", phi: "Información de salud o de contacto de familias",
+    title: "Permisos", intro: `Qué puede hacer cada ${TERMS.role}. Las celdas bloqueadas no se pueden cambiar aquí. Cada cambio se registra y se avisa por correo a los cuatro ${TERMS.officers}.`,
+    save: "Guardar cambios", saving: "Guardando…", saved: `Guardado. Se avisó a los ${TERMS.officers}.`, savedNoNotice: `Guardado, pero no se pudo enviar el aviso a los ${TERMS.officers}.`, nochange: "No hay cambios que guardar.",
+    failed: "No se pudo guardar.", locked: "Esa celda está bloqueada.", noManager: "Al menos la presidencia o la vicepresidencia debe conservar “Administrar pacientes y hogares”.",
+    loadError: "No se pudieron leer los permisos guardados; se muestran los valores predeterminados.", warn: `Nadie tiene actualmente el ${TERMS.role} de presidente o vicepresidente, así que nadie puede ver los registros de las familias. Asigne uno en Administración de la junta.`,
+    role: TERMS.Role, data: "Permisos de datos", settings: "Permisos de configuración", phi: "Información de salud o de contacto de familias",
   },
 } as const;
 
 const ROLE_LABEL: Record<string, { en: string; es: string }> = {
   PRESIDENT: { en: "President", es: "Presidente/a" }, VICE_PRESIDENT: { en: "Vice President", es: "Vicepresidente/a" },
   SECRETARY: { en: "Secretary", es: "Secretario/a" }, TREASURER: { en: "Treasurer", es: "Tesorero/a" },
-  EVENTS_COORDINATOR: { en: "Events Coord.", es: "Coord. de Eventos" }, SPONSOR_LIAISON: { en: "Sponsor Liaison", es: "Enlace de Patrocinadores" },
-  COMMUNICATIONS_LEAD: { en: "Comms Lead", es: "Líder de Comunic." }, YOUTH_COORDINATOR: { en: "Youth Coord.", es: "Coord. de Jóvenes" },
-  VOLUNTEER_COORDINATOR: { en: "Volunteer Coord.", es: "Coord. de Voluntarios" }, FUNDRAISING_COORDINATOR: { en: "Fundraising Coord.", es: "Coord. de Recaudación" },
-  BOARD_MEMBER_AT_LARGE: { en: "At Large", es: "En General" }, ADMIN: { en: "Admin (settings only)", es: "Admin (solo configuración)" },
+  EVENTS_COORDINATOR: { en: "Events Coord.", es: "Coord. de eventos" }, SPONSOR_LIAISON: { en: "Sponsor Liaison", es: "Enlace de patrocinadores" },
+  COMMUNICATIONS_LEAD: { en: "Comms Lead", es: "Líder de comunic." }, YOUTH_COORDINATOR: { en: "Youth Coord.", es: "Coord. de jóvenes" },
+  VOLUNTEER_COORDINATOR: { en: "Volunteer Coord.", es: "Coord. de voluntarios" }, FUNDRAISING_COORDINATOR: { en: "Fundraising Coord.", es: "Coord. de recaudación" },
+  BOARD_MEMBER_AT_LARGE: { en: "At Large", es: "En general" }, ADMIN: { en: "Admin (settings only)", es: "Admin (solo configuración)" },
 };
 
 export default function PermissionsClient({ roles, perms, initial, locks, locale, loadError, noPresidentOrVp }: {

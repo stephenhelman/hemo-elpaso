@@ -1,7 +1,6 @@
 import { redirect } from "next/navigation";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { getAdminWithPermissions } from "@/lib/permissions";
-import { Lang } from "@/types";
 import AdminCheckinClient from "./AdminCheckinClient";
 
 export default async function AdminCheckinPage({
@@ -13,7 +12,7 @@ export default async function AdminCheckinPage({
   if (!admin) redirect("/");
   if (!admin.can("canManageEvents")) redirect("/");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   return (
     <AdminCheckinClient

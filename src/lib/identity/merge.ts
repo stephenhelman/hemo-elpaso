@@ -268,6 +268,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     where: { id: keepId },
     data: {
       email: ins.email.primary,
+      boardLanguage: keep.boardLanguage ?? drop.boardLanguage, // one person: the survivor's choice, else the other's
       emailOptOut: keep.emailOptOut || drop.emailOptOut, // an unsubscribe is never undone by a merge
       wantsToVolunteer: keep.wantsToVolunteer || drop.wantsToVolunteer,
       volunteerRequestedAt: earliest(keep.volunteerRequestedAt, drop.volunteerRequestedAt),
@@ -312,7 +313,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     where: { id: dropId },
     data: {
       role: "merged", mergedIntoId: keepId, mergedAt: now,
-      email: null, auth0Id: null, possibleDuplicateOfId: null, familySize: 1,
+      email: null, auth0Id: null, boardLanguage: null, possibleDuplicateOfId: null, familySize: 1,
       primaryDiagnoses: [], statedDiagnoses: [],
       emergencyContactName: null, emergencyContactPhone: null, emergencyContactRelationship: null,
       wantsToVolunteer: false, volunteerRequestedAt: null, registrationCompletedAt: null, consentDate: null,

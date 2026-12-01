@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { emailDomain } from "@/lib/site";
 import { getRequireOrgAccount, listOfficers } from "@/lib/identity/settings";
 import SignInClient from "./SignInClient";
@@ -12,7 +12,7 @@ export default async function SignInSettingsPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageSettings")) redirect("/admin/dashboard");
-  const locale: Lang = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale: Lang = await getBoardLocale(admin);
   const officers = (await listOfficers()).map((o) => ({ patientId: o.patientId, role: o.role, name: o.name, hasOrgIdentity: o.hasOrgIdentity }));
   return <SignInClient enabled={await getRequireOrgAccount()} officers={officers} locale={locale} domain={emailDomain()} />;
 }

@@ -1,10 +1,11 @@
-import { SITE_TIMEZONE } from "@/lib/site";
 import { notFound, redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import EventRecapForm from "./EventRecapForm";
+import { formatInSiteZone } from "@/lib/datetime";
+import { getBoardLocale } from "@/lib/board/locale";
 
 interface Props {
   params: { id: string };
@@ -14,6 +15,7 @@ export default async function EventRecapPage({ params }: Props) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({
     where: { id: params.id },
@@ -49,7 +51,7 @@ export default async function EventRecapPage({ params }: Props) {
           Event Recap
         </h1>
         <p className="text-neutral-500">
-          {event.titleEn} — {new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE, month: "long", day: "numeric", year: "numeric" })}
+          {event.titleEn} — {formatInSiteZone(event.eventDate, locale, { month: "long", day: "numeric", year: "numeric" })}
         </p>
       </div>
 

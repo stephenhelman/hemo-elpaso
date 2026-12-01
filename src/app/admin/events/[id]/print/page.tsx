@@ -8,6 +8,7 @@ import SignInSheet from "@/components/admin/SignInSheet";
 import PrintButton from "@/components/admin/PrintButton";
 import { ATTENDEE_WITH_MEMBER, mapPeople } from "@/lib/rsvp/people";
 import { relationshipLabels, type Relationship } from "@/lib/households/constants";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,7 @@ export default async function EventPrintPage({ params }: { params: { id: string 
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({
     where: { id: params.id },
@@ -60,7 +62,7 @@ export default async function EventPrintPage({ params }: { params: { id: string 
     // per person; "latest media consent isn't granted" (refused OR none) rules, see lib/rsvp/people.ts
     people: mapPeople(r.attendees, r.patient.contactProfile?.firstName ?? "", r.patient.consentRecords[0]?.granted).map((p) => ({
       name: p.name,
-      relationship: p.relationship ? relationshipLabels[p.relationship as Relationship]?.en ?? p.relationship : null,
+      relationship: p.relationship ? relationshipLabels[p.relationship as Relationship]?.[locale] ?? p.relationship : null,
       noPhotos: p.noPhotos,
     })),
   }));
@@ -71,7 +73,7 @@ export default async function EventPrintPage({ params }: { params: { id: string 
   };
 
   const d = new Date(event.eventDate);
-  const dateLine = `${formatEventDate(d, "en")} · ${formatEventTime(d, "en")}`; // Mountain Time
+  const dateLine = `${formatEventDate(d, locale)} · ${formatEventTime(d, locale)}`; // Mountain Time
 
   return (
     <div className="p-4 md:p-8 bg-neutral-100 min-h-screen">

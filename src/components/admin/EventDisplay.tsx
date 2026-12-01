@@ -1,6 +1,5 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { eventHasEnded } from "@/lib/rsvp/window";
 import { useState, useMemo } from "react";
 import {
@@ -19,6 +18,8 @@ import { Select } from "../form/Select";
 import { EventFilterOptions } from "../events/EventFilterOptions";
 import { eventStatusEnum, eventTopicEnum } from "@/translation/enumConfig";
 import { Lang } from "@/types";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate, formatShortDate } from "@/lib/datetime";
 
 interface Event {
   id: string;
@@ -88,7 +89,7 @@ export default function EventsDisplay({ events, locale }: Props) {
 
   const exportRows = [...upcomingEvents, ...pastEvents].map((event) => [
     locale === "es" ? event.titleEs : event.titleEn,
-    new Date(event.eventDate).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE }),
+    formatNumericDate(event.eventDate, locale),
     event.location,
     t.statusLabels[event.status as keyof typeof t.statusLabels] ?? event.status,
     t.categoryLabels[event.category as keyof typeof t.categoryLabels] ??
@@ -307,6 +308,7 @@ function EventTableRow({
   isPast?: boolean;
   t: TranslationType;
 }) {
+  const locale = useBoardLocale();
   const eventDate = new Date(event.eventDate);
   const spotsLeft = event.maxCapacity
     ? event.maxCapacity - event.rsvpPeople
@@ -325,11 +327,7 @@ function EventTableRow({
         className={`hover:bg-neutral-50 transition-colors ${isPast ? "opacity-75" : ""}`}
       >
         <td className="px-3 py-3 md:px-6 md:py-4 whitespace-nowrap text-sm text-neutral-900">
-          {eventDate.toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE,
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          })}
+          {formatShortDate(eventDate, locale)}
         </td>
         <td className="px-3 py-3 md:px-6 md:py-4 text-sm text-neutral-900">
           <div className="flex items-center gap-2">

@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Cookies from "js-cookie";
 import toast from "react-hot-toast";
 import { roleAddressText } from "@/translation/roleAddresses";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 interface Summary {
   id: string; name: string; email: string | null; phone: string | null; role: string; boardRoles: string[]; hasHousehold: boolean; createdAt: string;
@@ -35,7 +36,6 @@ const RULES: Record<string, string> = {
   one_open_request: "one open request per event: the one further along, then the older, is kept",
 };
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
-const short = (iso: string) => new Date(iso).toLocaleDateString("en-US");
 
 async function post(url: string, body: unknown) {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -43,11 +43,12 @@ async function post(url: string, body: unknown) {
 }
 
 function Card({ s, chosen }: { s: Summary; chosen?: boolean }) {
+  const locale = useBoardLocale();
   return (
     <div className={`rounded-xl border p-3 text-sm ${chosen ? "border-green-600 bg-green-50" : "border-neutral-200 bg-white"}`}>
       <p className="font-semibold">{s.name}{s.boardRoles.length ? <span className="ml-2 text-xs font-normal text-neutral-500">{s.boardRoles.join(", ")}</span> : null}</p>
       <p className="text-neutral-600">{s.email ?? "no email"} · {s.phone ?? "no phone"}</p>
-      <p className="text-xs text-neutral-500">{s.hasHousehold ? "Has a household" : "No household (board record only)"} · created {short(s.createdAt)}</p>
+      <p className="text-xs text-neutral-500">{s.hasHousehold ? "Has a household" : "No household (board record only)"} · created {formatNumericDate(s.createdAt, locale)}</p>
       <p className="text-xs text-neutral-500">{s.counts.members} members · {s.counts.rsvps} RSVPs · {s.counts.invitations} invitations · {s.counts.consents} consent records · {s.counts.identities} sign-ins</p>
     </div>
   );
@@ -58,6 +59,7 @@ function Card({ s, chosen }: { s: Summary; chosen?: boolean }) {
  * asks for the surviving household when both records have one, and confirms with the preview's fingerprint.
  */
 export default function MergeDialog({ aId, bId, onClose, onDone }: { aId: string; bId: string; onClose: () => void; onDone: () => void }) {
+  const locale = useBoardLocale();
   const [keepId, setKeepId] = useState<string | null>(null);
   const [email, setEmail] = useState<"survivor" | "other">("survivor");
   const [phone, setPhone] = useState<"survivor" | "other">("survivor");
@@ -66,7 +68,7 @@ export default function MergeDialog({ aId, bId, onClose, onDone }: { aId: string
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [roleRefused, setRoleRefused] = useState(false);
-  const roleText = roleAddressText[Cookies.get("locale") === "es" ? "es" : "en"];
+  const roleText = roleAddressText[locale];
 
   const preview = useCallback(async () => {
     setErr(null);

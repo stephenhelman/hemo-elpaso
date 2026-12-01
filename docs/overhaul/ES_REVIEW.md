@@ -1674,3 +1674,228 @@ usted, like the rest of the policy.
 | --- | --- | --- | --- | --- |
 | connecting | The person who answers, after pressing 1 | Connecting. | Conectando. | Comunicando. |
 
+## Board i18n, phase 0 (feat/board-i18n-phase0)
+
+**NEEDS REVIEW**, by a fluent board member.
+
+### The agreed words (`src/translation/terms.ts`)
+
+Pending confirmation. Changing a word in that file changes the board screens, emails and phone prompts that name the idea.
+
+| Idea | Spanish |
+| --- | --- |
+| officer | directivo, directivos |
+| delete for good · take off a list | Eliminar · Quitar |
+| board position | cargo (also used for what someone attended as, in attendance tables: please check it reads naturally there) |
+| switches · consents | Activado, Desactivado · Sí, No |
+| RSVP | Confirmar asistencia; confirmación, confirmaciones |
+| connecting | Conectando |
+| check-ins | llegada, llegadas |
+| audit log | historial de actividad |
+
+Also: board text uses usted and sentence case; "Actualización Médica" accent fixed.
+
+### Spanish that was written earlier and now appears on screen
+
+These were translated but the screen showed English: hold reasons (`lib/review/rules.ts`), call results and endings in the review queue and history (`translation/dialer.ts`), relationships and age groups at check-in, on the attendee list and print sheet (`lib/households/constants.ts`), diagnoses on the invitation list (`lib/patients/diagnoses.ts`), and the hidden-character email message on the walk-in form and test-email dialog. Dates on admin pages and downloads now follow the chosen language.
+
+### New strings
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/board/errors.ts` | You are not signed in. Reload the page and sign in. | No ha iniciado sesión. Recargue la página e inicie sesión. |
+| `lib/board/errors.ts` | You don’t have permission to do that. | No tiene permiso para hacer eso. |
+| `lib/board/errors.ts` | That record wasn’t found. Reload the page. | No se encontró ese registro. Recargue la página. |
+| `lib/board/errors.ts` | Something is missing. Reload the page and try again. | Falta algo. Recargue la página e intente de nuevo. |
+| `lib/board/errors.ts` | Choose Spanish or English. | Elija español o inglés. |
+| `lib/board/errors.ts` | The website couldn’t be reached. Check your connection. | No se pudo comunicar con el sitio web. Revise su conexión. |
+| `lib/board/errors.ts` | Something went wrong. | Algo salió mal. |
+| `translation/adminPatients.ts` | Do you have a bleeding disorder, or are you a carrier or caregiver? (optional) | ¿La persona principal tiene un trastorno hemorrágico, o es portadora/portador o cuidador? (opcional) |
+| `translation/adminPatients.ts` | You need to confirm the statement about age and guardianship to continue. | Confirme la declaración sobre edad y tutela para continuar. |
+| `translation/adminPatients.ts` | Please complete every person in your household. | Complete los datos de cada persona del hogar. |
+| `translation/boardRoles.ts` | Their language | Idioma de la persona |
+| `translation/boardRoles.ts` | Choose a language… | Elija un idioma… |
+| `translation/boardRoles.ts` | For their welcome email, admin pages and phone prompts. They can change it later. | Para su correo de bienvenida, las páginas de administración y las llamadas. Puede cambiarlo después. |
+| `translation/languageQuestion.ts` | Which language do you want to use for the board pages? | ¿En qué idioma quiere usar la administración? |
+| `translation/languageQuestion.ts` | It is also used for system phone calls and the welcome email. You can change it anytime with the globe button. | También se usará en las llamadas del sistema y en el correo de bienvenida. Puede cambiarlo cuando quiera con el botón del globo. |
+| `translation/languageQuestion.ts` | Continue without saving | Continuar sin guardar |
+
+### Changed strings
+
+| File (under src/) | English | Spanish | Was |
+| --- | --- | --- | --- |
+| `app/admin/settings/features/FeaturesClient.tsx` | Turns planned features on. A feature can be switched on only once it is built and the published privacy policy covers it. The policy page shows “Not yet available” or “Available since …” from these switches. Every change is logged and emailed to the four officers. | Activa las funciones planeadas. Una función solo se puede activar cuando ya está construida y la política de privacidad publicada la cubre. La página de la política muestra “Aún no disponible” o “Disponible desde …” según estos interruptores. Cada cambio se registra y se avisa por correo a los cuatro directivos. | Activa las funciones planeadas. Una función solo se puede activar cuando ya está construida y la política de privacidad publicada la cubre. La página de la política muestra “Aún no disponible” o “Disponible desde …” según estos interruptores. Cada cambio se registra y se avisa por correo a los cuatro oficiales. |
+| `app/admin/settings/features/FeaturesClient.tsx` | On | Activado | Activa |
+| `app/admin/settings/features/FeaturesClient.tsx` | Off | Desactivado | Inactiva |
+| `app/admin/settings/features/FeaturesClient.tsx` | Saved. Officers were notified. | Guardado. Se avisó a los directivos. | Guardado. Se avisó a los oficiales. |
+| `app/admin/settings/features/FeaturesClient.tsx` | Saved, but the officer notice could not be sent. | Guardado, pero no se pudo enviar el aviso a los directivos. | Guardado, pero no se pudo enviar el aviso a los oficiales. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Which roles can do what. Locked cells can't be changed here. Every save is logged and emailed to the four officers. | Qué puede hacer cada cargo. Las celdas bloqueadas no se pueden cambiar aquí. Cada cambio se registra y se avisa por correo a los cuatro directivos. | Qué puede hacer cada cargo. Las celdas bloqueadas no se pueden cambiar aquí. Cada cambio se registra y se avisa por correo a los cuatro oficiales. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Saved. Officers were notified. | Guardado. Se avisó a los directivos. | Guardado. Se avisó a los oficiales. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Saved, but the officer notice could not be sent. | Guardado, pero no se pudo enviar el aviso a los directivos. | Guardado, pero no se pudo enviar el aviso a los oficiales. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | At least one of President or Vice President must keep “Manage patients and households”. | Al menos la presidencia o la vicepresidencia debe conservar “Administrar pacientes y hogares”. | Al menos uno entre Presidente o Vicepresidente debe conservar “Administrar pacientes y hogares”. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | No one currently holds the President or Vice President role, so no one can see family records. Assign one under Board Management. | Nadie tiene actualmente el cargo de presidente o vicepresidente, así que nadie puede ver los registros de las familias. Asigne uno en Administración de la junta. | Nadie tiene actualmente el cargo de Presidente o Vicepresidente, así que nadie puede ver los registros de las familias. Asigne uno en Administración de la junta. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Events Coord. | Coord. de eventos | Coord. de Eventos |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Sponsor Liaison | Enlace de patrocinadores | Enlace de Patrocinadores |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Comms Lead | Líder de comunic. | Líder de Comunic. |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Youth Coord. | Coord. de jóvenes | Coord. de Jóvenes |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Volunteer Coord. | Coord. de voluntarios | Coord. de Voluntarios |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | Fundraising Coord. | Coord. de recaudación | Coord. de Recaudación |
+| `app/admin/settings/permissions/PermissionsClient.tsx` | At Large | En general | En General |
+| `app/admin/settings/phone/PhoneClient.tsx` | Remove | Quitar | Eliminar |
+| `app/admin/settings/phone/PhoneClient.tsx` | Remove {who}? Any choice that uses it will ring nobody. | ¿Quitar {who}? Las opciones que lo usan no sonarán. | ¿Eliminar {who}? Las opciones que lo usan no sonarán. |
+| `app/admin/settings/phone/PhoneClient.tsx` | There are too many numbers. Remove one first. | Hay demasiados números. Quite uno primero. | Hay demasiados números. Elimine uno primero. |
+| `app/admin/settings/signin/SignInClient.tsx` | On | Activado | Activo |
+| `app/admin/settings/signin/SignInClient.tsx` | Off | Desactivado | Inactivo |
+| `app/admin/settings/signin/SignInClient.tsx` | Off: officers who already had a sign-in linked keep board access with it, as before. On: only a Google account on @{…} gives board access. A personal Gmail then opens the family page only. Turn it on once every officer below has a HOEP sign-in. Every change is logged and emailed to the four officers. | Desactivado: los directivos que ya tenían un inicio de sesión vinculado conservan el acceso de la junta con él, como antes. Activado: solo una cuenta de Google @{…} da acceso a la junta; un Gmail personal solo abre la página familiar. Actívelo cuando cada directivo de abajo tenga su inicio de sesión de HOEP. Cada cambio se registra y se avisa por correo a los cuatro directivos. | Inactivo: los oficiales que ya tenían un inicio de sesión vinculado conservan el acceso de la junta con él, como antes. Activo: solo una cuenta de Google @{…} da acceso a la junta; un Gmail personal solo abre la página familiar. Actívelo cuando cada oficial de abajo tenga su inicio de sesión de HOEP. Cada cambio se registra y se avisa por correo a los cuatro oficiales. |
+| `app/admin/settings/signin/SignInClient.tsx` | Officers | Directivos | Oficiales |
+| `app/admin/settings/signin/SignInClient.tsx` | Saved. Officers were notified. | Guardado. Se avisó a los directivos. | Guardado. Se avisó a los oficiales. |
+| `app/admin/settings/signin/SignInClient.tsx` | Saved, but the officer notice could not be sent. | Guardado, pero no se pudo enviar el aviso a los directivos. | Guardado, pero no se pudo enviar el aviso a los oficiales. |
+| `app/admin/settings/signin/SignInClient.tsx` | Every officer needs a linked HOEP sign-in first. | Primero cada directivo necesita un inicio de sesión de HOEP vinculado. | Primero cada oficial necesita un inicio de sesión de HOEP vinculado. |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Messages left on the HOEP phone line. Only the President and Vice President can open this page. Every play, and every time a number is shown, is recorded. Messages are deleted after 30 days. | Mensajes dejados en la línea telefónica de HOEP. Solo la presidencia y la vicepresidencia pueden abrir esta página. Cada reproducción, y cada vez que se muestra un número, queda registrada. Los mensajes se eliminan a los 30 días. | Mensajes dejados en la línea telefónica de HOEP. Solo la presidencia y la vicepresidencia pueden abrir esta página. Cada reproducción, y cada vez que se muestra un número, queda registrada. Los mensajes se borran a los 30 días. |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Some messages are past 30 days and could not be deleted. Delete them here, or ask for help if that fails. | Algunos mensajes pasaron de 30 días y no se pudieron eliminar. Elimínelos aquí o pida ayuda si falla. | Algunos mensajes pasaron de 30 días y no se pudieron borrar. Bórrelos aquí o pida ayuda si falla. |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Delete | Eliminar | Borrar |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Delete this message for good? | ¿Eliminar este mensaje definitivamente? | ¿Borrar este mensaje definitivamente? |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Message deleted. | Mensaje eliminado. | Mensaje borrado. |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Use this when a caller asks you to delete their messages. | Úselo cuando alguien pida que se eliminen sus mensajes. | Úselo cuando alguien pida que se borren sus mensajes. |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Delete these {n} | Eliminar estos {n} | Borrar estos {n} |
+| `app/admin/voicemails/VoicemailsClient.tsx` | Delete these {n} messages for good? | ¿Eliminar definitivamente estos {n} mensajes? | ¿Borrar definitivamente estos {n} mensajes? |
+| `components/admin/patients/InactiveHouseholdsClient.tsx` | Households with no RSVP, check-in or update in {…} years. The Privacy Policy says we reach out first and delete only if we don't hear back. Nothing here is deleted automatically. | Hogares sin confirmación de asistencia, llegada ni cambios en {…} años. La Política de privacidad dice que primero nos comunicamos y solo eliminamos si no hay respuesta. Aquí no se elimina nada automáticamente. | Hogares sin confirmación de asistencia, registro de entrada ni cambios en {…} años. La Política de Privacidad dice que primero nos comunicamos y solo borramos si no hay respuesta. Aquí no se borra nada automáticamente. |
+| `components/admin/patients/InactiveHouseholdsClient.tsx` | Delete | Eliminar | Borrar |
+| `components/admin/patients/InactiveHouseholdsClient.tsx` | Permanently delete the household "{…}" and everything attached to it (members, consents, RSVPs, check-ins)? This cannot be undone. | ¿Eliminar de forma permanente el hogar "{…}" y todo lo relacionado (miembros, consentimientos, confirmaciones, llegadas)? No se puede deshacer. | ¿Borrar de forma permanente el hogar "{…}" y todo lo relacionado (miembros, consentimientos, confirmaciones, registros de entrada)? No se puede deshacer. |
+| `lib/board/assign.ts` | Events Coordinator | Coordinador/a de eventos | Coordinador/a de Eventos |
+| `lib/board/assign.ts` | Sponsor Liaison | Enlace de patrocinadores | Enlace de Patrocinadores |
+| `lib/board/assign.ts` | Communications Lead | Líder de comunicaciones | Líder de Comunicaciones |
+| `lib/board/assign.ts` | Youth Coordinator | Coordinador/a de jóvenes | Coordinador/a de Jóvenes |
+| `lib/board/assign.ts` | Volunteer Coordinator | Coordinador/a de voluntarios | Coordinador/a de Voluntarios |
+| `lib/board/assign.ts` | Fundraising Coordinator | Coordinador/a de recaudación | Coordinador/a de Recaudación |
+| `lib/board/assign.ts` | Board Member At Large | Miembro de la junta en general | Miembro de la Junta en General |
+| `lib/email-routing/definitions.ts` | Where a reply goes when someone answers an invitation, RSVP confirmation, reminder or cancellation. | A dónde llega la respuesta cuando alguien contesta una invitación, confirmación de asistencia, recordatorio o cancelación. | A dónde llega la respuesta cuando alguien contesta una invitación, confirmación de RSVP, recordatorio o cancelación. |
+| `lib/identity/settings.ts` | {…} turned OFF “Board sign-in requires an @{…} account”. Officers whose existing sign-in was linked before this change can use it for board access again. | {…} desactivó “El acceso de la junta requiere una cuenta @{…}”. Los directivos cuyo inicio de sesión ya estaba vinculado antes de este cambio pueden volver a usarlo para el acceso de la junta. | {…} desactivó “El acceso de la junta requiere una cuenta @{…}”. Los oficiales cuyo inicio de sesión ya estaba vinculado antes de este cambio pueden volver a usarlo para el acceso de la junta. |
+| `lib/permission-catalog.ts` | View the audit log | Ver el historial de actividad | Ver el registro de auditoría |
+| `lib/permission-catalog.ts` | Listen to and delete voicemail, and see callers’ numbers (health information) | Escuchar y eliminar mensajes de voz y ver los números de quienes llaman (información de salud) | Escuchar y borrar mensajes de voz y ver los números de quienes llaman (información de salud) |
+| `lib/phone/notify.ts` | {…} removed the duty number {…}.{…}{…}{…} | {…} quitó el número de guardia {…}.{…}{…}{…} | {…} eliminó el número de guardia {…}.{…}{…}{…} |
+| `lib/phone/notify.ts` | Phone settings cleared | Configuración telefónica eliminada | Configuración telefónica borrada |
+| `lib/phone/notify.ts` | The HOEP email on the record of {…} changed, so their phone line eligibility was cleared. Their numbers must be verified again, and they must sign the pledge and set their availability again. | Cambió el correo de HOEP en el registro de {…}, así que se eliminó su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad. | Cambió el correo de HOEP en el registro de {…}, así que se borró su habilitación para la línea telefónica. Sus números deben verificarse de nuevo, y debe volver a firmar el compromiso y configurar su disponibilidad. |
+| `messages/BoardRoleAssigned.tsx` | You've been assigned a board role at HOEP | Se le ha asignado un cargo en la junta directiva de HOEP | Se le ha asignado un rol en la junta directiva de HOEP |
+| `messages/BoardRoleAssigned.tsx` | Welcome to the HOEP Board | Bienvenido/a a la junta de HOEP | Bienvenido/a a la Junta de HOEP |
+| `messages/BoardRoleAssigned.tsx` | You have been assigned a board role at Hemophilia Outreach of El Paso. As a board member, you now have access to the admin portal and a professional email address you can use to communicate on behalf of the organization. | Se le ha asignado un cargo en la junta directiva de Hemophilia Outreach of El Paso. Como miembro de la junta, ahora tiene acceso al portal de administración y una dirección de correo electrónico profesional para comunicarse en nombre de la organización. | Se le ha asignado un rol en la junta directiva de Hemophilia Outreach of El Paso. Como miembro de la junta, ahora tiene acceso al portal de administración y una dirección de correo electrónico profesional para comunicarse en nombre de la organización. |
+| `messages/BoardRoleAssigned.tsx` | Your Role | Su cargo | Su Rol |
+| `messages/BoardRoleAssigned.tsx` | Your Board Email Address | Su dirección de correo de la junta | Su Dirección de Correo de la Junta |
+| `messages/BoardRoleAssigned.tsx` | This is the HOEP address assigned to your role. | Esta es la dirección de HOEP asignada a su cargo. | Esta es la dirección de HOEP asignada a su rol. |
+| `messages/BoardRoleAssigned.tsx` | Next Steps | Próximos pasos | Próximos Pasos |
+| `messages/BoardRoleAssigned.tsx` | Go to Admin Dashboard | Ir al panel de administración | Ir al Panel de Administración |
+| `messages/BoardRoleAssigned.tsx` | The HOEP Team | El equipo de HOEP | El Equipo de HOEP |
+| `messages/ContactFormNotification.tsx` | General Inquiry | Consulta general | Consulta General |
+| `messages/ContactFormNotification.tsx` | Family / Patient Support | Apoyo familiar / paciente | Apoyo Familiar / Paciente |
+| `messages/ContactFormNotification.tsx` | New Contact Form Message | Nuevo mensaje de contacto | Nuevo Mensaje de Contacto |
+| `messages/ContactFormNotification.tsx` | Sender Details | Detalles del remitente | Detalles del Remitente |
+| `translation/adminPages.ts` | Admin Dashboard | Panel de administración | Panel de Administración |
+| `translation/adminPages.ts` | Create Event | Crear evento | Crear Evento |
+| `translation/adminPages.ts` | View Reports | Ver reportes | Ver Reportes |
+| `translation/adminPages.ts` | Manage Users | Gestionar usuarios | Gestionar Usuarios |
+| `translation/adminPages.ts` | Total Patients | Total de pacientes | Total de Pacientes |
+| `translation/adminPages.ts` | Total Events | Total de eventos | Total de Eventos |
+| `translation/adminPages.ts` | RSVP Rate | Tasa de confirmaciones | Tasa de RSVP |
+| `translation/adminPages.ts` | Attendance Rate | Tasa de asistencia | Tasa de Asistencia |
+| `translation/adminPages.ts` | Upcoming Events | Próximos eventos | Próximos Eventos |
+| `translation/adminPages.ts` | View All | Ver todos | Ver Todos |
+| `translation/adminPages.ts` | RSVPs | confirmaciones | RSVPs |
+| `translation/adminPages.ts` | Recent Activity | Actividad reciente | Actividad Reciente |
+| `translation/adminPages.ts` | RSVP'd to | Confirmó asistencia a | RSVP a |
+| `translation/adminPages.ts` | Manage all events, RSVPs, and attendance. | Gestione todos los eventos, confirmaciones y asistencia. | Gestiona todos los eventos, RSVPs y asistencia. |
+| `translation/adminPages.ts` | All Status | Todos los estados | Todos los Estados |
+| `translation/adminPages.ts` | All Categories | Todas las categorías | Todas las Categorías |
+| `translation/adminPages.ts` | Family Support | Apoyo familiar | Apoyo Familiar |
+| `translation/adminPages.ts` | Fundraising | Recaudación de fondos | Recaudación de Fondos |
+| `translation/adminPages.ts` | Medical Update | Actualización médica | Actualización Médica |
+| `translation/adminPages.ts` | Upcoming Events ({…}) | Próximos eventos ({…}) | Próximos Eventos ({…}) |
+| `translation/adminPages.ts` | Past Events ({…}) | Eventos pasados ({…}) | Eventos Pasados ({…}) |
+| `translation/adminPages.ts` | No upcoming events match your filters | Ningún evento próximo coincide con sus filtros | Ningún evento próximo coincide con tus filtros |
+| `translation/adminPages.ts` | Unlimited | Sin límite | Sin Límite |
+| `translation/adminPages.ts` | RSVPs | Confirmaciones | RSVPs |
+| `translation/adminPages.ts` | All Attendees | Todos los asistentes | Todos los Asistentes |
+| `translation/adminPages.ts` | View and export attendance records across all events | Ver y exportar las llegadas de todos los eventos | Ver y exportar registros de asistencia de todos los eventos |
+| `translation/adminPages.ts` | Total Check-Ins | Total de llegadas | Total de Registros |
+| `translation/adminPages.ts` | Unique Families | Familias únicas | Familias Únicas |
+| `translation/adminPages.ts` | Events with Attendance | Eventos con asistencia | Eventos con Asistencia |
+| `translation/adminPages.ts` | Avg per Event | Promedio por evento | Promedio por Evento |
+| `translation/adminPages.ts` | Back to Events | Volver a eventos | Volver a Eventos |
+| `translation/adminPages.ts` | Edit Event | Editar evento | Editar Evento |
+| `translation/adminPages.ts` | Update event details and targeting preferences | Actualice los detalles del evento y las preferencias de destinatarios | Actualiza los detalles del evento y las preferencias de destinatarios |
+| `translation/adminPages.ts` | Basic Information | Información básica | Información Básica |
+| `translation/adminPages.ts` | Event Title | Título del evento | Título del Evento |
+| `translation/adminPages.ts` | Enter event title... | Escriba el título del evento... | Ingresa el título del evento... |
+| `translation/adminPages.ts` | Event Description | Descripción del evento | Descripción del Evento |
+| `translation/adminPages.ts` | Enter event description... | Escriba la descripción del evento... | Ingresa la descripción del evento... |
+| `translation/adminPages.ts` | Event Date & Time * | Fecha y hora del evento * | Fecha y Hora del Evento * |
+| `translation/adminPages.ts` | RSVP Deadline | Fecha límite para confirmar asistencia | Fecha Límite de RSVP |
+| `translation/adminPages.ts` | Max Capacity | Capacidad máxima | Capacidad Máxima |
+| `translation/adminPages.ts` | Leave empty for unlimited | Déjelo vacío si no hay límite | Dejar vacío para ilimitado |
+| `translation/adminPages.ts` | Priority Event | Evento prioritario | Evento Prioritario |
+| `translation/adminPages.ts` | Enable Live Features | Habilitar funciones en vivo | Habilitar Funciones en Vivo |
+| `translation/adminPages.ts` | Event Flyers | Volantes del evento | Volantes del Evento |
+| `translation/adminPages.ts` | Upload PDF flyers in both English and Spanish for attendees to view and download. | Suba volantes en PDF en inglés y español para que los asistentes puedan verlos y descargarlos. | Sube volantes en PDF en inglés y español para que los asistentes puedan ver y descargar. |
+| `translation/adminPages.ts` | Save Changes | Guardar cambios | Guardar Cambios |
+| `translation/adminPages.ts` | Delete Event | Eliminar evento | Eliminar Evento |
+| `translation/adminPages.ts` | Delete Event? | ¿Eliminar evento? | ¿Eliminar Evento? |
+| `translation/adminPages.ts` | Are you sure you want to delete this event? This action cannot be undone. | ¿Seguro que quiere eliminar este evento? Esta acción no se puede deshacer. | ¿Estás seguro de que quieres eliminar este evento? Esta acción no se puede deshacer. |
+| `translation/adminPages.ts` | All Events | Todos los eventos | Todos los Eventos |
+| `translation/adminPages.ts` | All Roles | Todos los cargos | Todos los Roles |
+| `translation/adminPages.ts` | From Date | Desde la fecha | Desde Fecha |
+| `translation/adminPages.ts` | To Date | Hasta la fecha | Hasta Fecha |
+| `translation/adminPages.ts` | Showing {…} of {…} check-ins | Mostrando {…} de {…} llegadas | Mostrando {…} de {…} registros |
+| `translation/adminPages.ts` | Attendee Name | Nombre del asistente | Nombre del Asistente |
+| `translation/adminPages.ts` | Role | Cargo | Rol |
+| `translation/adminPages.ts` | Check-In Time | Hora de llegada | Hora de Registro |
+| `translation/adminPages.ts` | Board Member | Miembro de la junta | Miembro de Junta |
+| `translation/adminPages.ts` | No check-ins found matching your filters | No se encontraron llegadas que coincidan con sus filtros | No se encontraron registros que coincidan con tus filtros |
+| `translation/adminPages.ts` | Volunteer Hours | Horas de voluntariado | Horas de Voluntariado |
+| `translation/adminPages.ts` | Attendance Breakdown by Role | Desglose de asistencia por cargo | Desglose de Asistencia por Rol |
+| `translation/adminPages.ts` | Total Attendance: | Asistencia total: | Asistencia Total: |
+| `translation/adminPages.ts` | Breakdown includes all roles present at the event | El desglose incluye todos los cargos presentes en el evento | El desglose incluye todos los roles presentes en el evento |
+| `translation/adminPages.ts` | Total RSVPs | Total de confirmaciones | Total de RSVPs |
+| `translation/adminPages.ts` | Patient Attendance | Asistencia de pacientes | Asistencia de Pacientes |
+| `translation/adminPages.ts` | Q&A Engagement | Participación en preguntas | Participación en Preguntas |
+| `translation/adminPages.ts` | Poll Responses | Respuestas a encuestas | Respuestas a Encuestas |
+| `translation/adminPages.ts` | Answer Rate | Tasa de respuesta | Tasa de Respuesta |
+| `translation/adminPages.ts` | Q&A answers | Respuestas a preguntas | Respuestas a Preguntas |
+| `translation/adminPatients.ts` | Merge this record into the older one? RSVPs, check-ins and consents move to the older record, and this record is deleted. This cannot be undone. | ¿Combinar este registro con el más antiguo? Las confirmaciones, las llegadas y los consentimientos pasan al registro más antiguo y este registro se elimina. No se puede deshacer. | ¿Combinar este registro con el más antiguo? Las reservaciones, registros de asistencia y consentimientos pasan al registro más antiguo y este registro se elimina. No se puede deshacer. |
+| `translation/adminPatients.ts` | Flag cleared | Marca quitada | Marca eliminada |
+| `translation/adminPatients.ts` | Enter what the caller tells you. Consent is recorded as given by phone, by you. | Escriba lo que indique la persona que llama. El consentimiento se registra como otorgado por teléfono, por usted. | Ingresa lo que indique la persona que llama. El consentimiento se registra como otorgado por teléfono, por ti. |
+| `translation/adminPatients.ts` | Provide at least an email or a phone number. | Proporcione al menos un correo o un teléfono. | Proporciona al menos un correo o un teléfono. |
+| `translation/adminPatients.ts` | RSVPs | Confirmaciones | Reservaciones |
+| `translation/adminPatients.ts` | Check-ins | Llegadas | Registros de asistencia |
+| `translation/adminPatients.ts` | For deletion requests. Permanently deletes this patient and their RSVPs, check-ins and consent records. Type DELETE to confirm. | Para solicitudes de eliminación. Elimina permanentemente a este paciente y sus confirmaciones, llegadas y consentimientos. Escriba DELETE para confirmar. | Para solicitudes de eliminación. Elimina permanentemente a este paciente y sus reservaciones, registros de asistencia y consentimientos. Escribe DELETE para confirmar. |
+| `translation/adminPatients.ts` | Viewing this page is recorded in the audit log. | Ver esta página queda registrado en el historial de actividad. | Ver esta página queda registrado en el registro de auditoría. |
+| `translation/adminSettings.ts` | Template Information | Información de la plantilla | Información de Plantilla |
+| `translation/adminSettings.ts` | Template Type | Tipo de plantilla | Tipo de Plantilla |
+| `translation/adminSettings.ts` | Enabled | Activado | Habilitada |
+| `translation/adminSettings.ts` | Disabled | Desactivado | Deshabilitada |
+| `translation/adminSettings.ts` | Email Subject Line | Línea de asunto del correo | Línea de Asunto del Correo |
+| `translation/adminSettings.ts` | Enter subject line... | Escriba la línea de asunto... | Ingresa la línea de asunto... |
+| `translation/adminSettings.ts` | Use variables like | Use variables como | Usa variables como |
+| `translation/adminSettings.ts` | Available Variables (click to insert) | Variables disponibles (haga clic para insertar) | Variables Disponibles (clic para insertar) |
+| `translation/adminSettings.ts` | Email Body Template | Plantilla del cuerpo del correo | Plantilla del Cuerpo del Correo |
+| `translation/adminSettings.ts` | The email body design is managed through React Email components in the codebase. Only the subject line can be customized here. To modify the email body layout, contact your developer. | El diseño del cuerpo del correo se gestiona a través de componentes React Email en el código. Solo la línea de asunto puede personalizarse aquí. Para modificar el diseño del cuerpo del correo, comuníquese con su desarrollador. | El diseño del cuerpo del correo se gestiona a través de componentes React Email en el código. Solo la línea de asunto puede personalizarse aquí. Para modificar el diseño del cuerpo del correo, contacta a tu desarrollador. |
+| `translation/adminSettings.ts` | Preview | Vista previa | Vista Previa |
+| `translation/adminSettings.ts` | Save Changes | Guardar cambios | Guardar Cambios |
+| `translation/adminSettings.ts` | Event Notifications | Notificaciones de eventos | Notificaciones de Eventos |
+| `translation/adminSettings.ts` | Emails related to event RSVPs and attendance | Correos relacionados con confirmaciones y asistencia a eventos | Correos relacionados con RSVPs y asistencia a eventos |
+| `translation/adminSettings.ts` | Other Notifications | Otras notificaciones | Otras Notificaciones |
+| `translation/adminSettings.ts` | Template enabled | Plantilla activada | Plantilla habilitada |
+| `translation/adminSettings.ts` | Template disabled | Plantilla desactivada | Plantilla deshabilitada |
+| `translation/adminSettings.ts` | Choose where the website’s emails go. Use role addresses (like secretary@) rather than people, so nothing needs to change when officers do. Only officers can change these. Every change is logged and emailed to all four officers. | Elija a dónde van los correos del sitio web. Use direcciones de cargo (como secretary@) en lugar de personas, para que nada cambie cuando cambien los directivos. Solo los directivos pueden modificar esto. Cada cambio se registra y se envía por correo a los cuatro directivos. | Elija a dónde van los correos del sitio web. Use direcciones de rol (como secretary@) en lugar de personas, para que nada cambie cuando cambien los oficiales. Solo los oficiales pueden modificar esto. Cada cambio se registra y se envía por correo a los cuatro oficiales. |
+| `translation/adminSettings.ts` | Saved. All officers were emailed about this change. | Guardado. Se avisó por correo a todos los directivos. | Guardado. Se avisó por correo a todos los oficiales. |
+| `translation/adminSettings.ts` | Saved, but the notice to officers could not be sent. Please tell them about this change. | Guardado, pero no se pudo enviar el aviso a los directivos. Por favor avíseles de este cambio. | Guardado, pero no se pudo enviar el aviso a los oficiales. Por favor avíseles de este cambio. |
+| `translation/adminSidebar.ts` | Admin Portal | Portal de administración | Portal de Administración |
+| `translation/adminSidebar.ts` | Back to Website | Volver al sitio | Volver al Sitio |
+| `translation/adminSidebar.ts` | Logout | Cerrar sesión | Cerrar Sesión |
+| `translation/adminSidebar.ts` | Admin Menu | Menú admin | Menú Admin |
+| `translation/adminSidebar.ts` | Patient Portal | Portal del paciente | Portal del Paciente |
+| `translation/adminSidebar.ts` | Audit Log | Historial de actividad | Registro de Auditoría |
+| `translation/enumConfig.ts` | Fundraising | Recaudación de fondos | Recaudación de Fondos |
+| `translation/enumConfig.ts` | Family Support | Apoyo familiar | Apoyo Familiar |
+| `translation/enumConfig.ts` | Medical Update | Actualización médica | Actualización Medica |
+| `translation/enumConfig.ts` | Financial Assistance | Asistencia financiera | Asistencia Financiera |
+| `translation/household.ts` | Remove this person from the household? This deletes their details and consent records. | ¿Quitar a esta persona del hogar? Se eliminan sus datos y sus registros de consentimiento. | ¿Quitar a esta persona del hogar? Se borran sus datos y sus registros de consentimiento. |
+| `translation/household.ts` | Do not record health information for another adult. | No registre información de salud de otro adulto. | No registres información de salud de otro adulto. |

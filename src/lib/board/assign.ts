@@ -7,7 +7,9 @@ import { audit } from "@/lib/audit";
 import { inBackground } from "@/lib/background";
 import { isRoleAddress, titleLocal } from "@/lib/identity/role-addresses";
 import { markPledgesReturned } from "@/lib/phone/members";
+import { resolveBoardLocale } from "./language";
 import { hasHiddenChars } from "@/lib/email/hidden-chars";
+import { TERMS } from "@/translation/terms";
 
 /** The settings-only account: Patient.role "admin", or the organizational admin mailbox (admin@<mail domain>). */
 export function isAdminAccount(p: { role: string; email: string | null } | null): boolean {
@@ -20,13 +22,13 @@ const ROLE_TITLE: Record<BoardRoleType, { en: string; es: string }> = {
   VICE_PRESIDENT:          { en: "Vice President",         es: "Vicepresidente/a" },
   TREASURER:               { en: "Treasurer",              es: "Tesorero/a" },
   SECRETARY:               { en: "Secretary",              es: "Secretario/a" },
-  EVENTS_COORDINATOR:      { en: "Events Coordinator",     es: "Coordinador/a de Eventos" },
-  SPONSOR_LIAISON:         { en: "Sponsor Liaison",        es: "Enlace de Patrocinadores" },
-  COMMUNICATIONS_LEAD:     { en: "Communications Lead",    es: "Líder de Comunicaciones" },
-  YOUTH_COORDINATOR:       { en: "Youth Coordinator",      es: "Coordinador/a de Jóvenes" },
-  VOLUNTEER_COORDINATOR:   { en: "Volunteer Coordinator",  es: "Coordinador/a de Voluntarios" },
-  FUNDRAISING_COORDINATOR: { en: "Fundraising Coordinator",es: "Coordinador/a de Recaudación" },
-  BOARD_MEMBER_AT_LARGE:   { en: "Board Member At Large",  es: "Miembro de la Junta en General" },
+  EVENTS_COORDINATOR:      { en: "Events Coordinator",     es: "Coordinador/a de eventos" },
+  SPONSOR_LIAISON:         { en: "Sponsor Liaison",        es: "Enlace de patrocinadores" },
+  COMMUNICATIONS_LEAD:     { en: "Communications Lead",    es: "Líder de comunicaciones" },
+  YOUTH_COORDINATOR:       { en: "Youth Coordinator",      es: "Coordinador/a de jóvenes" },
+  VOLUNTEER_COORDINATOR:   { en: "Volunteer Coordinator",  es: "Coordinador/a de voluntarios" },
+  FUNDRAISING_COORDINATOR: { en: "Fundraising Coordinator",es: "Coordinador/a de recaudación" },
+  BOARD_MEMBER_AT_LARGE:   { en: "Board Member At Large",  es: "Miembro de la junta en general" },
 };
 
 
@@ -115,9 +117,9 @@ export async function assignBoardRole(params: {
   });
 
   inBackground("board-role-assigned-notice", () => notifyOfficersOfAdminAction({
-    subjectEn: "Board role assigned", subjectEs: "Cargo de la junta asignado",
+    subjectEn: "Board role assigned", subjectEs: `${TERMS.Role} de la junta asignado`,
     linesEn: [`${admin.email} assigned the role ${role} (record ${boardRole.id}).`],
-    linesEs: [`${admin.email} asignó el cargo ${role} (registro ${boardRole.id}).`],
+    linesEs: [`${admin.email} asignó el ${TERMS.role} ${role} (registro ${boardRole.id}).`],
   }));
 
   // Part B — onboarding email, then the BoardOnboarding record and an audit entry saying what happened to the send.
@@ -125,7 +127,8 @@ export async function assignBoardRole(params: {
   let status: "sent" | "skipped" | "failed" = "failed";
   let reason: "no_recipient" | "template_disabled" | "captured" | null = null;
   try {
-    const lang = (boardRole.patient.preferredLanguage === "es" ? "es" : "en") as "en" | "es";
+    // their board language; someone who hasn't chosen one gets the language on their record
+    const lang = resolveBoardLocale(boardRole.patient.boardLanguage, boardRole.patient.preferredLanguage);
     const roleTitles = ROLE_TITLE[role as BoardRoleType];
     const roleTitle = roleTitles ? roleTitles[lang] : role;
     const roleEmail = boardRole.fromEmail ?? mailbox(titleLocal(role));

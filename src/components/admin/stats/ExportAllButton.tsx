@@ -1,8 +1,9 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { FileDown, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDateTime } from "@/lib/datetime";
 
 interface Props {
   eventSlug: string;
@@ -27,6 +28,7 @@ export default function ExportAllButton({
   volunteerCount,
   attendanceRate,
 }: Props) {
+  const locale = useBoardLocale();
   const [exporting, setExporting] = useState(false);
 
   const handleExportAll = () => {
@@ -38,7 +40,7 @@ export default function ExportAllButton({
       // Header
       csv.push(`COMPREHENSIVE EVENT REPORT - ${eventTitle}`);
       csv.push(`Event ID: ${eventId}`);
-      csv.push(`Generated: ${new Date().toLocaleString("en-US", { timeZone: SITE_TIMEZONE })}`);
+      csv.push(`Generated: ${formatNumericDateTime(new Date(), locale)}`);
       csv.push("");
       csv.push("⚠️ PHI-FREE REPORT - Safe for sponsor/donor sharing");
       csv.push("=====================================");

@@ -193,10 +193,12 @@ test("no admin API route is left without requirePermission/requireAnyPermission"
   const { execSync } = await import("node:child_process");
   const files = execSync("find src/app/api/admin -name route.ts", { encoding: "utf8" }).trim().split("\n");
   for (const f of files) {
-    // a board member's own settings need no permission, only a board role; nowhere else may use that
-    const own = f.startsWith("src/app/api/admin/my-phone/");
-    assert.match(readFileSync(f, "utf8"), own ? /requireBoardMember\(\)/ : /requirePermission|requireAnyPermission/, f);
-    if (!own) assert.ok(!readFileSync(f, "utf8").includes("requireBoardMember"), f);
+    // what someone does about themselves needs no permission: their phone settings (a board role) and their own
+    // language (any board account). Nowhere else may use either guard.
+    const own = f.startsWith("src/app/api/admin/my-phone/") ? "requireBoardMember" : f === "src/app/api/admin/my-language/route.ts" ? "requireBoardSession" : null;
+    const src = readFileSync(f, "utf8");
+    assert.match(src, own ? new RegExp(`${own}\\(\\)`) : /requirePermission|requireAnyPermission/, f);
+    for (const guard of ["requireBoardMember", "requireBoardSession"]) if (guard !== own) assert.ok(!src.includes(guard), `${f}: ${guard}`);
   }
 });
 

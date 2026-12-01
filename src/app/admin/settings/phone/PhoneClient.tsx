@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { AlertTriangle } from "lucide-react";
 import type { PhoneView } from "@/lib/phone/view";
+import { TERMS } from "@/translation/terms";
 
 type Lang = "en" | "es";
 type Option = PhoneView["options"][number];
@@ -31,20 +32,20 @@ const T = {
     } as Record<string, string>,
   },
   es: {
-    title: "Teléfono", intro: "Quién atiende cada opción de la línea telefónica de HOEP. Cada cambio se registra y se envía por correo a los cuatro directivos. Quien contesta debe oprimir 1 para tomar la llamada.",
+    title: "Teléfono", intro: `Quién atiende cada opción de la línea telefónica de HOEP. Cada cambio se registra y se envía por correo a los cuatro ${TERMS.officers}. Quien contesta debe oprimir 1 para tomar la llamada.`,
     capture: "Modo de prueba: no suena ningún teléfono.", allowlist: "Modo de desarrollo: solo suenan los números de prueba permitidos.", notConfigured: "Faltan las credenciales del teléfono; la línea todavía no funciona.", noVoicemail: "No se pueden dejar mensajes: falta la configuración PHONE_DATA_KEY.",
     systemOff: "La línea telefónica está desactivada (Funciones activables). Las llamadas no pasan por el menú y van al número de respaldo; no se graba nada.", noFallback: "No hay número de respaldo: mientras la línea esté desactivada, quien llama solo escucha un aviso.",
-    duty: "Quién atiende", nobody: "Nadie", choose: "Elija un número…", save: "Guardar", saved: "Guardado. Se avisó a los directivos.", savedNoNotice: "Guardado, pero no se envió el correo a los directivos.",
-    ringsNow: "Suena ahora", notRinging: "No suena ahora", confirmDuty: "¿Pasar “{option}” a {who}? Se avisará por correo a los cuatro directivos.", noneVerified: "Aún no hay números verificados. La cuenta de administración los agrega y verifica.",
+    duty: "Quién atiende", nobody: "Nadie", choose: "Elija un número…", save: "Guardar", saved: `Guardado. Se avisó a los ${TERMS.officers}.`, savedNoNotice: `Guardado, pero no se envió el correo a los ${TERMS.officers}.`,
+    ringsNow: "Suena ahora", notRinging: "No suena ahora", confirmDuty: `¿Pasar “{option}” a {who}? Se avisará por correo a los cuatro ${TERMS.officers}.`, noneVerified: "Aún no hay números verificados. La cuenta de administración los agrega y verifica.",
     hours: "Horario (hora de El Paso)", anyTime: "A cualquier hora", days: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"], from: "Desde", to: "Hasta", saveHours: "Guardar horario",
     numbers: "Números de guardia", numbersIntro: "Números de miembros de la junta. Un número solo puede recibir llamadas después de que su dueño lo confirme por teléfono.", empty: "Aún no hay números.",
-    verified: "Verificado", unverified: "Sin verificar", leftBoard: "Ya no está en la junta: no recibe llamadas", verify: "Verificar por teléfono", verifyAgain: "Verificar de nuevo", remove: "Eliminar",
-    confirmRemove: "¿Eliminar {who}? Las opciones que lo usan no sonarán.", codeTitle: "HOEP está llamando a {who}. Dígale este código para que lo marque en su teléfono:",
+    verified: "Verificado", unverified: "Sin verificar", leftBoard: "Ya no está en la junta: no recibe llamadas", verify: "Verificar por teléfono", verifyAgain: "Verificar de nuevo", remove: TERMS.Remove,
+    confirmRemove: "¿Quitar {who}? Las opciones que lo usan no sonarán.", codeTitle: "HOEP está llamando a {who}. Dígale este código para que lo marque en su teléfono:",
     codeCaptured: "Modo de prueba: no se hizo la llamada. El código sería:", codeNote: "El código sirve 10 minutos y 3 intentos. Después oprima Actualizar.", refresh: "Actualizar",
     add: "Agregar un número", person: "Miembro de la junta", pick: "Elija una persona…", number: "Teléfono de EE. UU.", addButton: "Agregar",
     errors: {
       invalid: "Escriba un teléfono de EE. UU.", not_us: "Solo se pueden usar números de EE. UU.", not_allowed: "Ese tipo de número no se puede usar.", hoep_number: "Ese es el número de HOEP.",
-      duplicate: "Ese número ya está en la lista.", too_many: "Hay demasiados números. Elimine uno primero.", not_board_member: "Solo miembros actuales de la junta pueden estar de guardia.",
+      duplicate: "Ese número ya está en la lista.", too_many: "Hay demasiados números. Quite uno primero.", not_board_member: "Solo miembros actuales de la junta pueden estar de guardia.",
       not_verified: "Primero verifique ese número.", needs_number: "Elija un número verificado.", no_change: "Nada cambió.", bad_hours: "Elija al menos un día y una hora de inicio anterior a la final.",
       unknown_number: "Ese número ya no está en la lista. Actualice la página.", unknown_option: "Opción desconocida.", rate_limited: "Demasiadas llamadas a ese número. Intente en una hora.",
       call_failed: "Twilio no hizo la llamada.", not_configured: "Faltan las credenciales del teléfono.", generic: "Algo salió mal.",

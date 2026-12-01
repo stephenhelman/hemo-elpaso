@@ -9,6 +9,7 @@ import { ORG_NAME } from "@/lib/brand";
 import { emailDomain } from "@/lib/site";
 import type { Line, VoiceLang } from "@/lib/twilio/twiml";
 import { RECORDED, recordingPath, type Recorded } from "./recordings";
+import { TERMS } from "@/translation/terms";
 
 /** "hemoelpaso dot org": how an address is read out. */
 const spokenDomain = (lang: VoiceLang) => emailDomain().replace(/\./g, lang === "es" ? " punto " : " dot ");
@@ -23,7 +24,7 @@ export const PROMPT_TEXT = {
   // the menu: each choice in the language of the people it is for
   menu_events: { en: "For events in English, press 1." },
   menu_spanish: { es: "Para español, oprima 2." },
-  menu_officer: { en: "To speak with an officer, press 3.", es: "Para hablar con un directivo, oprima 3." },
+  menu_officer: { en: "To speak with an officer, press 3.", es: `Para hablar con un ${TERMS.officer}, oprima 3.` },
   invalid: { en: "That is not one of the choices.", es: "Esa no es una de las opciones." },
   goodbye: { en: "We did not get your choice. Please call again. Goodbye.", es: "No recibimos su opción. Por favor llame de nuevo. Adiós." },
   // nobody could be reached and no message can be taken
@@ -46,9 +47,9 @@ export const PROMPT_TEXT = {
   // heard only by the person answering a forwarded call, in their own language (./answerer.ts)
   screen_events: { en: `A call from ${ORG_NAME}, for the events line.`, es: `Llamada de ${ORG_NAME} para la línea de eventos.` },
   screen_spanish: { en: `A call from ${ORG_NAME}, for the Spanish line.`, es: `Llamada de ${ORG_NAME} para la línea en español.` },
-  screen_officer: { en: `A call from ${ORG_NAME}, for an officer.`, es: `Llamada de ${ORG_NAME} para un directivo.` },
+  screen_officer: { en: `A call from ${ORG_NAME}, for an officer.`, es: `Llamada de ${ORG_NAME} para un ${TERMS.officer}.` },
   accept: { en: "Press 1 to accept.", es: "Oprima 1 para contestar." },
-  connecting: { en: "Connecting.", es: "Conectando." },
+  connecting: { en: "Connecting.", es: `${TERMS.connecting}.` },
   // the board dialer, "Ring my phone": heard only by the board member. No names: this can land in their voicemail.
   dialer_screen: {
     en: `This is ${ORG_NAME}. Press 1 to call the family you chose.`,

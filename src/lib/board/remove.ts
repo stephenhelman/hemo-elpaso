@@ -6,6 +6,7 @@ import { actorFor } from "@/lib/email-routing/actor";
 import { lockPerson, markPledgesLeft } from "@/lib/phone/members";
 import { notifyNumbersRemoved } from "@/lib/phone/notify";
 import { removeNumbersOf } from "@/lib/phone/store";
+import { TERMS } from "@/translation/terms";
 
 export type RemoveResult = { ok: true; demoted: boolean } | { ok: false };
 
@@ -39,9 +40,9 @@ export async function removeBoardRole({ roleId, admin }: { roleId: string; admin
   });
 
   inBackground("board-role-removed-notice", () => notifyOfficersOfAdminAction({
-    subjectEn: "Board role removed", subjectEs: "Cargo de la junta retirado",
+    subjectEn: "Board role removed", subjectEs: `${TERMS.Role} de la junta retirado`,
     linesEn: [`${admin.email} removed the role ${boardRole.role} (record ${roleId}).`],
-    linesEs: [`${admin.email} retiró el cargo ${boardRole.role} (registro ${roleId}).`],
+    linesEs: [`${admin.email} retiró el ${TERMS.role} ${boardRole.role} (registro ${roleId}).`],
   }));
 
   return { ok: true, demoted };

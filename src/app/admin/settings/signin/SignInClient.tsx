@@ -4,6 +4,7 @@ import { useState } from "react";
 import toast from "react-hot-toast";
 import { Check, X } from "lucide-react";
 import type { Lang } from "@/types";
+import { TERMS } from "@/translation/terms";
 
 interface Officer { patientId: string; role: string; name: string; hasOrgIdentity: boolean }
 
@@ -21,11 +22,11 @@ const T = {
     missing: "Every officer needs a linked HOEP sign-in first.",
   },
   es: {
-    title: "Acceso de la junta", label: (d: string) => `El acceso de la junta requiere una cuenta @${d}`, on: "Activo", off: "Inactivo",
-    intro: (d: string) => `Inactivo: los oficiales que ya tenían un inicio de sesión vinculado conservan el acceso de la junta con él, como antes. Activo: solo una cuenta de Google @${d} da acceso a la junta; un Gmail personal solo abre la página familiar. Actívelo cuando cada oficial de abajo tenga su inicio de sesión de HOEP. Cada cambio se registra y se avisa por correo a los cuatro oficiales.`,
-    officers: "Oficiales", linked: "Inicio de sesión de HOEP vinculado", notYet: "Aún sin vincular", none: "Nadie tiene este cargo",
-    saved: "Guardado. Se avisó a los oficiales.", savedNoNotice: "Guardado, pero no se pudo enviar el aviso a los oficiales.", failed: "No se pudo guardar.",
-    missing: "Primero cada oficial necesita un inicio de sesión de HOEP vinculado.",
+    title: "Acceso de la junta", label: (d: string) => `El acceso de la junta requiere una cuenta @${d}`, on: TERMS.on, off: TERMS.off,
+    intro: (d: string) => `${TERMS.off}: los ${TERMS.officers} que ya tenían un inicio de sesión vinculado conservan el acceso de la junta con él, como antes. ${TERMS.on}: solo una cuenta de Google @${d} da acceso a la junta; un Gmail personal solo abre la página familiar. Actívelo cuando cada ${TERMS.officer} de abajo tenga su inicio de sesión de HOEP. Cada cambio se registra y se avisa por correo a los cuatro ${TERMS.officers}.`,
+    officers: TERMS.Officers, linked: "Inicio de sesión de HOEP vinculado", notYet: "Aún sin vincular", none: `Nadie tiene este ${TERMS.role}`,
+    saved: `Guardado. Se avisó a los ${TERMS.officers}.`, savedNoNotice: `Guardado, pero no se pudo enviar el aviso a los ${TERMS.officers}.`, failed: "No se pudo guardar.",
+    missing: `Primero cada ${TERMS.officer} necesita un inicio de sesión de HOEP vinculado.`,
   },
 } as const;
 

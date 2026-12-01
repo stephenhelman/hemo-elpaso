@@ -40,6 +40,16 @@ export function formatInSiteZone(d: DateInput, lang: DateLang, options: Intl.Dat
 export const formatShortDate = (d: DateInput, lang: DateLang = "en") =>
   formatInSiteZone(d, lang, { month: "short", day: "numeric", year: "numeric" });
 
+/** "11/17/2026" (admin tables and lists). */
+export const formatNumericDate = (d: DateInput, lang: DateLang) => formatInSiteZone(d, lang, { year: "numeric", month: "numeric", day: "numeric" });
+
+/** "11/17/2026, 6:30:00 PM" (admin histories and downloads). */
+export const formatNumericDateTime = (d: DateInput, lang: DateLang) =>
+  formatInSiteZone(d, lang, { year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
+
+/** 12345 → "12,345" */
+export const formatCount = (n: number, lang: DateLang) => new Intl.NumberFormat(intlLocale(lang)).format(n);
+
 /** Calendar parts of an instant as seen on a Mountain Time wall clock. */
 export function siteParts(d: DateInput) {
   const parts = new Intl.DateTimeFormat("en-US", {

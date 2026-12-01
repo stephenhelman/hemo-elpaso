@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { OFFICER_ROLES, canRequireOrg, isOrgIdentity, type OfficerView } from "./rules";
 import { emailDomain } from "@/lib/site";
+import { TERMS } from "@/translation/terms";
 
 /** "Board sign-in requires an @hemoelpaso.org account". Ships OFF. Stored in app_settings. */
 export const REQUIRE_ORG_KEY = "board_requires_org_account";
@@ -73,7 +74,7 @@ export async function setRequireOrgAccount(enabled: boolean, actor: { id: string
       : {
           subjectEn: "Board sign-in no longer requires an HOEP account", subjectEs: "El acceso de la junta ya no requiere una cuenta de HOEP",
           linesEn: [`${actor.email} turned OFF “Board sign-in requires an @${emailDomain()} account”. Officers whose existing sign-in was linked before this change can use it for board access again.`],
-          linesEs: [`${actor.email} desactivó “El acceso de la junta requiere una cuenta @${emailDomain()}”. Los oficiales cuyo inicio de sesión ya estaba vinculado antes de este cambio pueden volver a usarlo para el acceso de la junta.`],
+          linesEs: [`${actor.email} desactivó “El acceso de la junta requiere una cuenta @${emailDomain()}”. Los ${TERMS.officers} cuyo inicio de sesión ya estaba vinculado antes de este cambio pueden volver a usarlo para el acceso de la junta.`],
         },
   );
   return { ok: true, changed: true, enabled, noticeSent };

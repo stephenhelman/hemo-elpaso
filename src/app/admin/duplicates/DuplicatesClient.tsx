@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import MergeDialog from "@/components/admin/merge/MergeDialog";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 interface Person { id: string; name: string; email: string | null; phone: string | null; hasHousehold: boolean; boardRoles: string[]; createdAt: string }
 interface Pair { aId: string; bId: string; reasons: string[]; a: Person; b: Person }
@@ -12,12 +14,13 @@ const WHY: Record<string, string> = { flagged: "Flagged at registration", same_e
 const btn = "px-3 py-1.5 rounded-lg text-sm font-semibold disabled:opacity-50";
 
 function PersonCell({ p }: { p: Person }) {
+  const locale = useBoardLocale();
   return (
     <div className="text-sm">
       <Link className="font-semibold underline" href={`/admin/patients/${p.id}`}>{p.name}</Link>
       {p.boardRoles.length > 0 && <span className="ml-2 text-xs text-neutral-500">{p.boardRoles.join(", ")}</span>}
       <p className="text-neutral-600">{p.email ?? "no email"} · {p.phone ?? "no phone"}</p>
-      <p className="text-xs text-neutral-500">{p.hasHousehold ? "Household" : "Board record only"} · {new Date(p.createdAt).toLocaleDateString("en-US")}</p>
+      <p className="text-xs text-neutral-500">{p.hasHousehold ? "Household" : "Board record only"} · {formatNumericDate(p.createdAt, locale)}</p>
     </div>
   );
 }

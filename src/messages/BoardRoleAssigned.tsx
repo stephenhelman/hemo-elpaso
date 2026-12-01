@@ -6,6 +6,7 @@ import {
   Text,
 } from "@react-email/components";
 import EmailLayout from "./EmailLayout";
+import { TERMS } from "@/translation/terms";
 
 interface Props {
   patientName: string;
@@ -33,20 +34,20 @@ const copy = {
     signature: "The HOEP Team",
   },
   es: {
-    preview: "Se le ha asignado un rol en la junta directiva de HOEP",
-    heading: "Bienvenido/a a la Junta de HOEP",
+    preview: `Se le ha asignado un ${TERMS.role} en la junta directiva de HOEP`,
+    heading: "Bienvenido/a a la junta de HOEP",
     greeting: (name: string) => `¡Felicitaciones, ${name}!`,
     intro:
-      "Se le ha asignado un rol en la junta directiva de Hemophilia Outreach of El Paso. Como miembro de la junta, ahora tiene acceso al portal de administración y una dirección de correo electrónico profesional para comunicarse en nombre de la organización.",
-    roleLabel: "Su Rol",
-    emailLabel: "Su Dirección de Correo de la Junta",
+      `Se le ha asignado un ${TERMS.role} en la junta directiva de Hemophilia Outreach of El Paso. Como miembro de la junta, ahora tiene acceso al portal de administración y una dirección de correo electrónico profesional para comunicarse en nombre de la organización.`,
+    roleLabel: `Su ${TERMS.role}`,
+    emailLabel: "Su dirección de correo de la junta",
     emailNote:
-      "Esta es la dirección de HOEP asignada a su rol.",
-    setupTitle: "Próximos Pasos",
+      `Esta es la dirección de HOEP asignada a su ${TERMS.role}.`,
+    setupTitle: "Próximos pasos",
     step1: "Inicie sesión en el panel de administración.",
-    cta: "Ir al Panel de Administración",
+    cta: "Ir al panel de administración",
     closing: "Nos alegra tenerle en el equipo.",
-    signature: "El Equipo de HOEP",
+    signature: "El equipo de HOEP",
   },
 };
 

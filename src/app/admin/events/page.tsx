@@ -5,16 +5,15 @@ import { withRsvpPeople } from "@/lib/rsvp/capacity";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import EventsDisplay from "@/components/admin/EventDisplay";
-import { Lang } from "@/types";
 import { adminEventsTranslation } from "@/translation/adminPages";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 
 export default async function AdminEventsPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canViewAdminDashboard")) redirect("/admin/dashboard");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
   const t = adminEventsTranslation[locale];
 
   const events = await prisma.event.findMany({

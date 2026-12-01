@@ -1,6 +1,5 @@
 "use client";
 
-import { SITE_TIMEZONE } from "@/lib/site";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -10,6 +9,8 @@ import CallButton from "@/components/dialer/CallButton";
 import type { CallListRow } from "@/lib/rsvp/call-list";
 import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CONFIRM_BLOCK_TEXT, type CallOutcome, type ConfirmBlock } from "@/lib/rsvp/request-rules";
 import { REMOVAL_REASONS, REMOVAL_REASON_LABELS, type RemovalReason } from "@/lib/invitations/removal";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 export interface InvRow {
   id: string;
@@ -36,6 +37,7 @@ const statusLabel: Record<string, string> = {
 export default function InvitationsManager({
   eventId, rows, callList, canViewPHI, warning = null, virtualLock = null,
 }: { eventId: string; rows: InvRow[]; callList: CallListRow[]; canViewPHI: boolean; warning?: string | null; virtualLock?: ConfirmBlock | null }) {
+  const locale = useBoardLocale();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [q, setQ] = useState("");
@@ -49,7 +51,7 @@ export default function InvitationsManager({
   const shown = rows.filter((r) => (!fAttend || r.attendanceType === fAttend) && (!fOrigin || r.origin === fOrigin));
   const pending = rows.filter((r) => r.status === "pending").length;
   const dx = (d: string[]) =>
-    d.length ? d.map((x) => (diagnosisLabels as any)[x]?.en ?? x).join(", ") : "—";
+    d.length ? d.map((x) => (diagnosisLabels as any)[x]?.[locale] ?? x).join(", ") : "—";
 
   const call = async (key: string, url: string, init?: RequestInit, ok?: (d: any) => string) => {
     setBusy(key);
@@ -195,7 +197,7 @@ export default function InvitationsManager({
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyle[r.status] ?? ""}`}>{statusLabel[r.status] ?? r.status}</span>
-                    {r.sentAt && <span className="ml-2 text-xs text-neutral-400">{new Date(r.sentAt).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })}</span>}
+                    {r.sentAt && <span className="ml-2 text-xs text-neutral-400">{formatNumericDate(r.sentAt, locale)}</span>}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     {r.origin !== "request" && r.attendanceType === "in_person" && (
@@ -258,7 +260,7 @@ export default function InvitationsManager({
                 ) : (
                   <button onClick={() => { setCalling(c.patientId); setOutcome(""); }} className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">Called</button>
                 )}
-                {c.lastCall && <span className="text-xs text-neutral-500">Last call: {CALL_OUTCOME_LABELS[c.lastCall.outcome]}, {new Date(c.lastCall.calledAt).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE })}</span>}
+                {c.lastCall && <span className="text-xs text-neutral-500">Last call: {CALL_OUTCOME_LABELS[c.lastCall.outcome]}, {formatNumericDate(c.lastCall.calledAt, locale)}</span>}
               </div>
             </div>
           ))}

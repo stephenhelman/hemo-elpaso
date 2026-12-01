@@ -4,8 +4,9 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { Loader2 } from "lucide-react";
-import { SITE_TIMEZONE } from "@/lib/site";
 import { DECLINE_LABELS, SELECTABLE_DECLINE_REASONS, type DeclineReason } from "@/lib/rsvp/request-rules";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { formatNumericDate } from "@/lib/datetime";
 
 export interface RequestRow {
   id: string; name: string; status: string; source: string; createdAt: string; language: "en" | "es"; partySize: number;
@@ -22,7 +23,6 @@ const statusStyle: Record<string, string> = {
   confirmed_in_person: "bg-green-100 text-green-800", confirmed_virtual: "bg-green-100 text-green-800", declined: "bg-red-100 text-red-800", withdrawn: "bg-neutral-100 text-neutral-700",
 };
 const sourceLabel: Record<string, string> = { modal: "Event page", emailed_link: "Emailed link", portal: "Family page", registration: "Registration", board: "Board" };
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { timeZone: SITE_TIMEZONE });
 const act = "rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
 
 export default function RequestsManager({ eventId, rows, history, capacity, virtual }: {
@@ -30,6 +30,7 @@ export default function RequestsManager({ eventId, rows, history, capacity, virt
   capacity: { max: number | null; taken: number; remaining: number | null };
   virtual: { enabled: boolean; recordingsOn: boolean };
 }) {
+  const locale = useBoardLocale();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [declining, setDeclining] = useState<{ id: string; name: string } | null>(null);
@@ -85,7 +86,7 @@ export default function RequestsManager({ eventId, rows, history, capacity, virt
               {rows.map((r) => (
                 <tr key={r.id} className="align-top">
                   <td className="px-4 py-3 font-medium">{r.name}<span className="ml-2 text-xs uppercase text-neutral-400">{r.language}</span></td>
-                  <td className="px-4 py-3 whitespace-nowrap">{day(r.createdAt)}<div className="text-xs text-neutral-400">{sourceLabel[r.source] ?? r.source}</div></td>
+                  <td className="px-4 py-3 whitespace-nowrap">{formatNumericDate(r.createdAt, locale)}<div className="text-xs text-neutral-400">{sourceLabel[r.source] ?? r.source}</div></td>
                   <td className="px-4 py-3">{r.partySize}</td>
                   <td className="px-4 py-3 space-x-1 space-y-1">
                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${r.matchesTargeting ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{r.matchesTargeting ? "Matches event" : "Doesn't match event"}</span>
@@ -131,7 +132,7 @@ export default function RequestsManager({ eventId, rows, history, capacity, virt
                 <tr key={h.id}>
                   <td className="px-4 py-3 font-medium">{h.name}</td><td className="px-4 py-3">{h.partySize}</td>
                   <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusStyle[h.status] ?? ""}`}>{statusLabel[h.status] ?? h.status}</span>{h.reason && <span className="ml-2 text-xs text-neutral-500">{DECLINE_LABELS[h.reason as DeclineReason] ?? h.reason}</span>}</td>
-                  <td className="px-4 py-3">{day(h.at)}</td>
+                  <td className="px-4 py-3">{formatNumericDate(h.at, locale)}</td>
                 </tr>
               ))}
             </tbody>

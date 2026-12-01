@@ -4,16 +4,15 @@ import { Plus } from "lucide-react";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { listPatients } from "@/lib/patients/query";
 import PatientsTable, { type PatientRow } from "@/components/admin/patients/PatientsTable";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
-import type { Lang } from "@/types";
 
 export default async function AdminPatientsPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
   if (!admin.can("canManageUsers")) redirect("/admin/dashboard");
 
-  const locale = ((await getLocaleCookie()) as Lang) === "es" ? "es" : "en";
+  const locale = await getBoardLocale(admin);
   const t = adminPatientsTranslation[locale];
   const canPHI = admin.can("canViewPHI");
 

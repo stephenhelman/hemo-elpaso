@@ -7,19 +7,20 @@ import type { BoardRoleType } from "@prisma/client";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { inBackground } from "@/lib/background";
 import { prisma } from "@/lib/db";
+import { TERMS } from "@/translation/terms";
 
 /** The record's active role codes, as a closing sentence for the notice. */
 async function activeRoles(patientId: string): Promise<{ en: string; es: string }> {
   const rows = await prisma.boardRole.findMany({ where: { patientId, active: true }, select: { role: true }, orderBy: { role: "asc" } });
   const list = rows.map((r) => r.role).join(", ");
-  return { en: `Active roles: ${list || "none"}.`, es: `Cargos activos: ${list || "ninguno"}.` };
+  return { en: `Active roles: ${list || "none"}.`, es: `${TERMS.roles[0].toUpperCase()}${TERMS.roles.slice(1)} activos: ${list || "ninguno"}.` };
 }
 
 export function announceSendAsChanged(i: { actorId: string; roleId: string; role: BoardRoleType }): void {
   inBackground("board-send-as-notice", () => notifyOfficersOfAdminAction({
-    subjectEn: "Board send-as address changed", subjectEs: "Cambió la dirección de envío de un cargo",
+    subjectEn: "Board send-as address changed", subjectEs: `Cambió la dirección de envío de un ${TERMS.role}`,
     linesEn: [`Record ${i.actorId} changed the send-as address of the role ${i.role} (role record ${i.roleId}).`],
-    linesEs: [`El registro ${i.actorId} cambió la dirección de envío del cargo ${i.role} (registro del cargo ${i.roleId}).`],
+    linesEs: [`El registro ${i.actorId} cambió la dirección de envío del ${TERMS.role} ${i.role} (registro del ${TERMS.role} ${i.roleId}).`],
   }));
 }
 

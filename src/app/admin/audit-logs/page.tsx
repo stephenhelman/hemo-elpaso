@@ -2,8 +2,7 @@ import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { AuditAction } from "@prisma/client";
-import { Lang } from "@/types";
-import { getLocaleCookie } from "@/lib/locale";
+import { getBoardLocale } from "@/lib/board/locale";
 import AuditLogsClient from "@/components/admin/AuditLogsClient";
 
 const PAGE_SIZE = 50;
@@ -23,7 +22,7 @@ export default async function AuditLogsPage({ searchParams }: PageProps) {
   if (!admin) redirect("/");
   if (!admin.can("canViewAuditLogs")) redirect("/admin/dashboard");
 
-  const locale = (await getLocaleCookie()) as Lang;
+  const locale = await getBoardLocale(admin);
 
   const page = Math.max(1, parseInt(searchParams.page ?? "1", 10));
   const skip = (page - 1) * PAGE_SIZE;

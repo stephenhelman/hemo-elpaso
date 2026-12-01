@@ -1,6 +1,7 @@
 import { sendLoggedEmail } from "@/lib/email/send";
 import { getRouteRecipients } from "@/lib/email-routing";
 import { siteUrl } from "@/lib/site";
+import { TERMS } from "@/translation/terms";
 
 /**
  * Officer notice after a merge (routed like the duplicate sign-in notice: board.duplicates, President + VP by default).
@@ -17,7 +18,7 @@ export async function notifyMerged(keptId: string): Promise<void> {
       html:
         `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:560px">` +
         `<p>An officer merged two records into one. The details are in the audit log. Open the merged record here: <a href="${link}">${link}</a></p><hr/>` +
-        `<p>Un oficial fusionó dos registros en uno. Los detalles están en el registro de auditoría. Abra el registro aquí: <a href="${link}">${link}</a></p></div>`,
+        `<p>Un ${TERMS.officer} fusionó dos registros en uno. Los detalles están en el ${TERMS.activityLog}. Abra el registro aquí: <a href="${link}">${link}</a></p></div>`,
     });
   } catch {
     /* the merge already happened; the audit row is the record */
