@@ -375,19 +375,6 @@
   "· prefers": 1,
   "· waiting to confirm": 1
  },
- "src/app/admin/settings/SettingsShell.tsx": {
-  "(soon)": 1,
-  "Board Management": 1,
-  "Board sign-in": 1,
-  "Email Routing": 1,
-  "Email Templates": 1,
-  "Feature toggles": 1,
-  "General": 1,
-  "Manage your organization settings and preferences": 1,
-  "Permissions": 1,
-  "Phone": 1,
-  "Settings": 1
- },
  "src/app/admin/settings/board/BoardManagementClient.tsx": {
   "(optional)": 1,
   "(suggested: {…})": 1,
@@ -767,9 +754,6 @@
   "Undo Check-In": 2,
   "Undo Check-In for {…}?": 1
  },
- "src/components/admin/PrintButton.tsx": {
-  "Print": 1
- },
  "src/components/admin/QrScanner.tsx": {
   "Cancel": 1,
   "Confirm check-in": 1,
@@ -1118,19 +1102,8 @@
   "Translate (fills the other language)": 1,
   "Translating...": 1
  },
- "src/components/layout/AdminMobileNav.tsx": {
-  "HOEP Admin": 1,
-  "Toggle menu": 1
- },
  "src/components/layout/UserMenu.tsx": {
   "User": 1
- },
- "src/components/ui/ConfirmModal.tsx": {
-  "Processing...": 1
- },
- "src/components/ui/ExportButton.tsx": {
-  "Export CSV": 1,
-  "Export failed": 1
  },
  "src/components/ui/dialog.tsx": {
   "Close": 1

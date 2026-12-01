@@ -57,6 +57,10 @@ Two audiences use Google: families (any Gmail) and the board (Workspace). One cl
 - Allowed Logout URLs: `https://hemoelpaso.org`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fportal&prompt=login`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fadmin&prompt=login` (the "Sign in with a different account" links).
 - Allowed Web Origins: `https://hemoelpaso.org`.
 - Connections enabled: Google, Apple, Facebook only.
+- **Languages** (Dashboard > Tenant Settings): enable **Spanish** (`es`) and keep **English first** (the first one is the
+  default; only English is on to start with). The site sends `ui_locales` from the visitor's language cookie, for board
+  and family sign-ins alike. Google's, Apple's and Facebook's own screens follow those accounts, not the site.
+  [Auth0: Universal Login internationalization](https://auth0.com/docs/customize/internationalization-and-localization/universal-login-internationalization)
 - Env (Vercel): `AUTH0_SECRET`, `AUTH0_BASE_URL`, `AUTH0_ISSUER_BASE_URL`, `AUTH0_CLIENT_ID`, `AUTH0_CLIENT_SECRET` (unchanged). Session lifetime is set in code (`src/lib/auth0-config.ts`: 7 days absolute, 24 hours idle), not by env, so the policy text and behavior cannot drift.
 - Auth0's own SSO session (Tenant settings > Advanced > Session) is separate; leave it at or below the 7-day figure.
 

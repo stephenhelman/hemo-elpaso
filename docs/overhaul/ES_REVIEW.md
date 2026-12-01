@@ -1686,7 +1686,8 @@ Pending confirmation. Changing a word in that file changes the board screens, em
 | --- | --- |
 | officer | directivo, directivos |
 | delete for good · take off a list | Eliminar · Quitar |
-| board position | cargo (also used for what someone attended as, in attendance tables: please check it reads naturally there) |
+| board position | cargo |
+| what someone attended as (patient, sponsor, volunteer), in attendance tables | tipo (corrected in phase 1; was cargo) |
 | switches · consents | Activado, Desactivado · Sí, No |
 | RSVP | Confirmar asistencia; confirmación, confirmaciones |
 | connecting | Conectando |
@@ -1840,19 +1841,19 @@ These were translated but the screen showed English: hold reasons (`lib/review/r
 | `translation/adminPages.ts` | Delete Event? | ¿Eliminar evento? | ¿Eliminar Evento? |
 | `translation/adminPages.ts` | Are you sure you want to delete this event? This action cannot be undone. | ¿Seguro que quiere eliminar este evento? Esta acción no se puede deshacer. | ¿Estás seguro de que quieres eliminar este evento? Esta acción no se puede deshacer. |
 | `translation/adminPages.ts` | All Events | Todos los eventos | Todos los Eventos |
-| `translation/adminPages.ts` | All Roles | Todos los cargos | Todos los Roles |
+| `translation/adminPages.ts` | All Roles | Todos los tipos | Todos los Roles |
 | `translation/adminPages.ts` | From Date | Desde la fecha | Desde Fecha |
 | `translation/adminPages.ts` | To Date | Hasta la fecha | Hasta Fecha |
 | `translation/adminPages.ts` | Showing {…} of {…} check-ins | Mostrando {…} de {…} llegadas | Mostrando {…} de {…} registros |
 | `translation/adminPages.ts` | Attendee Name | Nombre del asistente | Nombre del Asistente |
-| `translation/adminPages.ts` | Role | Cargo | Rol |
+| `translation/adminPages.ts` | Role | Tipo | Rol |
 | `translation/adminPages.ts` | Check-In Time | Hora de llegada | Hora de Registro |
 | `translation/adminPages.ts` | Board Member | Miembro de la junta | Miembro de Junta |
 | `translation/adminPages.ts` | No check-ins found matching your filters | No se encontraron llegadas que coincidan con sus filtros | No se encontraron registros que coincidan con tus filtros |
 | `translation/adminPages.ts` | Volunteer Hours | Horas de voluntariado | Horas de Voluntariado |
-| `translation/adminPages.ts` | Attendance Breakdown by Role | Desglose de asistencia por cargo | Desglose de Asistencia por Rol |
+| `translation/adminPages.ts` | Attendance Breakdown by Role | Desglose de asistencia por tipo | Desglose de Asistencia por Rol |
 | `translation/adminPages.ts` | Total Attendance: | Asistencia total: | Asistencia Total: |
-| `translation/adminPages.ts` | Breakdown includes all roles present at the event | El desglose incluye todos los cargos presentes en el evento | El desglose incluye todos los roles presentes en el evento |
+| `translation/adminPages.ts` | Breakdown includes all roles present at the event | El desglose incluye todos los tipos presentes en el evento | El desglose incluye todos los roles presentes en el evento |
 | `translation/adminPages.ts` | Total RSVPs | Total de confirmaciones | Total de RSVPs |
 | `translation/adminPages.ts` | Patient Attendance | Asistencia de pacientes | Asistencia de Pacientes |
 | `translation/adminPages.ts` | Q&A Engagement | Participación en preguntas | Participación en Preguntas |
@@ -1899,3 +1900,48 @@ These were translated but the screen showed English: hold reasons (`lib/review/r
 | `translation/enumConfig.ts` | Financial Assistance | Asistencia financiera | Asistencia Financiera |
 | `translation/household.ts` | Remove this person from the household? This deletes their details and consent records. | ¿Quitar a esta persona del hogar? Se eliminan sus datos y sus registros de consentimiento. | ¿Quitar a esta persona del hogar? Se borran sus datos y sus registros de consentimiento. |
 | `translation/household.ts` | Do not record health information for another adult. | No registre información de salud de otro adulto. | No registres información de salud de otro adulto. |
+
+## Board i18n, phase 1 (feat/board-i18n-phase1)
+
+**NEEDS REVIEW**, by a fluent board member.
+
+The sign-in page's Spanish is Auth0's own and isn't listed here. Dashboard dates now use the site's usual Spanish date format.
+
+### Corrected word
+
+In attendance tables, what someone attended as (patient, sponsor, volunteer) is a **tipo**. **Cargo** is only a board position. Changed in `translation/terms.ts`.
+
+| File (under src/) | English | Spanish | Was |
+| --- | --- | --- | --- |
+| `translation/adminPages.ts` | All Roles | Todos los tipos | Todos los cargos |
+| `translation/adminPages.ts` | Role | Tipo | Cargo |
+| `translation/adminPages.ts` | Attendance Breakdown by Role | Desglose de asistencia por tipo | Desglose de asistencia por cargo |
+| `translation/adminPages.ts` | Breakdown includes all roles present at the event | El desglose incluye todos los tipos presentes en el evento | El desglose incluye todos los cargos presentes en el evento |
+
+### New strings
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/adminSettings.ts` | Settings | Configuración |
+| `translation/adminSettings.ts` | Manage your organization settings and preferences | Administre la configuración y las preferencias de la organización |
+| `translation/adminSettings.ts` | (soon) | (pronto) |
+| `translation/adminSettings.ts` | General | General |
+| `translation/adminSettings.ts` | Feature toggles | Funciones activables |
+| `translation/adminSettings.ts` | Permissions | Permisos |
+| `translation/adminSettings.ts` | Email Templates | Plantillas de correo |
+| `translation/adminSettings.ts` | Board Management | Administración de la junta |
+| `translation/adminSettings.ts` | Board sign-in | Acceso de la junta |
+| `translation/adminSettings.ts` | Phone | Teléfono |
+| `translation/boardCommon.ts` | Confirm | Confirmar |
+| `translation/boardCommon.ts` | Cancel | Cancelar |
+| `translation/boardCommon.ts` | Processing... | Procesando... |
+| `translation/boardCommon.ts` | Export CSV | Exportar CSV |
+| `translation/boardCommon.ts` | The file could not be exported. | No se pudo exportar el archivo. |
+| `translation/boardCommon.ts` | Print | Imprimir |
+| `translation/boardCommon.ts` | HOEP Admin | Admin HOEP |
+| `translation/boardCommon.ts` | Open or close the menu | Abrir o cerrar el menú |
+| `translation/boardCommon.ts` | Something went wrong | Algo salió mal |
+| `translation/boardCommon.ts` | This page couldn’t be shown. Try again. If it keeps happening, tell whoever looks after the website. | No se pudo mostrar esta página. Intente de nuevo. Si sigue pasando, avise a quien administra el sitio web. |
+| `translation/boardCommon.ts` | Try again | Intentar de nuevo |
+| `translation/boardCommon.ts` | Go to the dashboard | Ir al panel |
+| `translation/boardCommon.ts` | Error code | Código de error |

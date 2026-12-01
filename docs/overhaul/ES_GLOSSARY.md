@@ -2,7 +2,7 @@
 
 For video scripts and Spanish dubs. When a script names a button, menu or status, copy the Spanish exactly as written here, including capitals and accents.
 
-Exported from the source code on 2026-11-30, branch `feat/board-i18n-phase0`. It records what is written in the code. Re-export after any Spanish change.
+Exported from the source code on 2026-11-30, branch `feat/board-i18n-phase1`. It records what is written in the code. Re-export after any Spanish change.
 
 **Before you script a screen**
 
@@ -20,7 +20,8 @@ For board screens, board emails and phone prompts. They live in one file, `src/t
 | Officer | **directivo**, directivos | oficial |
 | Delete for good | **Eliminar** | Borrar |
 | Take off a list | **Quitar** | Eliminar |
-| Board role | **cargo** (also what someone attended as, in attendance tables) | rol |
+| Board role (a board position only) | **cargo** | rol |
+| What someone attended as: patient, sponsor, volunteer (attendance tables) | **Tipo** | Cargo, Rol |
 | Switches | **Activado / Desactivado** | Activo, Activa, Habilitada |
 | Consents | **Sí / No** | |
 | RSVP (action) | **Confirmar asistencia** | RSVP |
@@ -50,11 +51,35 @@ For board screens, board emails and phone prompts. They live in one file, `src/t
 | Mi teléfono | My phone |
 | Historial de actividad | Audit Log (menu item only) |
 | Contenido del sitio | Site content (menu item only) |
-| Configuración | Settings (menu item only; the page and its tabs are in English) |
+| Configuración | Settings (menu item and page heading) |
+
+### Settings tabs (shown in Spanish today)
+
+| Español | English |
+| --- | --- |
+| General | General (the page under it is still in English) |
+| Funciones activables | Feature toggles |
+| Permisos | Permissions |
+| Plantillas de correo | Email Templates |
+| Enrutamiento de correo | Email Routing |
+| Administración de la junta | Board Management (the page under it is mostly English) |
+| Acceso de la junta | Board sign-in |
+| Teléfono | Phone |
+
+### Shared buttons
+
+| Español | English |
+| --- | --- |
+| Confirmar | Confirm |
+| Cancelar | Cancel |
+| Exportar CSV | Export CSV |
+| Imprimir | Print |
 | Volver al sitio | Back to Website |
 | Cerrar sesión | Logout (board menu) |
 
 ### Sign-in and account menu
+
+The sign-in page itself belongs to Auth0: its Spanish words are not listed here, so copy them from the screen. It shows Spanish once Spanish is enabled in Auth0 and the visitor's language is Spanish.
 
 | Español | English |
 | --- | --- |
@@ -104,10 +129,8 @@ These are still mostly English whatever language is chosen, even where a date, s
 - Registration review (list and household page), review history, merge dialog, Duplicates
 - Event invitations and the call list, invitation report, RSVP requests
 - New event form, attendees, check-in and walk-ins, photos, recap, mailing list, flyer labels, printed sign-in sheet
-- Sign-ins, Audit log, Settings heading and tabs, Board management, Email template page headings, template test dialog
+- Sign-ins, Audit log, Settings → General, Board management, Email template page headings, template test dialog
 - Site content (Sanity Studio)
-
-Spanish text on translated screens already refers to some of these by Spanish names (for example "Configuración → Teléfono" and "Funciones activables"), but the Settings tabs on screen read "Phone" and "Feature toggles".
 
 ---
 
@@ -136,6 +159,17 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Historial de actividad | Audit Log | `translation/adminSidebar.ts:108` |
 | Contenido del sitio | Site content | `translation/adminSidebar.ts:114` |
 | Configuración | Settings | `translation/adminSidebar.ts:120` |
+| Confirmar | Confirm | `translation/boardCommon.ts:8` |
+| Cancelar | Cancel | `translation/boardCommon.ts:8` |
+| Procesando... | Processing... | `translation/boardCommon.ts:8` |
+| Exportar CSV | Export CSV | `translation/boardCommon.ts:8` |
+| Imprimir | Print | `translation/boardCommon.ts:8` |
+| Admin HOEP | HOEP Admin | `translation/boardCommon.ts:9` |
+| Abrir o cerrar el menú | Open or close the menu | `translation/boardCommon.ts:9` |
+| Algo salió mal | Something went wrong | `translation/boardCommon.ts:21` |
+| Intentar de nuevo | Try again | `translation/boardCommon.ts:23` |
+| Ir al panel | Go to the dashboard | `translation/boardCommon.ts:23` |
+| Código de error | Error code | `translation/boardCommon.ts:23` |
 
 ## Board: dashboard, events and attendance
 
@@ -223,14 +257,14 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Error al actualizar el evento | Failed to update event | `translation/adminPages.ts:438` |
 | Error al eliminar el evento | Failed to delete event | `translation/adminPages.ts:439` |
 | Todos los eventos | All Events | `translation/adminPages.ts:601` |
-| Todos los cargos | All Roles | `translation/adminPages.ts:602` |
+| Todos los tipos | All Roles | `translation/adminPages.ts:602` |
 | Desde la fecha | From Date | `translation/adminPages.ts:603` |
 | Hasta la fecha | To Date | `translation/adminPages.ts:604` |
 | Mostrando {…} de {…} llegadas | Showing {…} of {…} check-ins | `translation/adminPages.ts:605` |
 | Nombre del asistente | Attendee Name | `translation/adminPages.ts:606` |
 | Correo | Email | `translation/adminPages.ts:606` |
 | Teléfono | Phone | `translation/adminPages.ts:606` |
-| Cargo | Role | `translation/adminPages.ts:606` |
+| Tipo | Role | `translation/adminPages.ts:606` |
 | Hora de llegada | Check-In Time | `translation/adminPages.ts:606` |
 | Asistente | Attendee | `translation/adminPages.ts:610` |
 | Contacto | Contact | `translation/adminPages.ts:611` |
@@ -247,7 +281,7 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | bg-teal-100 text-teal-800 | bg-teal-100 text-teal-800 | `translation/adminPages.ts:629` |
 | Horas de voluntariado | Volunteer Hours | `translation/adminPages.ts:632` |
 | Total de horas de voluntariado registradas | Total volunteer hours logged | `translation/adminPages.ts:633` |
-| Desglose de asistencia por cargo | Attendance Breakdown by Role | `translation/adminPages.ts:650` |
+| Desglose de asistencia por tipo | Attendance Breakdown by Role | `translation/adminPages.ts:650` |
 | Pacientes | Patients | `translation/adminPages.ts:652` |
 | Patrocinadores | Sponsors | `translation/adminPages.ts:653` |
 | Donantes | Donors | `translation/adminPages.ts:654` |
@@ -695,6 +729,12 @@ Everything below is generated from the code: short labels, buttons, menus and st
 | Enviando… | Sending… | `translation/adminSettings.ts:158` |
 | Usando el valor predeterminado | Using the default | `translation/adminSettings.ts:159` |
 | Sin cambios. | No change. | `translation/adminSettings.ts:166` |
+| Configuración | Settings | `translation/adminSettings.ts:202` |
+| (pronto) | (soon) | `translation/adminSettings.ts:204` |
+| General | General | `translation/adminSettings.ts:206` |
+| Plantillas de correo | Email Templates | `translation/adminSettings.ts:206` |
+| Administración de la junta | Board Management | `translation/adminSettings.ts:207` |
+| Teléfono | Phone | `translation/adminSettings.ts:207` |
 | Idioma de la persona | Their language | `translation/boardRoles.ts:17` |
 | Elija un idioma… | Choose a language… | `translation/boardRoles.ts:18` |
 

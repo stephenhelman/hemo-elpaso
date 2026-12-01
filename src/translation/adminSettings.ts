@@ -183,3 +183,28 @@ export const adminEmailRoutingTranslation = {
     },
   },
 } as const;
+
+/**
+ * Settings heading and tab names (SettingsShell). Other screens name these in their text ("Configuración → Teléfono",
+ * "Funciones activables", "Administración de la junta"): keep them the same.
+ */
+export const settingsShellTranslation = {
+  en: {
+    title: "Settings",
+    subtitle: "Manage your organization settings and preferences",
+    soon: "(soon)",
+    tabs: {
+      general: "General", features: "Feature toggles", permissions: "Permissions", emailTemplates: "Email Templates",
+      emailRouting: "Email Routing", board: "Board Management", signin: "Board sign-in", phone: "Phone",
+    },
+  },
+  es: {
+    title: "Configuración",
+    subtitle: "Administre la configuración y las preferencias de la organización",
+    soon: "(pronto)",
+    tabs: {
+      general: "General", features: "Funciones activables", permissions: "Permisos", emailTemplates: "Plantillas de correo",
+      emailRouting: "Enrutamiento de correo", board: "Administración de la junta", signin: "Acceso de la junta", phone: "Teléfono",
+    },
+  },
+};

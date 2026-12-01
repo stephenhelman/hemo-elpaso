@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { Menu, X, LogOut, Home, LayoutDashboard } from "lucide-react";
 import BrandMark from "@/components/brand/BrandMark";
 import { adminSidebarTranslation, type adminNavItemsTranslation } from "@/translation/adminSidebar";
+import { boardCommonText } from "@/translation/boardCommon";
 import ServerLanguageSwitcher from "../ServerLanguageSwitcher";
 import { Lang } from "@/types";
 
@@ -29,7 +30,7 @@ export default function AdminMobileNav({ locale, items }: Props) {
           <Link href="/admin/dashboard" className="flex items-center gap-2">
             <BrandMark tone="light" iconHeight={40} showText={false} />
             <span className="font-display font-bold text-lg text-neutral-900">
-              HOEP Admin
+              {boardCommonText[locale].adminTitle}
             </span>
           </Link>
           <div className="flex items-center gap-2">
@@ -37,7 +38,7 @@ export default function AdminMobileNav({ locale, items }: Props) {
             <button
               onClick={() => setIsOpen(!isOpen)}
               className="p-2 rounded-lg hover:bg-neutral-100 transition-colors"
-              aria-label="Toggle menu"
+              aria-label={boardCommonText[locale].toggleMenu}
             >
               {isOpen ? (
                 <X className="w-6 h-6 text-neutral-900" />

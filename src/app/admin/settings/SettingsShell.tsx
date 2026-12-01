@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Settings, Mail, Users, Building2, Shield, ToggleRight, KeyRound, Phone } from "lucide-react";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { settingsShellTranslation } from "@/translation/adminSettings";
 
 export default function SettingsShell({
   children,
@@ -13,16 +15,17 @@ export default function SettingsShell({
   allowed: string[];
 }) {
   const pathname = usePathname();
+  const t = settingsShellTranslation[useBoardLocale()];
 
   const all = [
-    { name: "General", href: "/admin/settings", icon: Building2 },
-    { name: "Feature toggles", href: "/admin/settings/features", icon: ToggleRight },
-    { name: "Permissions", href: "/admin/settings/permissions", icon: Shield },
-    { name: "Email Templates", href: "/admin/settings/email-templates", icon: Mail },
-    { name: "Email Routing", href: "/admin/settings/email-routing", icon: Mail },
-    { name: "Board Management", href: "/admin/settings/board", icon: Users },
-    { name: "Board sign-in", href: "/admin/settings/signin", icon: KeyRound },
-    { name: "Phone", href: "/admin/settings/phone", icon: Phone },
+    { name: t.tabs.general, href: "/admin/settings", icon: Building2 },
+    { name: t.tabs.features, href: "/admin/settings/features", icon: ToggleRight },
+    { name: t.tabs.permissions, href: "/admin/settings/permissions", icon: Shield },
+    { name: t.tabs.emailTemplates, href: "/admin/settings/email-templates", icon: Mail },
+    { name: t.tabs.emailRouting, href: "/admin/settings/email-routing", icon: Mail },
+    { name: t.tabs.board, href: "/admin/settings/board", icon: Users },
+    { name: t.tabs.signin, href: "/admin/settings/signin", icon: KeyRound },
+    { name: t.tabs.phone, href: "/admin/settings/phone", icon: Phone },
   ];
   const tabs = all.filter((t) => allowed.includes(t.href)).map((t) => ({ ...t, disabled: false }));
 
@@ -33,11 +36,11 @@ export default function SettingsShell({
         <div className="flex items-center gap-3 mb-2">
           <Settings className="w-8 h-8 text-primary" />
           <h1 className="text-3xl font-display font-bold text-neutral-900">
-            Settings
+            {t.title}
           </h1>
         </div>
         <p className="text-neutral-600">
-          Manage your organization settings and preferences
+          {t.subtitle}
         </p>
       </div>
 
@@ -69,7 +72,7 @@ export default function SettingsShell({
                 <Icon className="w-5 h-5" />
                 {tab.name}
                 {tab.disabled && (
-                  <span className="text-xs text-neutral-400 ml-1">(soon)</span>
+                  <span className="text-xs text-neutral-400 ml-1">{t.soon}</span>
                 )}
               </Link>
             );

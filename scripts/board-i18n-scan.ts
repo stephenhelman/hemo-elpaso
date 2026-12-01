@@ -17,7 +17,7 @@ const walk = (path: string): string[] =>
 export const BOARD_PATHS = [
   "src/app/admin", "src/app/api/admin", "src/components/admin", "src/components/dialer", "src/lib/board",
   "src/components/layout/AdminMobileNav.tsx", "src/components/layout/UserMenu.tsx",
-  "src/components/ui/ConfirmModal.tsx", "src/components/ui/ExportButton.tsx", "src/components/ui/dialog.tsx",
+  "src/components/ui/ConfirmModal.tsx", "src/components/ui/ExportButton.tsx", "src/components/ui/dialog.tsx", "src/lib/auth0-login-params.ts",
   "src/components/form/BilingualInput.tsx", "src/hooks/useConfirm.tsx", "src/hooks/useTranslation.ts",
   "src/lib/rsvp/request-rules.ts", "src/lib/invitations/removal.ts", "src/lib/invitations/report.ts", "src/lib/identity/merge-plan.ts",
 ];
