@@ -2250,3 +2250,139 @@ The shared voicemail greeting has two parts. Its opening (“Nobody can answer r
 | `translation/phoneMenuEdit.ts` | Fill in both languages, or leave both blank. | Llene ambos idiomas, o deje ambos en blanco. |
 
 The note under the field, “Any caller can hear this. No names, diagnoses or personal phone numbers.”, is the existing one for messages.
+
+## Phone menu: submit, approve, reject and go back (feat/phone-menu-approval)
+
+**NEEDS REVIEW**, by a fluent board member. `{…}` is filled in by the site. Listed: what the President, the Vice President and the officer emails show, then what only the settings account (admin@) sees.
+
+### Officer emails
+
+Each is one message, English then Spanish. Version numbers and names only: never the menu's words, a greeting or a reason for rejecting. The submit email goes to the President's address only; the other three go to all four officer addresses.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/menu/notify.ts` (subject) | A new phone menu is waiting for your approval | Hay un menú telefónico nuevo pendiente de su aprobación |
+| `lib/phone/menu/notify.ts` | {name} submitted version {number} of the phone menu for approval. | {name} envió la versión {number} del menú telefónico para su aprobación. |
+| `lib/phone/menu/notify.ts` | Review it: {link} | Revísela: {link} |
+| `lib/phone/menu/notify.ts` (subject) | A new phone menu was approved | Se aprobó un menú telefónico nuevo |
+| `lib/phone/menu/notify.ts` (subject) | A new phone menu was rejected | Se rechazó un menú telefónico nuevo |
+| `lib/phone/menu/notify.ts` | {name} approved version {number} of the phone menu. | {name} aprobó la versión {number} del menú telefónico. |
+| `lib/phone/menu/notify.ts` | {name} rejected version {number} of the phone menu. | {name} rechazó la versión {number} del menú telefónico. |
+| `lib/phone/menu/notify.ts` | Open it: {link} | Ábrala: {link} |
+| `lib/phone/menu/notify.ts` (subject) | The phone menu went back to an earlier version | El menú telefónico volvió a una versión anterior |
+| `lib/phone/menu/notify.ts` | {name} went back from version {replaced} to the menu of version {restored}. It is now version {number}. | {name} volvió de la versión {replaced} al menú de la versión {restored}. Ahora es la versión {number}. |
+| `lib/phone/menu/notify.ts` (added to the three above) | Callers do not hear any change yet: the live phone line still uses today’s menu. | Quienes llaman todavía no notan ningún cambio: la línea telefónica en uso sigue con el menú actual. |
+
+### Review page, menu page and rollback (President, Vice President)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuReview.ts` | Review the new phone menu | Revisar el menú telefónico nuevo |
+| `translation/phoneMenuReview.ts` | Back to the phone menu | Volver al menú telefónico |
+| `translation/phoneMenuReview.ts` | Approving does not change what callers hear. The live phone line still uses today’s menu. It will switch to an approved menu later. | Aprobar no cambia lo que oyen quienes llaman. La línea telefónica en uso sigue con el menú actual. Más adelante pasará a un menú aprobado. |
+| `translation/phoneMenuReview.ts` | Nothing is waiting for approval. | No hay nada pendiente de aprobación. |
+| `translation/phoneMenuReview.ts` | The draft can’t be read. Ask for it to be withdrawn and started again. | No se puede leer el borrador. Pida que se retire y se empiece otro. |
+| `translation/phoneMenuReview.ts` | Version {number} would replace version {current}. | La versión {number} reemplazaría a la versión {current}. |
+| `translation/phoneMenuReview.ts` | Version {number} has no current version to compare with. | La versión {number} no tiene una versión actual con la cual compararse. |
+| `translation/phoneMenuReview.ts` | {added} added · {removed} removed · {moved} moved · {changed} changed | {added} agregadas · {removed} quitadas · {moved} movidas · {changed} cambiadas |
+| `translation/phoneMenuReview.ts` | Sent by {name} on {date}. | Enviada por {name} el {date}. |
+| `translation/phoneMenuReview.ts` | Tested by phone on {date} by {name}. | Probada por teléfono el {date} por {name}. |
+| `translation/phoneMenuReview.ts` | No test call is recorded for this version. | No hay registro de una llamada de prueba de esta versión. |
+| `translation/phoneMenuReview.ts` | Started by {name}. | La empezó {name}. |
+| `translation/phoneMenuReview.ts` | What changes | Qué cambia |
+| `translation/phoneMenuReview.ts` | Now | Ahora |
+| `translation/phoneMenuReview.ts` | Would be | Quedaría |
+| `translation/phoneMenuReview.ts` | Key {key} | Tecla {key} |
+| `translation/phoneMenuReview.ts` | Moves from key {from} to key {to}. | Pasa de la tecla {from} a la tecla {to}. |
+| `translation/phoneMenuReview.ts` | New option | Opción nueva |
+| `translation/phoneMenuReview.ts` | Removed | Quitada |
+| `translation/phoneMenuReview.ts` | No change | Sin cambios |
+| `translation/phoneMenuReview.ts` | (none) | (ninguno) |
+| `translation/phoneMenuReview.ts` | (none: the standard greeting) | (ninguno: el saludo estándar) |
+| `translation/phoneMenuReview.ts` | Changed | Cambió |
+| `translation/phoneMenuReview.ts` | English | Inglés |
+| `translation/phoneMenuReview.ts` | Spanish | Español |
+| `translation/phoneMenuReview.ts` | Ring group | Grupo de timbre |
+| `translation/phoneMenuReview.ts` | Recorded message | Mensaje grabado |
+| `translation/phoneMenuReview.ts` | Voicemail | Mensaje de voz |
+| `translation/phoneMenuReview.ts` | Kind | Tipo |
+| `translation/phoneMenuReview.ts` | Name | Nombre |
+| `translation/phoneMenuReview.ts` | Menu line | Línea del menú |
+| `translation/phoneMenuReview.ts` | Message | Mensaje |
+| `translation/phoneMenuReview.ts` | An English-speaking answerer hears | Quien contesta en inglés oye |
+| `translation/phoneMenuReview.ts` | A Spanish-speaking answerer hears | Quien contesta en español oye |
+| `translation/phoneMenuReview.ts` | Greeting for voicemail | Saludo para el mensaje de voz |
+| `translation/phoneMenuReview.ts` | What callers would hear | Lo que oirían quienes llaman |
+| `translation/phoneMenuReview.ts` | The whole menu as spoken, with each option’s own voicemail greeting and the standard notices. | Todo el menú tal como se dice, con el saludo propio de cada opción para el mensaje de voz y los avisos estándar. |
+| `translation/phoneMenuReview.ts` | Who would answer | Quién contestaría |
+| `translation/phoneMenuReview.ts` | Checked again when you approve. Availability and personal hours are shown for information only. | Se vuelve a comprobar al aprobar. La disponibilidad y el horario personal se muestran solo como información. |
+| `translation/phoneMenuReview.ts` | Nobody is assigned | No hay nadie asignado |
+| `translation/phoneMenuReview.ts` | Available for calls: {value} | Disponible para llamadas: {value} |
+| `translation/phoneMenuReview.ts` | yes | sí |
+| `translation/phoneMenuReview.ts` | no | no |
+| `translation/phoneMenuReview.ts` | Their own hours: {hours} | Su propio horario: {hours} |
+| `translation/phoneMenuReview.ts` | any time | a cualquier hora |
+| `translation/phoneMenuReview.ts` | Nobody is assigned. | No hay nadie asignado. |
+| `translation/phoneMenuReview.ts` | The number is not verified. | El número no está verificado. |
+| `translation/phoneMenuReview.ts` | The owner is no longer on the board. | La persona dueña ya no está en la junta. |
+| `translation/phoneMenuReview.ts` | The owner has not signed the current pledge. | La persona dueña no ha firmado el compromiso vigente. |
+| `translation/phoneMenuReview.ts` | The owner has not chosen this language on My phone. | La persona dueña no ha elegido este idioma en Mi teléfono. |
+| `translation/phoneMenuReview.ts` | The saved hours can’t be read. | No se puede leer el horario guardado. |
+| `translation/phoneMenuReview.ts` | {count} ring line(s) have nobody who can answer. This menu can’t be approved until that is fixed. | {count} línea(s) de timbre no tienen quién conteste. Este menú no se puede aprobar hasta corregirlo. |
+| `translation/phoneMenuReview.ts` | Approve this menu | Aprobar este menú |
+| `translation/phoneMenuReview.ts` | Approve version {number}? It becomes the newest approved version. Callers do not hear a change yet. | ¿Aprobar la versión {number}? Pasa a ser la versión aprobada más reciente. Quienes llaman todavía no notan ningún cambio. |
+| `translation/phoneMenuReview.ts` | Reject | Rechazar |
+| `translation/phoneMenuReview.ts` | Reason (optional) | Motivo (opcional) |
+| `translation/phoneMenuReview.ts` | Up to 300 characters. Only the settings account sees it, on the phone menu page. It is not emailed. | Hasta 300 caracteres. Solo lo ve la cuenta de configuración, en la página del menú telefónico. No se envía por correo. |
+| `translation/phoneMenuReview.ts` | Reject version {number}? This is final. A new draft can be started from it. | ¿Rechazar la versión {number}? Es definitivo. Se puede empezar un borrador nuevo a partir de ella. |
+| `translation/phoneMenuReview.ts` | Approved. Callers do not hear a change yet. | Aprobada. Quienes llaman todavía no notan ningún cambio. |
+| `translation/phoneMenuReview.ts` | Rejected. | Rechazada. |
+| `translation/phoneMenuReview.ts` | Only the President can approve or reject a menu. | Solo la presidencia puede aprobar o rechazar un menú. |
+| `translation/phoneMenuReview.ts` | The President who is also Vice President can’t decide this: the Vice President is the person behind the account that writes drafts. | La presidencia que también es la vicepresidencia no puede decidir esto: la vicepresidencia es la persona detrás de la cuenta que escribe los borradores. |
+| `translation/phoneMenuReview.ts` | You wrote, edited or sent this draft, so someone else must decide it. | Usted escribió, editó o envió este borrador, así que debe decidirlo otra persona. |
+| `translation/phoneMenuReview.ts` | Nothing is waiting for approval. | No hay nada pendiente de aprobación. |
+| `translation/phoneMenuReview.ts` | Version {number} is waiting for the President’s approval. | La versión {number} está pendiente de la aprobación de la presidencia. |
+| `translation/phoneMenuReview.ts` | Sent by {name}. | Enviada por {name}. |
+| `translation/phoneMenuReview.ts` | Review it | Revisarla |
+| `translation/phoneMenuReview.ts` | Review the menu that is waiting | Revisar el menú pendiente |
+| `translation/phoneMenuReview.ts` | Go back one version | Volver una versión atrás |
+| `translation/phoneMenuReview.ts` | Go back to the menu of version {number} | Volver al menú de la versión {number} |
+| `translation/phoneMenuReview.ts` | Go back to the menu of version {number}? It becomes the newest version. Nobody approves this, and callers do not hear a change yet. | ¿Volver al menú de la versión {number}? Pasa a ser la versión más reciente. Nadie aprueba esto y quienes llaman todavía no notan ningún cambio. |
+| `translation/phoneMenuReview.ts` | Warning: with that menu, some ring lines would ring nobody right now. You can still go back. | Aviso: con ese menú, algunas líneas de timbre no harían sonar ningún teléfono ahora. Aun así puede volver. |
+| `translation/phoneMenuReview.ts` | Went back to the menu of version {number}. | Se volvió al menú de la versión {number}. |
+| `translation/phoneMenuReview.ts` |  |  |
+| `translation/phoneMenuReview.ts` | Went back to the menu of version {number} | Volvió al menú de la versión {number} |
+| `translation/phoneMenuReview.ts` | Made from today’s menu | Se creó a partir del menú actual |
+| `translation/phoneMenuReview.ts` | Reason: {reason} | Motivo: {reason} |
+
+### Messages shown when an approval or a rollback is refused
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuEdit.ts` | Some ring lines have nobody who can answer. | Algunas líneas de timbre no tienen quién conteste. |
+| `translation/phoneMenuEdit.ts` | The draft changed while you were reading. Reload the page. | El borrador cambió mientras lo leía. Recargue la página. |
+| `translation/phoneMenuEdit.ts` | The current menu changed (for example, by going back a version) while you were reading. Reload the page. | El menú actual cambió (por ejemplo, al volver a una versión anterior) mientras lo leía. Recargue la página. |
+| `translation/phoneMenuEdit.ts` | Nothing is waiting for approval. | No hay nada pendiente de aprobación. |
+| `translation/phoneMenuEdit.ts` | There is no earlier version to go back to. | No hay una versión anterior a la cual volver. |
+| `translation/phoneMenuEdit.ts` | The reason is too long: 300 characters at most. | El motivo es demasiado largo: 300 caracteres como máximo. |
+| `translation/phoneMenuEdit.ts` | Only the President can approve or reject a menu. | Solo la presidencia puede aprobar o rechazar un menú. |
+| `translation/phoneMenuEdit.ts` | The President who is also Vice President can’t decide this menu. | La presidencia que también es la vicepresidencia no puede decidir este menú. |
+| `translation/phoneMenuEdit.ts` | You wrote, edited or sent this draft, so someone else must decide it. | Usted escribió, editó o envió este borrador, así que debe decidirlo otra persona. |
+
+### Settings account (admin@) only
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuEdit.ts` | Send for approval | Enviar para aprobación |
+| `translation/phoneMenuEdit.ts` | The President decides. The draft must be saved, heard on a test call since the last save, and different from the current menu, and every ring line must have someone who can answer it. | Decide la presidencia. El borrador debe estar guardado, haberse oído en una llamada de prueba después de la última vez que se guardó y ser distinto del menú actual, y cada línea de timbre debe tener quién conteste. |
+| `translation/phoneMenuEdit.ts` | Send to the President | Enviar a la presidencia |
+| `translation/phoneMenuEdit.ts` | Sent to the President. | Enviado a la presidencia. |
+| `translation/phoneMenuEdit.ts` | Test the draft first. | Primero pruebe el borrador. |
+| `translation/phoneMenuEdit.ts` | Version {number} is waiting for the President | La versión {number} está pendiente de la presidencia |
+| `translation/phoneMenuEdit.ts` | It can’t be edited while it waits. Take it back to change it. If the President rejects it, start a new draft from it. | No se puede editar mientras espera. Retírela para cambiarla. Si la presidencia la rechaza, empiece un borrador nuevo a partir de ella. |
+| `translation/phoneMenuEdit.ts` | Take it back | Retirarla |
+| `translation/phoneMenuEdit.ts` | Taken back. You can edit it again. | Retirada. Ya puede editarla de nuevo. |
+| `translation/phoneMenuEdit.ts` | These ring lines have nobody who can answer. Fix them under “Who answers the new menu”, then try again. | Estas líneas de timbre no tienen quién conteste. Corríjalas en “Quién atiende el menú nuevo” y vuelva a intentar. |
+| `translation/phoneMenuEdit.ts` | “{name}” ({side}): {problems} | “{name}” ({side}): {problems} |
+| `translation/phoneMenuEdit.ts` | Test the draft by phone first. | Primero pruebe el borrador por teléfono. |
+| `translation/phoneMenuEdit.ts` | This draft is the same as the current menu. | Este borrador es igual al menú actual. |

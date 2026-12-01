@@ -1918,6 +1918,7 @@ model PhoneMenuVersion {
   discardedAt    DateTime?
   replacedId     String? // the version that was current when this one was approved
   restoredFromId String? // rollback only: the version whose definition was copied
+  rejectedReason String? // up to 300 characters, shown to the settings account only; never emailed
 
   @@index([status, approvedAt])
   @@map("phone_menu_versions")

@@ -5,7 +5,11 @@ import { maskNumber, resolveTwilioMode, type TwilioMode } from "@/lib/twilio/mod
 import { parseRouting, type Hours } from "../definitions";
 import { boardPeople } from "../store";
 import { readTestNumber } from "../test-number";
-import { MENU_LANGS, checkMenu, type MenuDefinition, type MenuLang } from "./definition";
+import { readSettings } from "../members";
+import { MENU_LANGS, checkMenu, type MenuDefinition, type MenuLang, type MenuOption } from "./definition";
+import { ringTargets, rollbackTarget } from "./approval";
+import { diffMenus, type FieldChange } from "./diff";
+import { mayDecide, type Decider } from "./rules";
 import { inheritedFrom, lineDestination, lineSettings, type LineProblem, type LineSettings, type LineSource } from "./lines";
 import { ringOptions } from "./line-service";
 import { ownerFacts } from "./owners";
@@ -30,18 +34,26 @@ export interface VersionSummary {
   number: number;
   status: string;
   origin: string;
-  /** When it was approved or discarded, otherwise when it was started. */
+  /** When it was approved, rejected or discarded, otherwise when it was started. */
   date: string;
+  /** Who approved, rejected or discarded it (a rollback: who rolled back); null for version 1 and for a draft. */
+  by: string | null;
+  /** A rollback: the number of the version whose menu it holds. */
+  restored: number | null;
+  /** Why it was rejected. Only given to the settings account. */
+  reason: string | null;
 }
 export interface MenuPageView {
-  version: { number: number; origin: string; approvedAt: string } | null;
+  version: { id: string; number: number; origin: string; approvedAt: string; by: string | null; restored: number | null } | null;
   /** A version exists but its definition can't be read. */
   damaged: boolean;
   opening: Spoken[];
   /** One entry per language, options in key order. `line` is set for ring groups only. */
   sides: { lang: MenuLang; options: (OptionScript & { line: LineView | null })[] }[];
-  /** The open draft, if there is one. */
-  draft: { id: string; number: number; tested: boolean } | null;
+  /** The open draft, if there is one. "submitted": waiting for the President. */
+  draft: { id: string; number: number; status: "draft" | "submitted"; tested: boolean; submittedBy: string | null } | null;
+  /** Going back one version, for those who may: the version it would restore, and whether any of its ring lines would ring nobody now. */
+  rollback: { currentId: string; toNumber: number; nobody: boolean } | null;
   /** Every version except the open draft, newest first. */
   history: VersionSummary[];
 }
@@ -49,13 +61,35 @@ export interface MenuPageView {
 async function versions() {
   return prisma.phoneMenuVersion.findMany({
     orderBy: { number: "desc" },
-    select: { id: true, number: true, status: true, origin: true, revision: true, testedRevision: true, testedAt: true, createdAt: true, approvedAt: true, discardedAt: true, rejectedAt: true, definition: true },
+    select: {
+      id: true, number: true, status: true, origin: true, revision: true, testedRevision: true, testedAt: true, testedById: true, createdAt: true, createdById: true, editedById: true,
+      submittedById: true, submittedAt: true, approvedAt: true, approvedById: true, discardedAt: true, discardedById: true, rejectedAt: true, rejectedById: true, rejectedReason: true,
+      restoredFromId: true, definition: true,
+    },
   });
+}
+
+/** Names of people by id, including people who have left the board. "—" for one that no longer exists. */
+async function namesOf(ids: readonly (string | null)[]): Promise<Map<string, string>> {
+  const wanted = Array.from(new Set(ids.filter((i): i is string => !!i)));
+  const rows = wanted.length ? await prisma.patient.findMany({ where: { id: { in: wanted } }, select: { id: true, email: true, contactProfile: { select: { firstName: true, lastName: true } } } }) : [];
+  return new Map(wanted.map((id) => {
+    const p = rows.find((r) => r.id === id);
+    return [id, `${p?.contactProfile?.firstName ?? ""} ${p?.contactProfile?.lastName ?? ""}`.trim() || p?.email || "—"];
+  }));
 }
 const isOpen = (status: string) => status === "draft" || status === "submitted";
 
-export async function menuPageView(now = new Date()): Promise<MenuPageView> {
+/** `who`: the settings account sees why a draft was rejected; the President and Vice President see the rollback. */
+export async function menuPageView(now = new Date(), who: { settings?: boolean; rollback?: boolean } = {}): Promise<MenuPageView> {
   const [current, sources, people, rows] = await Promise.all([currentMenu(), readLineSources(), boardPeople(), versions()]);
+  const names = await namesOf(rows.flatMap((r) => [r.approvedById, r.rejectedById, r.discardedById, r.submittedById]));
+  const numberOf = new Map(rows.map((r) => [r.id, r.number]));
+  const byOf = (r: (typeof rows)[number]) => names.get((r.approvedById ?? r.rejectedById ?? r.discardedById) as string) ?? null;
+  const target = who.rollback && current ? await rollbackTarget(current.id) : null;
+  const restoredMenu = target ? rows.find((r) => r.id === target.id)?.definition : null;
+  const restored = restoredMenu ? checkMenu(restoredMenu, "complete") : null;
+  const row = current ? rows.find((r) => r.id === current.id) : null;
   const routing = parseRouting(sources.routing);
   const boardIds = new Set(people.map((p) => p.id));
   const hoep = hoepNumber();
@@ -75,7 +109,10 @@ export async function menuPageView(now = new Date()): Promise<MenuPageView> {
   const menu = current?.menu ?? null;
   const open = rows.find((r) => isOpen(r.status));
   return {
-    version: current ? { number: current.number, origin: current.origin, approvedAt: current.approvedAt.toISOString() } : null,
+    version: current
+      ? { id: current.id, number: current.number, origin: current.origin, approvedAt: current.approvedAt.toISOString(), by: row ? byOf(row) : null, restored: row?.restoredFromId ? numberOf.get(row.restoredFromId) ?? null : null }
+      : null,
+    rollback: current && target && restored?.ok ? { currentId: current.id, toNumber: target.number, nobody: (await ringTargets(restored.menu)).length > 0 } : null,
     damaged: !!current && !menu,
     opening: openingScript(),
     sides: menu
@@ -84,9 +121,10 @@ export async function menuPageView(now = new Date()): Promise<MenuPageView> {
           options: menuScript(menu, lang).map((o) => ({ ...o, line: o.outcome.type === "ring" ? lineView(o.id, lang) : null })),
         }))
       : [],
-    draft: open ? { id: open.id, number: open.number, tested: open.testedRevision === open.revision } : null,
+    draft: open ? { id: open.id, number: open.number, status: open.status === "submitted" ? "submitted" : "draft", tested: open.testedRevision === open.revision, submittedBy: open.submittedById ? names.get(open.submittedById) ?? null : null } : null,
     history: rows.filter((r) => !isOpen(r.status)).map((r) => ({
       id: r.id, number: r.number, status: r.status, origin: r.origin, date: (r.approvedAt ?? r.discardedAt ?? r.rejectedAt ?? r.createdAt).toISOString(),
+      by: byOf(r), restored: r.restoredFromId ? numberOf.get(r.restoredFromId) ?? null : null, reason: who.settings && r.status === "rejected" ? r.rejectedReason : null,
     })),
   };
 }
@@ -119,6 +157,8 @@ export interface EditView {
     id: string;
     number: number;
     revision: number;
+    /** Waiting for the President: it can't be edited, only withdrawn. */
+    submitted: boolean;
     /** Null: the stored draft can't be read. */
     definition: MenuDefinition | null;
     /** When a test call heard THIS revision; null: not since the last save. */
@@ -140,13 +180,13 @@ export async function menuEditView(actorId: string): Promise<EditView> {
   const routing = parseRouting(sources.routing);
   const { people, ownerOf } = await ownerFacts(routing.numbers.map((n) => n.ownerId));
   const hoep = hoepNumber();
-  const open = rows.find((r) => r.status === "draft");
+  const open = rows.find((r) => r.status === "draft" || r.status === "submitted");
   const checked = open ? checkMenu(open.definition, "draft") : null;
   let configured = true;
   try { twilioConfig(); } catch { configured = false; }
   return {
     draft: open
-      ? { id: open.id, number: open.number, revision: open.revision, definition: checked?.ok ? checked.menu : null, testedAt: open.testedRevision === open.revision ? open.testedAt?.toISOString() ?? null : null }
+      ? { id: open.id, number: open.number, revision: open.revision, submitted: open.status === "submitted", definition: checked?.ok ? checked.menu : null, testedAt: open.testedRevision === open.revision ? open.testedAt?.toISOString() ?? null : null }
       : null,
     currentId: current?.id ?? null,
     lines: Array.from(options).flatMap(([optionId, o]) => MENU_LANGS.map((language) => {
@@ -161,5 +201,104 @@ export async function menuEditView(actorId: string): Promise<EditView> {
     mode: resolveTwilioMode(process.env),
     configured,
     capturedCounts: capturedCounts(),
+  };
+}
+
+// ── the President's review page ───────────────────────────────────────────────────────────────────────────────
+
+export interface ReviewLine {
+  language: MenuLang;
+  /** Null: nobody is assigned. */
+  owner: string | null;
+  masked: string | null;
+  gaps: TargetGap[];
+  /** Information only, never a requirement: the owner's own "available for calls" switch and personal hours. */
+  available: boolean | null;
+  personalHours: Hours;
+}
+export interface ReviewOption {
+  id: string;
+  status: "added" | "removed" | "changed" | "unchanged";
+  from: number | null;
+  to: number | null;
+  moved: boolean;
+  /** The option as it is now and as it will be, or null when it did not exist. */
+  before: MenuOption | null;
+  after: MenuOption | null;
+  fields: FieldChange[];
+  /** Ring options of the draft: who would answer each side. */
+  lines: ReviewLine[];
+}
+export interface ReviewView {
+  /** The version the draft would replace. Null: there is none, or it can't be read. */
+  current: { id: string; number: number } | null;
+  draft: {
+    id: string;
+    number: number;
+    revision: number;
+    submittedBy: string | null;
+    submittedAt: string | null;
+    testedAt: string | null;
+    testedBy: string | null;
+    createdBy: string | null;
+    /** Null: the draft can't be read. */
+    definition: MenuDefinition | null;
+  } | null;
+  summary: { added: number; removed: number; moved: number; changed: number };
+  options: ReviewOption[];
+  /** The full spoken script of the draft in both languages, including each option's own voicemail greeting and the standard notices. */
+  opening: Spoken[];
+  sides: { lang: MenuLang; options: OptionScript[] }[];
+  /** Why this person may not decide it, or "ok". */
+  decide: ReturnType<typeof mayDecide>;
+  /** Ring lines that would fail the check on approval. */
+  blocked: number;
+}
+
+export async function menuReviewView(who: Decider): Promise<ReviewView> {
+  const [current, sources, rows] = await Promise.all([currentMenu(), readLineSources(), versions()]);
+  const open = rows.find((r) => r.status === "submitted");
+  const base: ReviewView = { current: current ? { id: current.id, number: current.number } : null, draft: null, summary: { added: 0, removed: 0, moved: 0, changed: 0 }, options: [], opening: openingScript(), sides: [], decide: "not_submitted", blocked: 0 };
+  if (!open) return base;
+  const names = await namesOf([open.submittedById, open.testedById, open.createdById]);
+  const checked = checkMenu(open.definition, "complete");
+  const draft = {
+    id: open.id, number: open.number, revision: open.revision,
+    submittedBy: open.submittedById ? names.get(open.submittedById) ?? null : null, submittedAt: open.submittedAt?.toISOString() ?? null,
+    testedAt: open.testedRevision === open.revision ? open.testedAt?.toISOString() ?? null : null,
+    testedBy: open.testedRevision === open.revision && open.testedById ? names.get(open.testedById) ?? null : null,
+    createdBy: open.createdById ? names.get(open.createdById) ?? null : null,
+    definition: checked.ok ? checked.menu : null,
+  };
+  const decide = mayDecide(who, { status: open.status, createdById: open.createdById, editedById: open.editedById, submittedById: open.submittedById });
+  if (!checked.ok) return { ...base, draft, decide };
+
+  const routing = parseRouting(sources.routing);
+  const { ownerOf, people } = await ownerFacts(routing.numbers.map((n) => n.ownerId));
+  const members = await prisma.phoneMember.findMany({ where: { patientId: { in: Array.from(new Set(routing.numbers.map((n) => n.ownerId))) } } });
+  const hoep = hoepNumber();
+  const was = new Map((current?.menu?.options ?? []).map((o) => [o.id, o]));
+  const diff = diffMenus(current?.menu ?? { schema: 1, options: [] }, checked.menu);
+  const linesOf = (option: MenuOption): ReviewLine[] => option.type !== "ring" ? [] : MENU_LANGS.map((language) => {
+    const line = lineSettings(sources, option.id, language);
+    const n = routing.numbers.find((x) => x.id === line.numberId);
+    const member = n ? readSettings(members.find((m) => m.patientId === n.ownerId) ?? null) : null;
+    return {
+      language, owner: people.find((p) => p.id === n?.ownerId)?.name ?? null, masked: n ? maskNumber(n.number) : null,
+      gaps: lineGaps(line, routing, ownerOf, language, hoep), available: member ? member.available : null, personalHours: member?.hours ?? null,
+    };
+  });
+  const options: ReviewOption[] = diff.options.map((d) => {
+    const after = checked.menu.options.find((o) => o.id === d.id) ?? null;
+    return { id: d.id, status: d.status, from: d.from, to: d.to, moved: d.moved, before: was.get(d.id) ?? null, after, fields: d.fields, lines: after ? linesOf(after) : [] };
+  });
+  return {
+    ...base, draft, decide, options,
+    summary: {
+      added: options.filter((o) => o.status === "added").length, removed: options.filter((o) => o.status === "removed").length,
+      moved: options.filter((o) => o.moved).length, changed: options.filter((o) => o.status === "changed" && o.fields.length > 0).length,
+    },
+    sides: MENU_LANGS.map((lang) => ({ lang, options: menuScript(checked.menu, lang) })),
+    blocked: options.reduce((n, o) => n + o.lines.filter((l) => l.gaps.length > 0).length, 0),
   };
 }

@@ -110,6 +110,26 @@ Setting someone up, in this order:
 - Changing someone's role: add the new one **before** removing the old one, or their numbers are removed and must be
   added and verified again.
 
+## Changing the phone menu
+
+The phone menu is changed in versions, and a change does not reach callers until the phone line is switched to the new
+menu (a later step). Until then everything below changes nothing anyone hears.
+
+1. **Draft** (admin@): Settings → Phone → Phone menu → Edit. Start a draft from the current version, change it, **Save**.
+   Who answers each option, and when, is set on the same page and applies at once (the officers are emailed).
+2. **Test** (admin@): **Call the test number**, choose a language, listen. Any save after that needs a new test.
+3. **Submit** (admin@): **Send to the President**. It is refused, with a list, if a ring option has nobody who can answer
+   in either language. The President is emailed. Until the President decides, the draft can only be **taken back**.
+4. **Approve or reject** (the President): Settings → Phone → Phone menu → **Review**. Read what changes, in both
+   languages, and who would answer. A President who is also Vice President cannot decide, and nobody decides a draft
+   they wrote, edited or sent. All four officers are emailed. A rejected draft is final; admin@ sees the reason and can
+   start a new draft from it.
+5. **Go back** (the President or the Vice President, for emergencies): **Go back to the menu of version N** on the menu
+   page. No approval. It makes a new version holding the earlier menu; doing it again goes one further back. If that menu
+   has a ring line with nobody who can answer, the page warns first. All four officers are emailed.
+6. **The closed switch** ("everything to voicemail") arrives with the phone line itself, in a later phase. Today's
+   switch, under "Turning the phone menu off", is the only emergency stop.
+
 ## Phone menu test number
 
 One number, belonging to whoever holds the settings account (admin@): their own phone. Test calls of a draft menu ring it

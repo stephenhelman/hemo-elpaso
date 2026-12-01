@@ -81,7 +81,7 @@ async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY") {
   return cookieFor(sub, email);
 }
 
-let president = "", secretary = "";
+let president = "", secretary = "", vicePresident = "";
 const PHONE_ENV = {
   TWILIO_MODE: "capture", TWILIO_ACCOUNT_SID: `AC${"6".repeat(32)}`, TWILIO_AUTH_TOKEN: "admin-pages-token", TWILIO_PHONE_NUMBER: "+19155550100",
   TWILIO_WEBHOOK_BASE_URL: "https://phone.check.example", PHONE_DATA_KEY: "ab".repeat(32),
@@ -117,6 +117,7 @@ before(async () => {
   patients.push(l.id);
   president = await boardPerson("PRESIDENT");
   secretary = await boardPerson("SECRETARY");
+  vicePresident = await boardPerson("VICE_PRESIDENT");
 
   server = spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, ...PHONE_ENV, ...STORAGE_ENV, AUTH0_BASE_URL: BASE, PORT: String(PORT) }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout!.on("data", (d) => (serverLog += d));
@@ -259,7 +260,6 @@ test("production build: the Phone menu page shows version 1 to admin@, the Presi
   patients.push(account.id);
   subs.push(`google-oauth2|${tag}menuadmin`);
   const adminCookie = await cookieFor(`google-oauth2|${tag}menuadmin`, email);
-  const vicePresident = await boardPerson("VICE_PRESIDENT");
   const presidentId = (await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.president@${domain}` } })).id;
   const before = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
   const value = {
@@ -339,6 +339,60 @@ test("production build: the menu editing page is admin@'s alone: draft, test num
     if (numberBefore) await prisma.appSetting.create({ data: { key: TEST_NUMBER_KEY, value: numberBefore.value as never } });
     await prisma.auditLog.deleteMany({ where: { resourceType: { in: ["PhoneMenuVersion", "PhoneTestNumber"] }, createdAt: { gte: startedAt } } });
     await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
+  }
+});
+
+test("production build: approving is the President's, going back the President's and Vice President's, review is the President's page", async () => {
+  const email = `${tag}.reviewadmin@${domain}`;
+  const account = await prisma.patient.create({ data: { email, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Review", lastName: tag } } } });
+  patients.push(account.id);
+  subs.push(`google-oauth2|${tag}reviewadmin`);
+  const adminCookie = await cookieFor(`google-oauth2|${tag}reviewadmin`, email);
+  const send = (method: string, path: string, cookie: string, body?: unknown) =>
+    fetch(`${BASE}/api/admin/settings/phone-menu/${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
+  const setAside = await prisma.phoneMenuVersion.findMany({ where: { status: { in: ["draft", "submitted"] } }, select: { id: true, status: true } });
+  for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: "discarded" } });
+  try {
+    // who may even ask: a refusal is 403, anything else is the request being looked at (an empty body is a bad request)
+    const rules: [string, string, [string, string][], [string, string][]][] = [
+      ["POST", "submit", [["President", president], ["Vice President", vicePresident], ["Secretary", secretary]], [["admin@", adminCookie]]],
+      ["POST", "withdraw", [["President", president], ["Vice President", vicePresident], ["Secretary", secretary]], [["admin@", adminCookie]]],
+      ["POST", "approve", [["admin@", adminCookie], ["Vice President", vicePresident], ["Secretary", secretary]], [["President", president]]],
+      ["POST", "reject", [["admin@", adminCookie], ["Vice President", vicePresident], ["Secretary", secretary]], [["President", president]]],
+      ["POST", "rollback", [["admin@", adminCookie], ["Secretary", secretary]], [["President", president], ["Vice President", vicePresident]]],
+    ];
+    for (const [method, path, refused, allowed] of rules) {
+      for (const [who, cookie] of refused) assert.equal((await send(method, path, cookie, {})).status, 403, `${who} ${path}`);
+      for (const [who, cookie] of allowed) assert.equal((await send(method, path, cookie, {})).status, 400, `${who} ${path}: let in, then the empty request is refused`);
+    }
+
+    for (const [lang, title, nothing] of [["en", "Review the new phone menu", "Nothing is waiting for approval."], ["es", "Revisar el menú telefónico nuevo", "No hay nada pendiente de aprobación."]] as const) {
+      const res = await get("/admin/settings/phone/menu/review", `${president}; locale=${lang}`);
+      const html = await res.text();
+      assert.equal(res.status, 200, `${lang}: ${res.status}\n${serverLog.slice(-1500)}`);
+      notBroken(html, `settings/phone/menu/review (${lang})`);
+      assert.ok(html.includes(title) && html.includes(nothing), lang);
+    }
+    for (const [who, cookie] of [["admin@", adminCookie], ["Vice President", vicePresident], ["Secretary", secretary]] as const) {
+      assert.ok(!(await (await get("/admin/settings/phone/menu/review", cookie)).text()).includes("Review the new phone menu"), `${who} gets no review page`);
+    }
+
+    // a draft that is waiting
+    const draft = await prisma.phoneMenuVersion.create({
+      data: { status: "submitted", definition: versionOne() as never, revision: 1, createdById: account.id, editedById: account.id, submittedById: account.id, submittedAt: new Date(), testedRevision: 1, testedById: account.id, testedAt: new Date() },
+    });
+    const link = 'href="/admin/settings/phone/menu/review"';
+    const forPresident = await (await get("/admin/settings/phone/menu", president)).text();
+    assert.ok(forPresident.includes("waiting for the President") && forPresident.includes(link), "the President is pointed to the review");
+    assert.ok(!(await (await get("/admin/settings/phone/menu", vicePresident)).text()).includes(link), "the Vice President is not");
+    const review = await (await get("/admin/settings/phone/menu/review", president)).text();
+    for (const w of [`Version ${draft.number} would replace version 1`, "Approve this menu", "does not change what callers hear", "What callers would hear", "Who would answer", "Reason (optional)"]) assert.ok(review.includes(w), w);
+    assert.ok(!/555-?01[0-9]{2}(?![0-9])/.test(review), "masked numbers only");
+    const editing = await (await get("/admin/settings/phone/menu/edit", adminCookie)).text();
+    assert.ok(editing.includes(`Version ${draft.number} is waiting for the President`) && editing.includes("Take it back"), "admin@ can only take it back");
+  } finally {
+    await prisma.phoneMenuVersion.deleteMany({ where: { createdById: account.id } });
+    for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: v.status } });
   }
 });
 

@@ -177,8 +177,38 @@ test("changeMatrix: persists, audits via persist, invalidates, notifies; rejects
 
 test("applyLocks drops unknown roles and permissions", () => {
   const m = applyLocks({ PRESIDENT: ["canViewPHI", "bogus"], GHOST: ["canViewPHI"] });
-  // canSwapPhoneDuty is locked ON for the President and VP, so it is there whether or not it was asked for
-  assert.deepEqual(m.PRESIDENT, ["canViewPHI", "canSwapPhoneDuty"]);
+  // what is locked ON for the President (changing the phone duty, approving and rolling back the phone menu) is there
+  // whether or not it was asked for
+  assert.deepEqual(m.PRESIDENT, ["canViewPHI", "canSwapPhoneDuty", "canApprovePhoneMenu", "canRollBackPhoneMenu"]);
+});
+
+test("canApprovePhoneMenu is the President's alone; canRollBackPhoneMenu is the President's and the Vice President's; admin holds neither", () => {
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canApprovePhoneMenu"), ["PRESIDENT"]);
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canRollBackPhoneMenu"), ["PRESIDENT", "VICE_PRESIDENT"]);
+  for (const role of ROLE_KEYS) {
+    if (role === "ADMIN") {
+      for (const p of ["canApprovePhoneMenu", "canRollBackPhoneMenu"] as const) assert.deepEqual(cellLock(role, p), { reason: "admin_no_data", value: false }, p);
+      continue;
+    }
+    assert.deepEqual(cellLock(role, "canApprovePhoneMenu"), { reason: "president_only", value: role === "PRESIDENT" }, role);
+    assert.deepEqual(cellLock(role, "canRollBackPhoneMenu"), { reason: "officers_only", value: role === "PRESIDENT" || role === "VICE_PRESIDENT" }, role);
+  }
+  // not data for anyone else, and not health information (so they are not tied to the privacy policy)
+  assert.ok(data.includes("canApprovePhoneMenu") && data.includes("canRollBackPhoneMenu") && !phi.includes("canApprovePhoneMenu") && !phi.includes("canRollBackPhoneMenu"));
+  // a save that gives either to someone else, or takes it from who must hold it, is refused; the cells can't be edited
+  const toSecretary = clone(DEFAULT_MATRIX); toSecretary.SECRETARY.push("canApprovePhoneMenu");
+  assert.deepEqual(validateMatrix(toSecretary), { ok: false, error: "locked_cell", role: "SECRETARY", permission: "canApprovePhoneMenu" });
+  const toVp = clone(DEFAULT_MATRIX); toVp.VICE_PRESIDENT.push("canApprovePhoneMenu");
+  assert.equal(validateMatrix(toVp).ok, false);
+  const fromPresident = clone(DEFAULT_MATRIX); fromPresident.PRESIDENT = fromPresident.PRESIDENT.filter((p) => p !== "canApprovePhoneMenu");
+  assert.equal(validateMatrix(fromPresident).ok, false);
+  const toTreasurer = clone(DEFAULT_MATRIX); toTreasurer.TREASURER.push("canRollBackPhoneMenu");
+  assert.equal(validateMatrix(toTreasurer).ok, false);
+  // a hand-edited table can't grant them either
+  const stored = applyLocks({ SECRETARY: ["canApprovePhoneMenu", "canRollBackPhoneMenu"], VICE_PRESIDENT: ["canApprovePhoneMenu"] });
+  assert.ok(!stored.SECRETARY.includes("canApprovePhoneMenu") && !stored.SECRETARY.includes("canRollBackPhoneMenu") && !stored.VICE_PRESIDENT.includes("canApprovePhoneMenu") && stored.VICE_PRESIDENT.includes("canRollBackPhoneMenu"));
+  const adminPerms = resolvePermissions("admin", ["PRESIDENT"], DEFAULT_MATRIX);
+  assert.ok(!adminPerms.has("canApprovePhoneMenu") && !adminPerms.has("canRollBackPhoneMenu"), "the settings account never holds them, even with a board role");
 });
 
 test("the permissions API is gated by canManagePermissions first, and the recap route uses requirePermission", () => {

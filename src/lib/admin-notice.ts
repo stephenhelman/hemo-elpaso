@@ -5,7 +5,8 @@ import { officerAddresses } from "@/lib/email-routing/definitions";
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 const wrap = (inner: string) => `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222;max-width:560px">${inner}</div>`;
 
-export interface AdminNotice { subjectEn: string; subjectEs: string; linesEn: string[]; linesEs: string[] }
+/** `to`: only these addresses, instead of all four officer addresses. */
+export interface AdminNotice { subjectEn: string; subjectEs: string; linesEn: string[]; linesEs: string[]; to?: string[] }
 
 /**
  * Every settings-account action (permissions, feature toggles, board role assignment) emails all four officer role
@@ -18,7 +19,7 @@ export async function notifyOfficersOfAdminAction(n: AdminNotice): Promise<boole
       n.linesEn.map((l) => `<p>${esc(l)}</p>`).join("") + "<hr/>" + n.linesEs.map((l) => `<p>${esc(l)}</p>`).join(""),
     );
     const res = await sendLoggedEmail({
-      kind: "ADMIN_CHANGE_NOTICE", sender: "noreply", to: officerAddresses(emailDomain()),
+      kind: "ADMIN_CHANGE_NOTICE", sender: "noreply", to: n.to ?? officerAddresses(emailDomain()),
       subject: `${n.subjectEn} / ${n.subjectEs}`, html,
     });
     return res.ok;

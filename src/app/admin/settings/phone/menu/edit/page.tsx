@@ -12,8 +12,11 @@ import DiscardDamaged from "./DiscardDamaged";
 import DraftEditor from "./DraftEditor";
 import LineSettingsPanel from "./LineSettingsPanel";
 import TestNumberPanel from "./TestNumberPanel";
+import WithdrawButton from "./WithdrawButton";
 
 export const dynamic = "force-dynamic";
+
+const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
 
 /** The settings admin account: the draft menu, the test number and call, and who answers the new menu. */
 export default async function PhoneMenuEditPage() {
@@ -37,7 +40,13 @@ export default async function PhoneMenuEditPage() {
         </p>
       </div>
 
-      {draft?.definition ? (
+      {draft?.submitted ? (
+        <section className="space-y-3 rounded-2xl border border-neutral-200 bg-white p-5">
+          <h3 className="text-lg font-semibold text-neutral-900">{fill(t.approval.waitingTitle, { number: draft.number })}</h3>
+          <p className="text-sm text-neutral-600">{t.approval.waitingHelp}</p>
+          <WithdrawButton versionId={draft.id} locale={locale} />
+        </section>
+      ) : draft?.definition ? (
         <DraftEditor
           key={`${draft.id}:${draft.revision}`}
           draft={{ ...draft, definition: draft.definition }}

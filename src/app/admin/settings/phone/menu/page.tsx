@@ -7,6 +7,8 @@ import { formatShortDate } from "@/lib/datetime";
 import { menuPageView, type LineView, type MenuPageView } from "@/lib/phone/menu/view";
 import type { Spoken } from "@/lib/phone/menu/script";
 import { phoneMenuText } from "@/translation/phoneMenu";
+import { phoneMenuReviewText } from "@/translation/phoneMenuReview";
+import RollbackButton from "./RollbackButton";
 import StartDraftButton from "./StartDraftButton";
 
 export const dynamic = "force-dynamic";
@@ -89,8 +91,10 @@ export default async function PhoneMenuPage() {
   const canEdit = admin.can("canManagePhoneRouting");
   const locale = await getBoardLocale(admin);
   const t = phoneMenuText[locale];
-  const view = await menuPageView();
+  const r = phoneMenuReviewText[locale];
+  const view = await menuPageView(new Date(), { settings: canEdit, rollback: admin.can("canRollBackPhoneMenu") });
   const v = view.version;
+  const canReview = admin.can("canApprovePhoneMenu");
 
   return (
     <div className="space-y-8">
@@ -108,14 +112,24 @@ export default async function PhoneMenuPage() {
         <p className="text-sm text-neutral-700">
           <span className="font-semibold">{fill(t.version, { number: v.number })}</span>{" · "}
           {v.origin === "migration" ? t.fromToday : fill(t.approvedOn, { date: formatShortDate(v.approvedAt, locale) })}
+          {v.origin === "rollback" && v.restored !== null && ` ${fill(r.origins.rollback, { number: v.restored })}.`}
+          {v.by && ` ${v.by}.`}
         </p>
+      )}
+      {view.rollback && (
+        <section className={`${card} space-y-2`}>
+          <h3 className="text-lg font-semibold text-neutral-900">{r.rollbackTitle}</h3>
+          <RollbackButton currentId={view.rollback.currentId} toNumber={view.rollback.toNumber} nobody={view.rollback.nobody} locale={locale} />
+        </section>
       )}
       {view.damaged && <p role="alert" className="text-sm text-red-700">{t.damaged}</p>}
 
-      {(view.draft || canEdit) && (
+      {(view.draft || canEdit || canReview) && (
         <section className={card}>
-          <p className="text-sm text-neutral-900">{view.draft ? fill(t.openDraft, { number: view.draft.number }) : t.noDraft}</p>
-          {view.draft && <p className={`text-sm ${view.draft.tested ? "text-green-800" : "text-amber-800"}`}>{view.draft.tested ? t.draftTested : t.draftUntested}</p>}
+          <p className="text-sm text-neutral-900">{!view.draft ? t.noDraft : view.draft.status === "submitted" ? fill(r.waiting, { number: view.draft.number }) : fill(t.openDraft, { number: view.draft.number })}</p>
+          {view.draft?.status === "submitted" && view.draft.submittedBy && <p className="text-sm text-neutral-600">{fill(r.sentBy, { name: view.draft.submittedBy })}</p>}
+          {view.draft?.status === "draft" && <p className={`text-sm ${view.draft.tested ? "text-green-800" : "text-amber-800"}`}>{view.draft.tested ? t.draftTested : t.draftUntested}</p>}
+          {view.draft?.status === "submitted" && canReview && <Link href="/admin/settings/phone/menu/review" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">{r.reviewLink}</Link>}
           {canEdit && <Link href="/admin/settings/phone/menu/edit" className="mt-2 inline-block text-sm font-medium text-primary hover:underline">{t.edit}</Link>}
         </section>
       )}
@@ -145,7 +159,13 @@ export default async function PhoneMenuPage() {
           <ul className="mt-2 divide-y divide-neutral-100">
             {view.history.map((h) => (
               <li key={h.id} className="flex flex-wrap items-center gap-3 py-2 text-sm text-neutral-700">
-                <span className="flex-1">{`${fill(t.version, { number: h.number })} · ${t.status[h.status] ?? h.status} · ${formatShortDate(h.date, locale)}`}</span>
+                <span className="flex-1">
+                  {`${fill(t.version, { number: h.number })} · ${t.status[h.status] ?? h.status} · ${formatShortDate(h.date, locale)}`}
+                  {h.by && ` · ${h.by}`}
+                  {h.origin === "rollback" && h.restored !== null && ` · ${fill(r.origins.rollback, { number: h.restored })}`}
+                  {h.origin === "migration" && ` · ${r.origins.migration}`}
+                  {h.reason && <span className="mt-1 block text-neutral-600">{fill(r.reasonShown, { reason: h.reason })}</span>}
+                </span>
                 {canEdit && !view.draft && <StartDraftButton fromId={h.id} label={t.copy} locale={locale} />}
               </li>
             ))}

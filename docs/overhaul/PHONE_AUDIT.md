@@ -91,8 +91,10 @@ into the audit log (phone numbers must never go there), free-typed destinations.
 | Voicemail (`canListenVoicemail`) | yes | no | no | no |
 | Duty swap (`canSwapPhoneDuty`) | yes | no | no | no |
 | Phone settings (`canManagePhoneRouting`) | no | no | no | yes |
+| Approve or reject a menu (`canApprovePhoneMenu`) | President only (locked; not a Vice President who is also President) | no | no | no |
+| Go back a menu version (`canRollBackPhoneMenu`) | yes (locked) | no | no | no |
 
-**Superseded in part:** this table has no rows for approving or rolling back menu versions. See section 10.
+Added in 3c (section 10): the last two rows. `canManagePhoneRouting` (admin@ only) also covers drafting, testing, submitting and withdrawing a menu.
 
 Open for phase 2: the Secretary and Treasurer cannot open the invitation call list or household page today, so
 assigning them `canUseDialer` needs a screen they can use, and the policy sentence about what they may see.
@@ -292,6 +294,19 @@ These override anything above that says otherwise.
 | Allowlist mode | A test number that isn't on the list is refused, not counted |
 | Test call | Ring 30 s, 10 min at most, token 12 min; 6 an hour and 20 a day; 20 choices per call. A new test, a save or a discard ends the call at its next key press |
 | Who is emailed | All four officers for duty, hours and test number changes. Saving, discarding and testing a draft email nobody |
+
+### Phase 3c as built (`feat/phone-menu-approval`)
+
+| Topic | What it does |
+| --- | --- |
+| Submit, withdraw | admin@ only (`canManagePhoneRouting`). Submit needs a complete draft, a test call at this revision (the database enforces it), a menu that differs from the current one, and every ring option in both languages answerable (below). Withdraw returns it to a draft; the revision cannot change while it waits, so "tested" still holds. Withdrawing emails nobody |
+| Answerable | For each ring option and language, the **effective** duty number: listed, verified, not HOEP's number, owner on the board with the current pledge signed and not voided, owner tagged with that language, and the line's saved hours readable. Availability and personal hours are shown on the review page and never refuse. Checked at submit and again at approve |
+| Approve, reject | `canApprovePhoneMenu` (President only, new lock `president_only`) and `mayDecide`: not the settings account, not a President who is also Vice President, not the creator, last editor or submitter. The request carries the version, its revision and the current version's id; a change to any of the three is refused (`revision_changed`, `current_changed`). Reject takes an optional reason (300 characters), kept on the row (`rejectedReason`, the only column added) and shown on the menu page to admin@ only; never emailed, never in the audit log |
+| Concurrency | Approve, reject and rollback each take one transaction-scoped advisory lock, so two cannot decide what the current menu is at once |
+| Rollback | `canRollBackPhoneMenu` (officers-only, President and Vice President). No approval. Needs the version the person was looking at (`currentId`). Inserts a new approved row, origin `rollback`, `restoredFromId`, `replacedId`. `previousOf` walks back: a rollback row stands for the version it restored, so repeated rollbacks go further back and version 1 has nothing before it. Allowed while a draft waits, and to a menu whose ring lines would ring nobody (a warning on the button); the waiting draft's approval then fails on `currentId` |
+| Review page | `/admin/settings/phone/menu/review`, President (others are sent to the menu page): summary, before and after side by side in both languages for every field including the voicemail greeting, the full spoken script, who would answer (masked), when and by whom it was tested. States that approving does not change the live line |
+| Notices | Submit: president@ only. Approve, reject, rollback: all four officer addresses. Version numbers, the person's name and a link. Audit entries hold ids only |
+| Approval changes nothing callers hear | The live line reads none of this until phase 4 |
 
 ### Greeting for voicemail (`feat/phone-menu-no-answer`)
 

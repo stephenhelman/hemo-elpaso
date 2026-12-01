@@ -3,6 +3,7 @@
  * MASKED numbers only. Saving a draft emails nobody.
  */
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
+import { mailbox, siteUrl } from "@/lib/site";
 import type { Hours } from "../definitions";
 import type { MenuLang } from "./definition";
 import type { LineSource } from "./lines";
@@ -56,3 +57,40 @@ export function notifyTestNumber(kind: "added" | "verified" | "removed", actorNa
     linesEs: [line.es, "Un número de prueba solo recibe llamadas de prueba. Nunca atiende la línea telefónica."],
   });
 }
+
+// ── submitting, deciding and rolling back a menu version (./approval.ts) ───────────────────────────────────────────
+// Version numbers, the person's name and a link. Never the typed menu, a message, a greeting or a reason for rejecting.
+const REVIEW_LINK = () => `${siteUrl()}/admin/settings/phone/menu/review`;
+const MENU_LINK = () => `${siteUrl()}/admin/settings/phone/menu`;
+const SAME_AS_BEFORE: Pair = {
+  en: "Callers do not hear any change yet: the live phone line still uses today’s menu.",
+  es: "Quienes llaman todavía no notan ningún cambio: la línea telefónica en uso sigue con el menú actual.",
+};
+
+/** To the President's address only. */
+export const notifyMenuSubmitted = (n: { actorName: string; number: number }) =>
+  notifyOfficersOfAdminAction({
+    to: [mailbox("president")],
+    subjectEn: "A new phone menu is waiting for your approval", subjectEs: "Hay un menú telefónico nuevo pendiente de su aprobación",
+    linesEn: [`${n.actorName} submitted version ${n.number} of the phone menu for approval.`, `Review it: ${REVIEW_LINK()}`, SAME_AS_BEFORE.en],
+    linesEs: [`${n.actorName} envió la versión ${n.number} del menú telefónico para su aprobación.`, `Revísela: ${REVIEW_LINK()}`, SAME_AS_BEFORE.es],
+  });
+
+/** To all four officers. */
+export function notifyMenuDecision(n: { kind: "approved" | "rejected"; actorName: string; number: number }) {
+  const approved = n.kind === "approved";
+  return notifyOfficersOfAdminAction({
+    subjectEn: approved ? "A new phone menu was approved" : "A new phone menu was rejected",
+    subjectEs: approved ? "Se aprobó un menú telefónico nuevo" : "Se rechazó un menú telefónico nuevo",
+    linesEn: [`${n.actorName} ${approved ? "approved" : "rejected"} version ${n.number} of the phone menu.`, `Open it: ${MENU_LINK()}`, ...(approved ? [SAME_AS_BEFORE.en] : [])],
+    linesEs: [`${n.actorName} ${approved ? "aprobó" : "rechazó"} la versión ${n.number} del menú telefónico.`, `Ábrala: ${MENU_LINK()}`, ...(approved ? [SAME_AS_BEFORE.es] : [])],
+  });
+}
+
+/** To all four officers. `restored` is the version whose menu is back; `number` is the new version that holds it. */
+export const notifyMenuRolledBack = (n: { actorName: string; number: number; restored: number; replaced: number }) =>
+  notifyOfficersOfAdminAction({
+    subjectEn: "The phone menu went back to an earlier version", subjectEs: "El menú telefónico volvió a una versión anterior",
+    linesEn: [`${n.actorName} went back from version ${n.replaced} to the menu of version ${n.restored}. It is now version ${n.number}.`, `Open it: ${MENU_LINK()}`, SAME_AS_BEFORE.en],
+    linesEs: [`${n.actorName} volvió de la versión ${n.replaced} al menú de la versión ${n.restored}. Ahora es la versión ${n.number}.`, `Ábrala: ${MENU_LINK()}`, SAME_AS_BEFORE.es],
+  });
