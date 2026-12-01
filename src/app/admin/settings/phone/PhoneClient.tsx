@@ -59,7 +59,7 @@ const primaryButton = "px-4 py-2 rounded-lg bg-primary text-white text-sm font-m
 const button = "px-3 py-2 rounded-lg border border-neutral-300 text-sm hover:bg-neutral-50 disabled:opacity-40";
 const card = "bg-white rounded-2xl border border-neutral-200 p-5";
 
-export default function PhoneClient({ view, canManage, locale }: { view: PhoneView; canManage: boolean; locale: Lang }) {
+export default function PhoneClient({ view, canManage, locale, menuCard }: { view: PhoneView; canManage: boolean; locale: Lang; menuCard?: React.ReactNode }) {
   const t = T[locale];
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -111,6 +111,8 @@ export default function PhoneClient({ view, canManage, locale }: { view: PhoneVi
           </p>
         ))}
       </div>
+
+      {menuCard}
 
       <section className="space-y-4">
         <h3 className="text-lg font-semibold text-neutral-900">{t.duty}</h3>

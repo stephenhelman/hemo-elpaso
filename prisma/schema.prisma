@@ -1195,6 +1195,20 @@ enum AuditAction {
   PHONE_MEMBER_CHANGED
   PHONE_PLEDGE_SIGNED
   PHONE_ELIGIBILITY_CLEARED
+
+  // Phone menu versions, and who answers each line of the new menu (ids and codes only)
+  PHONE_MENU_DRAFT_CREATED
+  PHONE_MENU_DRAFT_SAVED
+  PHONE_MENU_DRAFT_DISCARDED
+  PHONE_MENU_TEST_CALL
+  PHONE_MENU_TESTED
+  PHONE_MENU_SUBMITTED
+  PHONE_MENU_WITHDRAWN
+  PHONE_MENU_APPROVED
+  PHONE_MENU_REJECTED
+  PHONE_MENU_ROLLED_BACK
+  PHONE_MENU_DUTY_CHANGED
+  PHONE_MENU_HOURS_CHANGED
 }
 
 model AuditLog {
@@ -1871,4 +1885,40 @@ model ConfidentialityPledge {
 
   @@index([patientId, version])
   @@map("confidentiality_pledges")
+}
+
+/// Versions of the phone menu (lib/phone/menu), kept for ever. A definition holds menu words and option ids only: who
+/// answers each line, and when, is in app_settings. The CHECK constraints and the index that allows one open draft are
+/// in the migration. Person ids are plain strings, so history outlives a record.
+model PhoneMenuVersion {
+  id             String    @id @default(uuid())
+  number         Int       @unique @default(autoincrement())
+  status         String    @default("draft") // draft | submitted | approved | rejected | discarded
+  origin         String    @default("draft") // draft | rollback | migration
+  definition     Json
+  revision       Int       @default(1) // bumped on every change to the definition
+  createdById    String?
+  createdAt      DateTime  @default(now())
+  editedById     String?
+  editedAt       DateTime  @default(now())
+  testId         String? // the test call in progress
+  testRevision   Int?
+  testExpiresAt  DateTime?
+  testCallSid    String?
+  testedRevision Int? // the revision a test call heard; must equal revision to submit
+  testedById     String?
+  testedAt       DateTime?
+  submittedById  String?
+  submittedAt    DateTime?
+  approvedById   String?
+  approvedAt     DateTime?
+  rejectedById   String?
+  rejectedAt     DateTime?
+  discardedById  String?
+  discardedAt    DateTime?
+  replacedId     String? // the version that was current when this one was approved
+  restoredFromId String? // rollback only: the version whose definition was copied
+
+  @@index([status, approvedAt])
+  @@map("phone_menu_versions")
 }

@@ -114,6 +114,15 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
       (Admin → Voicemail → "Show number" gives the President and Vice President the caller's number. The number said in
       the message is the backup, for hidden numbers.)
 
+### Before the new phone menu is switched on (phase 4, `feat/phone-menu-runtime`)
+
+Version 1 of the new menu was made from today's menu by a database change; no person approved or checked it
+(`PHONE_AUDIT.md`, section 10). On Settings → Phone → Phone menu:
+
+- [ ] A person confirms the **hours** of every line, in both languages.
+- [ ] A person confirms the **language tags**: whoever would answer each line has that language on Admin → My phone.
+- [ ] The board has read "How this differs from today's menu".
+
 ### Then publish the number and remove the old one
 
 - [ ] **Code:** change the five fields of `SITE_PHONE` in `src/lib/site.ts`. That one constant feeds the footer, contact

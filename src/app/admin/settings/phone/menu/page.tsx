@@ -1,0 +1,139 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { AlertTriangle } from "lucide-react";
+import { getAdminWithPermissions } from "@/lib/permissions";
+import { getBoardLocale } from "@/lib/board/locale";
+import { formatShortDate } from "@/lib/datetime";
+import { menuPageView, type LineView, type MenuPageView } from "@/lib/phone/menu/view";
+import type { Spoken } from "@/lib/phone/menu/script";
+import { phoneMenuText } from "@/translation/phoneMenu";
+
+export const dynamic = "force-dynamic";
+
+type Text = (typeof phoneMenuText)["en"];
+type Option = MenuPageView["sides"][number]["options"][number];
+
+const card = "bg-white rounded-2xl border border-neutral-200 p-5";
+const heading = "text-xs font-semibold uppercase tracking-wide text-neutral-500";
+const fill = (s: string, vars: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(vars[k] ?? ""));
+
+/** The words as the line says them, each marked with its own language. */
+function Words({ lines }: { lines: Spoken[] }) {
+  return (
+    <div className="mt-1 space-y-1">
+      {lines.map((l) => <p key={`${l.lang}:${l.text}`} lang={l.lang} className="text-sm text-neutral-900">{l.text}</p>)}
+    </div>
+  );
+}
+
+function Line({ line, t }: { line: LineView; t: Text }) {
+  const hours = line.hours ? `${line.hours.days.map((d) => t.days[d]).join(", ")} · ${line.hours.start}–${line.hours.end}` : t.anyTime;
+  const who = line.masked ? `${line.owner ?? "—"} ${line.masked}` : t.nobody;
+  const problem = line.problem && line.problem !== "hours_unreadable" ? t.problems[line.problem] : null;
+  return (
+    <dl className="mt-3 space-y-2 border-t border-neutral-100 pt-3 text-sm">
+      <div>
+        <dt className={heading}>{t.whoAnswers}</dt>
+        <dd className="text-neutral-900">{who} <span className="text-neutral-500">({t.sources[line.dutySource]})</span></dd>
+        {problem && <dd className="text-amber-800">{problem}</dd>}
+      </div>
+      <div>
+        <dt className={heading}>{t.hours}</dt>
+        {line.hoursReadable
+          ? <dd className="text-neutral-900">{hours} <span className="text-neutral-500">({t.sources[line.hoursSource]})</span></dd>
+          : <dd className="text-amber-800">{t.hoursUnreadable}</dd>}
+      </div>
+    </dl>
+  );
+}
+
+function OptionCard({ option, t }: { option: Option; t: Text }) {
+  const o = option.outcome;
+  return (
+    <li className={card}>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="rounded-full bg-primary/10 px-2 py-1 text-xs font-semibold text-primary">{fill(t.key, { key: option.key })}</span>
+        <h4 className="flex-1 font-semibold text-neutral-900" lang={option.choice.lang}>{option.label}</h4>
+        <span className="rounded-full bg-neutral-100 px-2 py-1 text-xs font-semibold text-neutral-600">{t.types[o.type]}</span>
+      </div>
+      <p className={`${heading} mt-3`}>{t.callerHears}</p>
+      <Words lines={[option.choice]} />
+      {o.type === "ring" ? (
+        <>
+          <p className={`${heading} mt-3`}>{t.answererHears}</p>
+          <p className="text-xs text-neutral-500">{t.answererNote}</p>
+          <Words lines={[...o.answererHears.en, ...o.answererHears.es]} />
+          <p className={`${heading} mt-3`}>{t.noAnswer}</p>
+          <Words lines={o.unanswered} />
+        </>
+      ) : (
+        <>
+          <Words lines={o.says} />
+          {o.type === "message" && <p className="mt-1 text-xs text-neutral-500">{t.thenMenu}</p>}
+        </>
+      )}
+      {option.line && <Line line={option.line} t={t} />}
+    </li>
+  );
+}
+
+/** Read only: the current menu version, and who would answer it. The live phone line does not use it yet. */
+export default async function PhoneMenuPage() {
+  const admin = await getAdminWithPermissions();
+  if (!admin) redirect("/");
+  if (!admin.can("canManagePhoneRouting") && !admin.can("canSwapPhoneDuty")) redirect("/admin/dashboard");
+  const locale = await getBoardLocale(admin);
+  const t = phoneMenuText[locale];
+  const view = await menuPageView();
+  const v = view.version;
+
+  return (
+    <div className="space-y-8">
+      <div>
+        <Link href="/admin/settings/phone" className="text-sm text-primary hover:underline">{`← ${t.back}`}</Link>
+        <h2 className="mt-2 text-xl font-semibold text-neutral-900">{t.title}</h2>
+        <p className="mt-1 max-w-3xl text-neutral-600">{t.intro}</p>
+        <p className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{t.notLive}
+        </p>
+      </div>
+
+      {!v && <p className="text-sm text-neutral-600">{t.none}</p>}
+      {v && (
+        <p className="text-sm text-neutral-700">
+          <span className="font-semibold">{fill(t.version, { number: v.number })}</span>{" · "}
+          {v.origin === "migration" ? t.fromToday : fill(t.approvedOn, { date: formatShortDate(v.approvedAt, locale) })}
+        </p>
+      )}
+      {view.damaged && <p role="alert" className="text-sm text-red-700">{t.damaged}</p>}
+
+      <section className={card}>
+        <h3 className="text-lg font-semibold text-neutral-900">{t.opening}</h3>
+        <p className="text-sm text-neutral-600">{t.openingNote}</p>
+        <Words lines={view.opening} />
+      </section>
+
+      {view.sides.length > 0 && (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {view.sides.map((side) => (
+            <section key={side.lang} className="space-y-4">
+              <h3 className="text-lg font-semibold text-neutral-900">{t.sides[side.lang]}</h3>
+              <ol className="space-y-4">
+                {side.options.map((o) => <OptionCard key={o.id} option={o} t={t} />)}
+              </ol>
+            </section>
+          ))}
+        </div>
+      )}
+
+      {v?.origin === "migration" && (
+        <section className={card}>
+          <h3 className="text-lg font-semibold text-neutral-900">{t.differencesTitle}</h3>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-neutral-700">
+            {t.differences.map((d) => <li key={d}>{d}</li>)}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
+}

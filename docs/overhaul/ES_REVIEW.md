@@ -1954,3 +1954,80 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | --- | --- | --- |
 | `translation/languageSwitcher.ts` | Switch to Español | Cambiar a English |
 
+
+## Phone menu, versions (feat/phone-menu-builder)
+
+**NEEDS REVIEW**, by a fluent board member.
+
+### Spoken words (new menu, not on the phone line yet)
+
+`{n}` is the key pressed, `{org}` the organization name. The menu lines and screening phrases are version 1 of the menu.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/prompts.ts` | For English, press 1. | Para español, oprima 2. |
+| `lib/phone/prompts.ts` | {menu line}, press {n}. | {línea del menú}, oprima {n}. |
+| `lib/phone/prompts.ts` | A call from {org}, {phrase}. | Llamada de {org} {frase}. |
+| `lib/phone/menu/version-one.ts` | Events | Eventos |
+| `lib/phone/menu/version-one.ts` | For events | Para eventos |
+| `lib/phone/menu/version-one.ts` (heard answering an English-side call) | for the events line | para la línea de eventos |
+| `lib/phone/menu/version-one.ts` (heard answering a Spanish-side call) | for the Spanish line | para la línea en español |
+| `lib/phone/menu/version-one.ts` | Officer | Directivo |
+| `lib/phone/menu/version-one.ts` | To speak with an officer | Para hablar con un directivo |
+| `lib/phone/menu/version-one.ts` (heard answering an English-side call) | for an officer | para un directivo |
+| `lib/phone/menu/version-one.ts` (heard answering a Spanish-side call) | for an officer | para un directivo |
+
+### Page and card (Settings → Phone → Phone menu)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenu.ts` | Phone menu | Menú telefónico |
+| `translation/phoneMenu.ts` | The new menu as callers would hear it, and who would answer it. Nothing on this page can be changed yet. | El menú nuevo tal como se escucharía al llamar, y quién contestaría. Todavía no se puede cambiar nada en esta página. |
+| `translation/phoneMenu.ts` | The live phone line still uses today’s menu. No caller hears this new menu until it is switched on. | La línea telefónica en uso todavía tiene el menú actual. Nadie que llame escucha este menú nuevo hasta que se active. |
+| `translation/phoneMenu.ts` | Back to Phone | Volver a Teléfono |
+| `translation/phoneMenu.ts` | View the phone menu | Ver el menú telefónico |
+| `translation/phoneMenu.ts` | Version {number} of the new menu is approved. | La versión {number} del menú nuevo está aprobada. |
+| `translation/phoneMenu.ts` | Version {number} | Versión {number} |
+| `translation/phoneMenu.ts` | Made from today’s menu by a database change. No person approved it. | Se creó a partir del menú actual mediante un cambio en la base de datos. Ninguna persona la aprobó. |
+| `translation/phoneMenu.ts` | Approved on {date}. | Aprobada el {date}. |
+| `translation/phoneMenu.ts` | No approved version was found. | No se encontró ninguna versión aprobada. |
+| `translation/phoneMenu.ts` | The saved menu can’t be read. Tell whoever looks after the website. | No se puede leer el menú guardado. Avise a quien administra el sitio web. |
+| `translation/phoneMenu.ts` | Every call starts with | Toda llamada empieza con |
+| `translation/phoneMenu.ts` | The greeting and the language step are the same in every version. | El saludo y la elección de idioma son iguales en todas las versiones. |
+| `translation/phoneMenu.ts` | English (after pressing 1) | Inglés (después de oprimir 1) |
+| `translation/phoneMenu.ts` | Spanish (after pressing 2) | Español (después de oprimir 2) |
+| `translation/phoneMenu.ts` | Key {key} | Tecla {key} |
+| `translation/phoneMenu.ts` | Ring group | Grupo de timbre |
+| `translation/phoneMenu.ts` | Recorded message | Mensaje grabado |
+| `translation/phoneMenu.ts` | Voicemail | Mensaje de voz |
+| `translation/phoneMenu.ts` | The caller hears | Quien llama oye |
+| `translation/phoneMenu.ts` | The person answering hears | Quien contesta oye |
+| `translation/phoneMenu.ts` | In their own board language, or both if they haven’t chosen one. Then they must press 1. | En su propio idioma de la junta, o en ambos si no ha elegido uno. Después debe oprimir 1. |
+| `translation/phoneMenu.ts` | If nobody takes the call | Si nadie toma la llamada |
+| `translation/phoneMenu.ts` | Then the menu is read again. | Después se vuelve a leer el menú. |
+| `translation/phoneMenu.ts` | Who would answer | Quién contestaría |
+| `translation/phoneMenu.ts` | Nobody | Nadie |
+| `translation/phoneMenu.ts` | Hours (El Paso time) | Horario (hora de El Paso) |
+| `translation/phoneMenu.ts` | Any time | A cualquier hora |
+| `translation/phoneMenu.ts` | The saved hours can’t be read, so nobody would be rung. | No se puede leer el horario guardado, así que no sonaría ningún teléfono. |
+| `translation/phoneMenu.ts` | Sun | Dom |
+| `translation/phoneMenu.ts` | Mon | Lun |
+| `translation/phoneMenu.ts` | Tue | Mar |
+| `translation/phoneMenu.ts` | Wed | Mié |
+| `translation/phoneMenu.ts` | Thu | Jue |
+| `translation/phoneMenu.ts` | Fri | Vie |
+| `translation/phoneMenu.ts` | Sat | Sáb |
+| `translation/phoneMenu.ts` | From today’s menu | Del menú actual |
+| `translation/phoneMenu.ts` | Set for the new menu | Definido para el menú nuevo |
+| `translation/phoneMenu.ts` | Not set | Sin definir |
+| `translation/phoneMenu.ts` | The saved setting can’t be read | No se puede leer el ajuste guardado |
+| `translation/phoneMenu.ts` | Nobody can be rung. | No puede sonar ningún teléfono. |
+| `translation/phoneMenu.ts` | The number is not verified. | El número no está verificado. |
+| `translation/phoneMenu.ts` | The number’s owner is no longer on the board. | La persona dueña del número ya no está en la junta. |
+| `translation/phoneMenu.ts` | How this differs from today’s menu | En qué cambia respecto al menú actual |
+| `translation/phoneMenu.ts` | Callers choose a language first. The officer choice is then 2, not 3. | Primero se elige el idioma. Después, la opción para hablar con un directivo es la 2, no la 3. |
+| `translation/phoneMenu.ts` | A Spanish caller reaches an officer by pressing 2, then 2. | En español, para hablar con un directivo se oprime 2 y después 2. |
+| `translation/phoneMenu.ts` | Today’s Spanish line becomes the Spanish side of Events (key 1). A Spanish caller with another question chooses an officer. | La línea en español de hoy pasa a ser el lado en español de Eventos (tecla 1). Quien llame en español con otra pregunta elige hablar con un directivo. |
+| `translation/phoneMenu.ts` | A caller who asks for an officer hears the voicemail greeting and notices in their own language only, not in both. | Quien pida hablar con un directivo oirá el saludo del mensaje de voz y los avisos solo en su idioma, no en ambos. |
+| `translation/phoneMenu.ts` | The English line “For events in English” becomes “For events”. | La frase en inglés “For events in English” cambia a “For events”. |
+| `translation/phoneMenu.ts` | Once the new menu is in use, a call can also go to voicemail because the person on duty has not signed the pledge, is not available, or is outside their own hours. | Cuando el menú nuevo esté en uso, una llamada también podrá pasar a mensaje de voz porque quien está de guardia no firmó el compromiso, no está disponible o está fuera de su propio horario. |

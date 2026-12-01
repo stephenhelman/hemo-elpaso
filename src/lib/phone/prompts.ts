@@ -25,6 +25,8 @@ export const PROMPT_TEXT = {
   menu_events: { en: "For events in English, press 1." },
   menu_spanish: { es: "Para español, oprima 2." },
   menu_officer: { en: "To speak with an officer, press 3.", es: `Para hablar con un ${TERMS.officer}, oprima 3.` },
+  // the new menu (./menu, not on the line yet): the locked language step
+  menu_language: { en: "For English, press 1.", es: "Para español, oprima 2." },
   invalid: { en: "That is not one of the choices.", es: "Esa no es una de las opciones." },
   goodbye: { en: "We did not get your choice. Please call again. Goodbye.", es: "No recibimos su opción. Por favor llame de nuevo. Adiós." },
   // nobody could be reached and no message can be taken
@@ -86,5 +88,9 @@ export const prompt = (id: PromptId, lang: VoiceLang, recorded: Recorded = RECOR
 
 /** The same prompt in each of these languages, in order. */
 export const prompts = (id: PromptId, langs: readonly VoiceLang[]): Line[] => langs.map((l) => prompt(id, l));
+
+// ── the new menu's composed sentences: a menu version's own words inside ours (./menu/script.ts) ───────────────
+export const menuChoiceText = (line: string, key: number, lang: VoiceLang) => (lang === "es" ? `${line}, oprima ${key}.` : `${line}, press ${key}.`);
+export const menuScreenText = (phrase: string, lang: VoiceLang) => (lang === "es" ? `Llamada de ${ORG_NAME} ${phrase}.` : `A call from ${ORG_NAME}, ${phrase}.`);
 
 export const menuLines = (): Line[] => [prompt("menu_events", "en"), prompt("menu_spanish", "es"), prompt("menu_officer", "en"), prompt("menu_officer", "es")];
