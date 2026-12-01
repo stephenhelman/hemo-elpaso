@@ -2,12 +2,19 @@
  * Header account button and menu. Run: npm run check:nav   (pure, no DB, no browser)
  * Covers the four session types: signed out, family, board, admin@ (board mode, no household), each in English and
  * Spanish, plus the desktop-vs-mobile placement of the sign-in button and the toggle-dependent label.
+ * Also the language switchers: public and admin show the same thing (the CURRENT language, named action) and can't
+ * drift apart.
  */
 import "./_react-global";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { createElement as h } from "react";
+import { createElement as h, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { AppRouterContext, type AppRouterInstance } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import LanguageSwitcher from "../src/components/LanguageSwitcher";
+import ServerLanguageSwitcher from "../src/components/ServerLanguageSwitcher";
+import { LanguageProvider } from "../src/context/LanguageContext";
 import { accountLinks, parseAccess, signInHref, signInLabel, type AccountState } from "../src/lib/nav/account";
 import { accessHeaders } from "../src/lib/identity/access";
 import { AccountMenuItems, SignInLink } from "../src/components/layout/UserMenu";
@@ -82,3 +89,50 @@ test("access answer: headers for each session type, and how the menu parses them
   assert.deepEqual(parseAccess(500, "board", "1"), { mode: "none", hasHousehold: false });
   assert.deepEqual(parseAccess(200, null, null), { mode: "none", hasHousehold: false });
 });
+
+// ── language switchers ──────────────────────────────────────────────────────────────────────────────────────────
+const router = {} as AppRouterInstance; // rendering only: nothing navigates
+const inApp = (child: ReactElement) => renderToStaticMarkup(h(AppRouterContext.Provider, { value: router }, child));
+/** What a person sees and hears: the visible text, the accessible name and the tooltip. */
+const reads = (html: string) => ({
+  text: html.replace(/<[^>]+>/g, ""),
+  label: /aria-label="([^"]*)"/.exec(html)?.[1],
+  title: / title="([^"]*)"/.exec(html)?.[1],
+});
+
+test("public and admin language switchers show the CURRENT language and name the action, identically", () => {
+  for (const [lang, action] of [["en", "Switch to Español"], ["es", "Cambiar a English"]] as const) {
+    const expected = { text: lang, label: action, title: action };
+    const all = {
+      public: inApp(h(LanguageProvider, { initialLocale: lang, children: h(LanguageSwitcher) })),
+      familyPage: inApp(h(ServerLanguageSwitcher, { currentLocale: lang })),
+      adminDesktop: inApp(h(ServerLanguageSwitcher, { currentLocale: lang, tone: "dark", saveToRecord: true })),
+      adminMobile: inApp(h(ServerLanguageSwitcher, { currentLocale: lang, saveToRecord: true })),
+    };
+    for (const [where, html] of Object.entries(all)) {
+      assert.deepEqual(reads(html), expected, `${where}, ${lang}`);
+      assert.match(html, /class="[^"]*\buppercase\b[^"]*">(en|es)</, `${where}: shown as EN / ES`);
+    }
+  }
+});
+
+test("neither switcher draws its own button or keeps its own copy of the language", () => {
+  const src = (f: string) => readFileSync(`src/components/${f}`, "utf8");
+  for (const [file, shown] of [["LanguageSwitcher.tsx", "locale"], ["ServerLanguageSwitcher.tsx", "currentLocale"]]) {
+    assert.ok(src(file).includes(`<LanguageButton locale={${shown}}`), `${file} shows the page's language through LanguageButton`);
+    assert.ok(!/<button|<Globe|aria-label|title=/.test(src(file)), `${file} adds nothing of its own`);
+  }
+  // an optimistic copy is what once showed the language being switched to, over a page still in the old one
+  assert.ok(!/useState[^;\n]*(currentLocale|"en"|"es")/.test(src("ServerLanguageSwitcher.tsx")));
+});
+
+test("the admin switchers, desktop and mobile, save to the person's record", () => {
+  for (const f of ["admin/AdminSidebar.tsx", "layout/AdminMobileNav.tsx"]) {
+    const uses = readFileSync(`src/components/${f}`, "utf8").match(/<ServerLanguageSwitcher[^>]*>/g) ?? [];
+    assert.equal(uses.length, 1, f);
+    assert.match(uses[0], /currentLocale=\{locale\}[^>]*\bsaveToRecord\b/, f);
+  }
+  const saver = readFileSync("src/lib/board/language-client.ts", "utf8");
+  assert.match(saver, /fetch\("\/api\/admin\/my-language", \{ method: "PUT"/);
+});
+
