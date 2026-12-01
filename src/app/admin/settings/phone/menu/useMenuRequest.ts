@@ -20,12 +20,14 @@ export function useMenuRequest(locale: BoardLang) {
   const [busy, setBusy] = useState(false);
   const own = phoneMenuEditText[locale].errors;
 
-  async function send<T = Record<string, unknown>>(path: string, method: string, body: unknown, words: Record<string, string> = {}): Promise<T | null> {
+  /** `onFail` is given the whole error answer (for example the list of ring lines that have nobody) before it is worded. */
+  async function send<T = Record<string, unknown>>(path: string, method: string, body: unknown, words: Record<string, string> = {}, onFail?: (data: Record<string, unknown>) => void): Promise<T | null> {
     setBusy(true);
     try {
       const res = await fetch(`${MENU_API}/${path}`, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        onFail?.(data);
         toast.error(errorText(locale, data.error, { ...own, ...words }));
         return null;
       }

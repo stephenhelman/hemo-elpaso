@@ -35,6 +35,8 @@ export const PERMISSION_CATALOG = [
   { key: "canManageEmailRouting", category: "settings", phi: false, label: { en: "Manage email routing", es: "Administrar el enrutamiento de correo" } },
   { key: "canAssignBoardRoles", category: "settings", phi: false, label: { en: "Assign board roles", es: "Asignar cargos de la junta" } },
   { key: "canSwapPhoneDuty", category: "data", phi: false, label: { en: "Change who is on phone duty", es: "Cambiar quién atiende el teléfono" } },
+  { key: "canApprovePhoneMenu", category: "data", phi: false, label: { en: "Approve or reject a new phone menu", es: "Aprobar o rechazar un menú telefónico nuevo" } },
+  { key: "canRollBackPhoneMenu", category: "data", phi: false, label: { en: "Go back to an earlier phone menu", es: "Volver a un menú telefónico anterior" } },
   { key: "canUseDialer", category: "data", phi: false, label: { en: "Call families from the website (HOEP’s number)", es: "Llamar a familias desde el sitio web (número de HOEP)" } },
   { key: "canListenVoicemail", category: "data", phi: true, label: { en: "Listen to and delete voicemail, and see callers’ numbers (health information)", es: "Escuchar y eliminar mensajes de voz y ver los números de quienes llaman (información de salud)" } },
   { key: "canManagePhoneRouting", category: "settings", phi: false, label: { en: "Manage phone numbers and call routing", es: "Administrar números y desvío de llamadas" } },
@@ -73,7 +75,11 @@ export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = [
 ];
 
 /** Held by the President and Vice President, and by nobody else; not editable in the matrix. */
-export const OFFICERS_ONLY_PERMISSIONS: readonly Permission[] = ["canSwapPhoneDuty"];
+export const OFFICERS_ONLY_PERMISSIONS: readonly Permission[] = ["canSwapPhoneDuty", "canRollBackPhoneMenu"];
+
+/** Held by the President and by nobody else; not editable in the matrix. (Whether a particular President may decide a
+ *  particular menu is a further rule: lib/phone/menu/rules.ts.) */
+export const PRESIDENT_ONLY_PERMISSIONS: readonly Permission[] = ["canApprovePhoneMenu"];
 
 /**
  * Off by default for some of these roles, but no other role may ever hold them. Families get calls only from the
@@ -93,12 +99,13 @@ export const ROLE_PERMISSIONS: Record<BoardRoleKey, Permission[]> = {
     "canSelectForNewsletter", "canApproveNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials",
     "canApproveAssistance", "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates",
     "canViewAuditLogs", "canManageVolunteers", "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer",
+    "canApprovePhoneMenu", "canRollBackPhoneMenu",
   ],
   VICE_PRESIDENT: [
     "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canManageEvents", "canViewEventStats",
     "canSelectForNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials", "canApproveAssistance",
     "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates", "canViewAuditLogs", "canManageVolunteers",
-    "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer",
+    "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer", "canRollBackPhoneMenu",
   ],
   SECRETARY: [
     "canEditSiteContent", "canViewAdminDashboard", "canViewEventStats", "canManageMinutes", "canMarkMinutesPublic",

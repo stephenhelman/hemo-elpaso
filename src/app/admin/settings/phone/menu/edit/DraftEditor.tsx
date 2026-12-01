@@ -55,6 +55,8 @@ export default function DraftEditor({ draft, testedOn, testNumber, capturedCount
   const [menu, setMenu] = useState(draft.definition);
   const [adding, setAdding] = useState<OptionType>("ring");
   const [called, setCalled] = useState<string | null>(null);
+  /** The ring lines that stopped a submit: option, side and the words for what is missing. */
+  const [stuck, setStuck] = useState<string[]>([]);
 
   const dirty = JSON.stringify(menu) !== JSON.stringify(draft.definition);
   const asDraft = checkMenu(menu, "draft"), complete = checkMenu(menu, "complete");
@@ -81,6 +83,14 @@ export default function DraftEditor({ draft, testedOn, testNumber, capturedCount
   }
   async function discard() {
     if (window.confirm(t.draft.confirmDiscard)) await send("draft", "DELETE", { versionId: draft.id });
+  }
+  async function submit() {
+    setStuck([]);
+    const failed = (data: Record<string, unknown>) => {
+      const list = (Array.isArray(data.targets) ? data.targets : []) as { label: { en: string; es: string }; language: MenuLang; gaps: string[] }[];
+      setStuck(list.map((x) => fill(t.approval.target, { name: x.label[locale] || x.label.en, side: t.draft.sides[x.language], problems: x.gaps.map((g) => t.lines.gaps[g as keyof typeof t.lines.gaps]).join(" ") })));
+    };
+    if (await send("submit", "POST", { versionId: draft.id, revision: draft.revision }, {}, failed)) toast.success(t.approval.sent);
   }
   async function test() {
     setCalled(null);
@@ -173,6 +183,23 @@ export default function DraftEditor({ draft, testedOn, testNumber, capturedCount
           {blockedBecause && <span className="text-sm text-neutral-600">{blockedBecause}</span>}
         </div>
         {called && <p role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">{called}</p>}
+      </section>
+
+      <section className={`${card} space-y-3`}>
+        <h3 className="text-lg font-semibold text-neutral-900">{t.approval.title}</h3>
+        <p className="text-sm text-neutral-600">{t.approval.help}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" className={primaryButton} disabled={busy || dirty || !complete.ok || !testedOn} onClick={submit}>{t.approval.submit}</button>
+          {dirty ? <span className="text-sm text-neutral-600">{t.test.saveFirst}</span>
+            : !complete.ok ? <span className="text-sm text-neutral-600">{t.test.incomplete}</span>
+              : !testedOn && <span className="text-sm text-neutral-600">{t.approval.needTest}</span>}
+        </div>
+        {stuck.length > 0 && (
+          <div role="alert" className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <p className="font-medium">{t.approval.targetsTitle}</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">{stuck.map((line) => <li key={line}>{line}</li>)}</ul>
+          </div>
+        )}
       </section>
     </div>
   );

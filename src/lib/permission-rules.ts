@@ -10,15 +10,16 @@
  *     lock itself out).
  *  4. At least one of President / Vice President always holds canManageUsers, so the board can't lock itself
  *     out of family records.
- *  5. canSwapPhoneDuty is held by the President and Vice President, both, and nobody else.
+ *  5. canSwapPhoneDuty and canRollBackPhoneMenu are held by the President and Vice President, both, and nobody else.
+ *     canApprovePhoneMenu is held by the President and nobody else.
  *  6. canUseDialer can be held by the President, Vice President, Secretary and Treasurer only.
  */
 import {
-  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, LIMITED_PERMISSIONS, OFFICERS_ONLY_PERMISSIONS, PERMISSION_CATALOG, PERMISSION_KEYS, PHI_ROLES, ROLE_KEYS, permissionDef,
+  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, LIMITED_PERMISSIONS, OFFICERS_ONLY_PERMISSIONS, PERMISSION_CATALOG, PERMISSION_KEYS, PHI_ROLES, PRESIDENT_ONLY_PERMISSIONS, ROLE_KEYS, permissionDef,
   type Matrix, type Permission, type RoleKey,
 } from "./permission-catalog";
 
-export type LockReason = "admin_no_data" | "phi_policy" | "admin_only" | "officers_only" | "four_officers";
+export type LockReason = "admin_no_data" | "phi_policy" | "admin_only" | "officers_only" | "president_only" | "four_officers";
 export type Lock = { reason: LockReason; value: boolean };
 
 export const LOCK_TEXT: Record<LockReason, { en: string; es: string }> = {
@@ -26,6 +27,7 @@ export const LOCK_TEXT: Record<LockReason, { en: string; es: string }> = {
   admin_no_data: { en: "The admin account can never hold data permissions (separation of duties).", es: "La cuenta de administración nunca puede tener permisos de datos (separación de funciones)." },
   admin_only: { en: "Settings permission: held by the admin account only.", es: "Permiso de configuración: solo lo tiene la cuenta de administración." },
   officers_only: { en: "Held by the President and Vice President only.", es: "Solo lo tienen la presidencia y la vicepresidencia." },
+  president_only: { en: "Held by the President only.", es: "Solo lo tiene la presidencia." },
   four_officers: { en: "Only the President, Vice President, Secretary and Treasurer can hold this.", es: "Solo pueden tenerlo la presidencia, la vicepresidencia, la secretaría y la tesorería." },
 };
 
@@ -38,6 +40,7 @@ export function cellLock(role: RoleKey, perm: Permission): Lock | null {
     return null;
   }
   if (ADMIN_ONLY_PERMISSIONS.includes(perm)) return { reason: "admin_only", value: false };
+  if (PRESIDENT_ONLY_PERMISSIONS.includes(perm)) return { reason: "president_only", value: role === "PRESIDENT" };
   if (OFFICERS_ONLY_PERMISSIONS.includes(perm)) return { reason: "officers_only", value: PHI_ROLES.includes(role) };
   const allowed = LIMITED_PERMISSIONS[perm];
   if (allowed && !allowed.includes(role)) return { reason: "four_officers", value: false };

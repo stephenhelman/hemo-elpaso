@@ -28,3 +28,22 @@ export function mayDecide(who: Decider, version: VersionFacts): "ok" | DecideErr
   if ([version.createdById, version.editedById, version.submittedById].includes(who.id)) return "own_draft";
   return "ok";
 }
+
+/** The columns that say which version a version replaced or restored. */
+export interface Lineage { id: string; origin: string; replacedId: string | null; restoredFromId: string | null }
+
+/**
+ * The version a rollback goes back to. A rollback row stands for the version it restored, so repeated rollbacks walk
+ * further back instead of toggling between two. Version 1, and anything with no earlier version, has none.
+ * Rows that don't link up (or loop) give null.
+ */
+export function previousOf(rows: ReadonlyMap<string, Lineage>, id: string): string | null {
+  const seen = new Set<string>();
+  let at = rows.get(id);
+  while (at && !seen.has(at.id)) {
+    seen.add(at.id);
+    if (at.origin !== "rollback") return at.replacedId && rows.has(at.replacedId) ? at.replacedId : null;
+    at = at.restoredFromId ? rows.get(at.restoredFromId) : undefined;
+  }
+  return null;
+}

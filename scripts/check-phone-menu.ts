@@ -30,7 +30,10 @@ import { LIMITS, checkMenu, voicemailTag, type Issue, type MenuDefinition, type 
 import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
 import { menuScript, openingScript } from "../src/lib/phone/menu/script";
 import { diffMenus } from "../src/lib/phone/menu/diff";
-import { mayDecide, type Decider, type VersionFacts } from "../src/lib/phone/menu/rules";
+import { mayDecide, previousOf, type Decider, type Lineage, type VersionFacts } from "../src/lib/phone/menu/rules";
+import { approveDraft, rejectDraft, rollBack, rollbackTarget, submitDraft, withdrawDraft, type DecidingActor } from "../src/lib/phone/menu/approval";
+import { menuReviewView } from "../src/lib/phone/menu/view";
+import { POST as submitRoute } from "../src/app/api/admin/settings/phone-menu/submit/route";
 import { MENU_DUTY_KEY, MENU_HOURS_KEY, TEST_NUMBER_KEY, inheritedFrom, lineDestination, lineSettings, type LineSources } from "../src/lib/phone/menu/lines";
 import { currentMenu } from "../src/lib/phone/menu/store";
 import { menuEditView, menuPageView } from "../src/lib/phone/menu/view";
@@ -46,6 +49,7 @@ import { readTestToken, signTestToken } from "../src/lib/phone/menu/test-token";
 import { addTestNumber, removeTestNumber, startTestNumberVerification } from "../src/lib/phone/test-number-service";
 import { readTestNumber } from "../src/lib/phone/test-number";
 import { confirmVerification, numberToRing, verificationWaiting } from "../src/lib/phone/service";
+import { BoardRoleType } from "@prisma/client";
 import { PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { backgroundSettled } from "../src/lib/background";
 import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
@@ -1019,6 +1023,394 @@ test("no response of a test call can dial or record", () => {
   for (const xml of heard) assert.ok(!/<(Dial|Record|Number|Client|Sip|Conference|Message)\b/.test(xml) && !/recordingStatusCallback|callerId/.test(xml), xml);
 });
 
+// ───────────────────────── submit, decide and go back ─────────────────────────
+test("rollback: previousOf walks back through a chain, and a rollback stands for what it restored", () => {
+  const row = (id: string, o: Partial<Lineage> = {}): [string, Lineage] => [id, { id, origin: "draft", replacedId: null, restoredFromId: null, ...o }];
+  // 1 (today's menu) <- 2 <- 3 <- 4 (back to 2) <- 5 (back to 1: 4 stands for 2, and 2 replaced 1) <- 6 (approved after)
+  const rows = new Map<string, Lineage>([
+    row("1", { origin: "migration" }), row("2", { replacedId: "1" }), row("3", { replacedId: "2" }),
+    row("4", { origin: "rollback", replacedId: "3", restoredFromId: "2" }), row("5", { origin: "rollback", replacedId: "4", restoredFromId: "1" }), row("6", { replacedId: "5" }),
+  ]);
+  assert.deepEqual(["3", "2", "4", "5", "6"].map((id) => previousOf(rows, id)), ["2", "1", "1", null, "5"]);
+  assert.equal(previousOf(rows, "1"), null, "version 1 has nothing before it");
+  assert.equal(previousOf(rows, "nope"), null);
+  assert.equal(previousOf(new Map([row("x", { replacedId: "gone" })]), "x"), null, "a link that goes nowhere");
+  assert.equal(previousOf(new Map([row("a", { origin: "rollback", restoredFromId: "b" }), row("b", { origin: "rollback", restoredFromId: "a" })]), "a"), null, "a loop ends");
+});
+
+let presidentId = "", vpId = "", bothId = "";
+const person = async (name: string, roles: BoardRoleType[]) => {
+  const p = await prisma.patient.create({
+    data: { email: `${tag}.${name}@hemoelpaso.org`, role: "board", source: "web", contactProfile: { create: { firstName: name, lastName: tag } }, boardRoles: { create: roles.map((role) => ({ role, assignedBy: "test" })) } },
+  });
+  patients.push(p.id);
+  return p.id;
+};
+const decider = (id: string, name: string, roles: string[], isSettingsAdmin = false): DecidingActor => ({ id, name, isSettingsAdmin, boardRoles: roles.map((role) => ({ role, active: true })) });
+const president = () => decider(presidentId, "Pat President", ["PRESIDENT"]);
+const officersTo = ["president", "secretary", "treasurer", "vicepresident"].map((x) => `${x}@${emailDomain()}`).sort();
+/** Version 1 with one word changed, so it differs from the current menu. */
+const menuWith = (word: string): MenuDefinition => { const m = versionOne(); m.options[0].en.menuText = word; return m; };
+/** Write one line's duty (a number id or null) or hours straight to its setting, skipping the checks the service makes. */
+async function writeLine(kind: "duty" | "hours", optionId: string, language: "en" | "es", value: unknown) {
+  const key = kind === "duty" ? MENU_DUTY_KEY : MENU_HOURS_KEY;
+  const row = await prisma.appSetting.findUnique({ where: { key } });
+  const all = { ...((row?.value as Record<string, Record<string, unknown>> | undefined) ?? {}) };
+  all[optionId] = { ...all[optionId], [language]: value };
+  await prisma.appSetting.upsert({ where: { key }, update: { value: all as Prisma.InputJsonValue }, create: { key, value: all as Prisma.InputJsonValue } });
+}
+/** Every ring line answered by the bilingual member, at any hour. */
+async function linesAllRing() {
+  await prisma.appSetting.deleteMany({ where: { key: { in: [MENU_DUTY_KEY, MENU_HOURS_KEY] } } });
+  for (const optionId of ["events", "officer"]) for (const language of ["en", "es"] as const) await writeLine("duty", optionId, language, "bi");
+}
+/** A draft that a test call heard at its current revision. */
+async function testedDraft(definition: MenuDefinition) {
+  const id = await freshDraft(definition);
+  await prisma.phoneMenuVersion.update({ where: { id }, data: { testedRevision: (await versionRow(id)).revision, testedById: actor.id, testedAt: new Date() } });
+  return id;
+}
+const send = async (id: string) => submitDraft(actor, { versionId: id, revision: (await versionRow(id)).revision });
+const refusal = (r: Awaited<ReturnType<typeof submitDraft>>) => (r.ok ? null : { error: r.error, targets: (r.targets ?? []).map((t) => `${t.optionId}.${t.language}:${t.gaps.join("+")}`) });
+const openDrafts = () => prisma.phoneMenuVersion.updateMany({ where: { status: { in: ["draft", "submitted"] }, createdById: actor.id }, data: { status: "discarded" } });
+const approval = (id: string, row: { revision: number }, currentId: string) => ({ versionId: id, revision: row.revision, currentId });
+const currentId = async () => (await currentMenu())!.id;
+
+test("approval: set up the President, the Vice President and one who is both", async () => {
+  presidentId = await person("President", ["PRESIDENT"]);
+  vpId = await person("Vp", ["VICE_PRESIDENT"]);
+  bothId = await person("Both", ["PRESIDENT", "VICE_PRESIDENT"]);
+  await linesAllRing();
+  await openDrafts();
+});
+
+test("submit: refused when untested, stale, identical to the current menu, or when a ring line has nobody who can answer it", async () => {
+  await openDrafts();
+  const untested = await freshDraft(menuWith("For events and more"));
+  const rev = (await versionRow(untested)).revision;
+  assert.equal(errorCode(await submitDraft(actor, { versionId: untested, revision: rev })), "not_tested");
+  assert.equal(errorCode(await submitDraft(actor, { versionId: untested, revision: rev + 5 })), "stale");
+  for (const bad of [null, {}, { versionId: untested }, { versionId: untested, revision: "1" }, { versionId: "", revision: 1 }]) assert.equal(errorCode(await submitDraft(actor, bad)), "bad_request", JSON.stringify(bad));
+  assert.equal(errorCode(await submitDraft(actor, { versionId: randomUUID(), revision: 1 })), "not_found");
+
+  await openDrafts();
+  const half = await testedDraft({ schema: 1, options: [{ ...versionOne().options[0], en: { ...(versionOne().options[0] as { en: object }).en, label: "" } } as MenuOption] });
+  const incomplete = await send(half);
+  assert.ok(!incomplete.ok && incomplete.error === "invalid" && incomplete.issues!.some((i) => i.path === "options.0.en.label"), "an unfinished draft is refused with the validator's issues");
+
+  await openDrafts();
+  assert.equal(errorCode(await send(await testedDraft(versionOne()))), "same_as_current");
+
+  // each way a ring line can have nobody who can answer; every line is the bilingual member's until one is changed
+  await openDrafts();
+  const id = await testedDraft(menuWith("For events and more"));
+  const gone = await boardOwner("Gone", true);
+  await prisma.boardRole.updateMany({ where: { patientId: gone }, data: { active: false } });
+  const unpledged = await boardOwner("Np", true);
+  await prisma.confidentialityPledge.deleteMany({ where: { patientId: unpledged } });
+  const routing = parseRouting((await prisma.appSetting.findUniqueOrThrow({ where: { key: ROUTING_KEY } })).value);
+  routing.numbers.push(num("uv", bilingual, "+19155550193", false), num("ex", gone, "+19155550194"), num("np", unpledged, "+19155550195"));
+  await prisma.appSetting.update({ where: { key: ROUTING_KEY }, data: { value: routing as unknown as Prisma.InputJsonValue } });
+
+  const cases: [string, () => Promise<void>, string][] = [
+    ["nobody assigned", () => writeLine("duty", "events", "en", null), "events.en:unassigned"],
+    ["a number that is gone", () => writeLine("duty", "events", "en", "gone"), "events.en:unassigned"],
+    ["not verified", () => writeLine("duty", "events", "en", "uv"), "events.en:unverified"],
+    ["no longer on the board", () => writeLine("duty", "events", "en", "ex"), "events.en:not_board"],
+    ["no current pledge", () => writeLine("duty", "events", "en", "np"), "events.en:no_pledge"],
+    ["not tagged with the language", () => writeLine("duty", "events", "es", "en"), "events.es:language"],
+    ["hours that can't be read", () => writeLine("hours", "events", "en", "not hours"), "events.en:hours_unreadable"],
+    ["the officer line, Spanish side, with nobody", () => writeLine("duty", "officer", "es", null), "officer.es:unassigned"],
+  ];
+  for (const [name, apply, want] of cases) {
+    await linesAllRing();
+    await apply();
+    assert.deepEqual(refusal(await send(id)), { error: "targets", targets: [want] }, name);
+    assert.equal((await versionRow(id)).status, "draft", `${name}: nothing was sent`);
+  }
+  // no setting at all: version 1's lines follow today's menu, which here has one number for events and none for the officer
+  await prisma.appSetting.deleteMany({ where: { key: { in: [MENU_DUTY_KEY, MENU_HOURS_KEY] } } });
+  const bare = refusal(await send(id));
+  assert.ok(bare && bare.targets.includes("officer.en:unassigned") && bare.targets.includes("officer.es:unassigned") && !bare.targets.some((t) => t.startsWith("events.en")), JSON.stringify(bare));
+  assert.equal((await prisma.auditLog.count({ where: { action: "PHONE_MENU_SUBMITTED", resourceId: id } })), 0);
+  await linesAllRing();
+  await openDrafts();
+});
+
+test("submit and withdraw: the settings account sends a tested draft; only the President is told; availability is not a requirement", async () => {
+  await openDrafts();
+  await linesAllRing();
+  await prisma.phoneMember.update({ where: { patientId: bilingual }, data: { available: false } });
+  const id = await testedDraft(menuWith("For events and more"));
+  clearEmailOutbox();
+  const number = (await versionRow(id)).number;
+  assert.deepEqual(await send(id), { ok: true });
+  await backgroundSettled();
+  await prisma.phoneMember.update({ where: { patientId: bilingual }, data: { available: true } });
+  let row = await versionRow(id);
+  assert.deepEqual([row.status, row.submittedById], ["submitted", actor.id]);
+  assert.deepEqual(emailOutbox().map((m) => m.to), [`president@${emailDomain()}`], "the President only");
+  const mail = emailOutbox()[0];
+  assert.ok(mail.html.includes(`version ${number}`) && mail.html.includes("/admin/settings/phone/menu/review") && mail.html.includes("versión"));
+  assert.ok(!mail.html.includes("For events and more") && !holdsPhoneNumber(mail.html), "no typed words, no numbers");
+  const submitted = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_SUBMITTED" && a.resourceId === id);
+  assert.equal(submitted.length, 1);
+  assert.deepEqual(Object.keys(submitted[0].changes as object).sort(), ["revision", "versionId"], "ids only");
+  // submitted: can't be saved, tested, sent again or discarded as a draft
+  assert.equal(errorCode(await saveDraft(actor.id, { versionId: id, revision: row.revision, definition: menuWith("Other") })), "not_found");
+  assert.equal(errorCode(await send(id)), "not_found");
+  assert.equal(errorCode(await discardDraft(actor.id, id)), "not_found");
+  assert.equal(errorCode(await createDraft(actor.id, VERSION_ONE_ID)), "draft_open", "a waiting draft is the one open draft");
+
+  // withdrawn: a draft again, still tested at the same revision; one save clears that
+  clearEmailOutbox();
+  assert.deepEqual(await withdrawDraft(actor, { versionId: id }), { ok: true });
+  await backgroundSettled();
+  row = await versionRow(id);
+  assert.deepEqual([row.status, row.submittedById, row.submittedAt, row.testedRevision === row.revision], ["draft", null, null, true]);
+  assert.equal(emailOutbox().length, 0, "taking a draft back emails nobody");
+  assert.equal(errorCode(await withdrawDraft(actor, { versionId: id })), "not_found");
+  assert.equal(errorCode(await withdrawDraft(actor, {})), "bad_request");
+  assert.equal((await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_WITHDRAWN" && a.resourceId === id).length, 1);
+  assert.deepEqual(await send(id), { ok: true }, "and it can be sent again");
+  await withdrawDraft(actor, { versionId: id });
+  assert.ok((await saveDraft(actor.id, { versionId: id, revision: row.revision, definition: menuWith("For events and also") })).ok);
+  assert.equal(errorCode(await send(id)), "not_tested", "a change after taking it back needs a new test");
+  await openDrafts();
+});
+
+test("decide: only the President, never one who wrote it, and not when what they were shown has changed", async () => {
+  await openDrafts();
+  await linesAllRing();
+  clearEmailOutbox();
+  const id = await testedDraft(menuWith("For events and more"));
+  assert.deepEqual(await send(id), { ok: true });
+  const row = await versionRow(id), cur = await currentId();
+  const ask = approval(id, row, cur);
+
+  const wrongPeople: [string, DecidingActor, string][] = [
+    ["the settings account", decider(actor.id, "Menu Admin", ["PRESIDENT"], true), "not_president"],
+    ["the Vice President", decider(vpId, "Vic Vp", ["VICE_PRESIDENT"]), "not_president"],
+    ["a President who is also Vice President", decider(bothId, "Both Hats", ["PRESIDENT", "VICE_PRESIDENT"]), "stands_behind_admin"],
+  ];
+  for (const [who, person, want] of wrongPeople) {
+    assert.equal(errorCode(await approveDraft(person, ask)), want, who);
+    assert.equal(errorCode(await rejectDraft(person, { versionId: id, revision: row.revision })), want, `${who} (reject)`);
+  }
+  for (const field of ["createdById", "editedById", "submittedById"] as const) {
+    const was = row[field];
+    await prisma.phoneMenuVersion.update({ where: { id }, data: { [field]: presidentId } });
+    assert.equal(errorCode(await approveDraft(president(), ask)), "own_draft", field);
+    assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision })), "own_draft", `${field} (reject)`);
+    await prisma.phoneMenuVersion.update({ where: { id }, data: { [field]: was } });
+  }
+  for (const bad of [null, {}, { versionId: id }, { versionId: id, revision: row.revision }, { versionId: id, revision: 1.5, currentId: cur }]) assert.equal(errorCode(await approveDraft(president(), bad)), "bad_request", JSON.stringify(bad));
+  assert.equal(errorCode(await approveDraft(president(), { ...ask, revision: row.revision + 1 })), "revision_changed");
+  assert.equal(errorCode(await approveDraft(president(), { ...ask, currentId: randomUUID() })), "current_changed");
+  assert.equal(errorCode(await approveDraft(president(), { ...ask, versionId: randomUUID() })), "not_found");
+  assert.equal((await versionRow(id)).status, "submitted", "every refusal left it waiting");
+  await backgroundSettled();
+  assert.equal(emailOutbox().filter((m) => m.kind === "ADMIN_CHANGE_NOTICE").length, 1, "only the submit notice: refusals email nobody");
+
+  // the ring lines are checked again at approval
+  await writeLine("duty", "events", "en", null);
+  const blocked = await approveDraft(president(), ask);
+  assert.ok(!blocked.ok && blocked.error === "targets" && blocked.targets!.map((t) => `${t.optionId}.${t.language}`).join() === "events.en");
+  const rejectedAnyway = await rejectDraft(president(), { versionId: id, revision: row.revision, reason: "x" });
+  assert.ok(rejectedAnyway.ok, "a draft with a line gap can still be rejected");
+  await linesAllRing();
+  await openDrafts();
+});
+
+test("approve: becomes the current menu, replaces the one the President saw, emails all four officers with ids only", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const before = await currentId();
+  const id = await testedDraft(menuWith("For events and more"));
+  await send(id);
+  const row = await versionRow(id);
+  clearEmailOutbox();
+  const r = await approveDraft(president(), approval(id, row, before));
+  assert.ok(r.ok && r.number === row.number, JSON.stringify(r));
+  await backgroundSettled();
+  const done = await versionRow(id);
+  assert.deepEqual([done.status, done.approvedById, done.replacedId, done.approvedAt !== null], ["approved", presidentId, before, true]);
+  assert.equal(await currentId(), id, "the newest approved version is the current one");
+  assert.deepEqual((await currentMenu())!.menu, menuWith("For events and more"));
+  assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officersTo);
+  for (const m of emailOutbox()) {
+    assert.ok(m.html.includes(`version ${row.number}`) && m.html.includes("Pat President") && m.html.includes("versión") && m.html.includes("still uses today"), m.to);
+    assert.ok(!m.html.includes("For events and more") && !holdsPhoneNumber(m.html), "no typed words, no numbers");
+  }
+  const audit = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_APPROVED" && a.resourceId === id);
+  assert.equal(audit.length, 1);
+  assert.deepEqual(Object.keys(audit[0].changes as object).sort(), ["replacedId", "revision", "versionId"], "ids only");
+  assert.equal(errorCode(await approveDraft(president(), approval(id, row, id))), "not_found", "decided drafts can't be decided again");
+  assert.equal(errorCode(await createDraft(actor.id, id)), "ok", "a new draft can be started from an approved one");
+  await openDrafts();
+});
+
+test("reject: final, the reason is kept for the settings account and is never emailed or audited", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const id = await testedDraft(menuWith("For events and so on"));
+  await send(id);
+  const row = await versionRow(id);
+  const reason = "Please say the hours   more clearly\u0007.";
+  for (const bad of [{ versionId: id }, { versionId: id, revision: row.revision, reason: 5 }, { versionId: id, revision: row.revision, reason: ["x"] }]) assert.equal(errorCode(await rejectDraft(president(), bad)), "bad_request", JSON.stringify(bad));
+  assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision, reason: "a".repeat(301) })), "reason_too_long");
+  assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision + 1 })), "revision_changed");
+  clearEmailOutbox();
+  const done = await rejectDraft(president(), { versionId: id, revision: row.revision, reason });
+  assert.ok(done.ok);
+  await backgroundSettled();
+  const after = await versionRow(id);
+  assert.deepEqual([after.status, after.rejectedById, after.rejectedReason], ["rejected", presidentId, "Please say the hours more clearly."], "trimmed, spaces collapsed, control characters dropped");
+  assert.equal(after.approvedAt, null);
+  assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officersTo);
+  for (const m of emailOutbox()) assert.ok(!m.html.includes("hours") && !m.html.includes("clearly") && m.html.includes(`version ${row.number}`) && m.html.includes("rechaz"), "the reason is not in any email");
+  const audit = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_REJECTED" && a.resourceId === id);
+  assert.equal(audit.length, 1);
+  assert.ok(!JSON.stringify(audit[0]).includes("clearly") && Object.keys(audit[0].changes as object).sort().join() === "revision,versionId", "or in the audit log");
+  assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision })), "not_found", "final");
+  assert.equal((await versionRow(id)).status, "rejected");
+  // only the settings account sees the reason
+  const forSettings = await menuPageView(new Date(), { settings: true }), forOthers = await menuPageView(new Date(), { rollback: true });
+  assert.equal(forSettings.history.find((h) => h.id === id)?.reason, "Please say the hours more clearly.");
+  assert.equal(forOthers.history.find((h) => h.id === id)?.reason, null);
+  assert.equal(forSettings.history.find((h) => h.id === id)?.by, "President " + tag, "who rejected it");
+  // blank and missing reasons are nothing, and "start a draft from this" copies a rejected one
+  const second = await testedDraft(menuWith("For events and so forth"));
+  await send(second);
+  assert.ok((await rejectDraft(president(), { versionId: second, revision: (await versionRow(second)).revision, reason: "   " })).ok);
+  assert.equal((await versionRow(second)).rejectedReason, null);
+  const copy = await createDraft(actor.id, id);
+  assert.ok(copy.ok && (await versionRow(copy.versionId)).definition !== null);
+  await openDrafts();
+});
+
+test("review: what changes, the greeting for voicemail included, who would answer, and who may decide", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const menu = menuWith("For events and the rest") as MenuDefinition & { options: { en: Record<string, unknown>; es: Record<string, unknown> }[] };
+  menu.options[0].en.noAnswer = GREETING.en; menu.options[0].es.noAnswer = GREETING.es;
+  const id = await testedDraft(menu);
+  assert.equal((await menuReviewView(president())).draft, null, "nothing waiting");
+  await send(id);
+  const view = await menuReviewView(president());
+  assert.deepEqual([view.draft!.number, view.current!.id, view.decide, view.blocked], [(await versionRow(id)).number, await currentId(), "ok", 0]);
+  assert.deepEqual(view.summary, { added: 0, removed: 0, moved: 0, changed: 1 });
+  const events = view.options.find((o) => o.id === "events")!;
+  assert.deepEqual(events.fields.map((f) => [f.field, f.before]), [["en.menuText", "For events and more"], ["en.noAnswer", null], ["es.noAnswer", null]]);
+  assert.deepEqual(events.fields.map((f) => f.after), ["For events and the rest", GREETING.en, GREETING.es]);
+  assert.equal(view.options.find((o) => o.id === "officer")!.status, "unchanged");
+  assert.deepEqual(events.lines.map((l) => [l.language, l.owner?.startsWith("Bi"), l.masked?.endsWith("0192"), l.gaps, l.available]), [["en", true, true, [], true], ["es", true, true, [], true]]);
+  assert.ok(!JSON.stringify(view).includes(BOTH_LANGS), "numbers leave the server masked");
+  // the whole script: the greeting, then the standard notices, in each language
+  for (const side of view.sides) {
+    const o = side.options[0].outcome;
+    assert.ok(o.type === "ring" && o.unanswered.map((l) => l.text).join(" ") === `${GREETING[side.lang]} ${promptText("voicemail_notices", side.lang)}`);
+  }
+  assert.ok(view.sides[0].options[0].choice.text.startsWith("For events and the rest"));
+  assert.equal((await menuReviewView(decider(actor.id, "x", ["PRESIDENT"], true))).decide, "not_president");
+  assert.equal((await menuReviewView(decider(vpId, "x", ["VICE_PRESIDENT"]))).decide, "not_president");
+  assert.equal((await menuReviewView(decider(bothId, "x", ["PRESIDENT", "VICE_PRESIDENT"]))).decide, "stands_behind_admin");
+  assert.equal((await menuReviewView(decider(actor.id, "x", ["PRESIDENT"]))).decide, "own_draft");
+  // a line with nobody is shown and counted, and approving it is refused
+  await writeLine("duty", "events", "es", null);
+  const gap = await menuReviewView(president());
+  assert.equal(gap.blocked, 1);
+  assert.deepEqual(gap.options.find((o) => o.id === "events")!.lines.find((l) => l.language === "es")!.gaps, ["unassigned"]);
+  await linesAllRing();
+  await openDrafts();
+});
+
+test("rollback: one step at a time, walking back to version 1; nobody approves it; the warning shows when a line would ring nobody", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const approve = async (word: string) => {
+    const id = await testedDraft(menuWith(word));
+    assert.deepEqual(await send(id), { ok: true });
+    const done = await approveDraft(president(), approval(id, await versionRow(id), await currentId()));
+    assert.ok(done.ok, JSON.stringify(done));
+    return id;
+  };
+  const p = await approve("For events P"), q = await approve("For events Q");
+  assert.equal(await currentId(), q);
+  assert.equal((await rollbackTarget(q))?.id, p);
+
+  // a draft is waiting while the menu goes back: its approval is refused for what changed, and the President is told why
+  const waiting = await testedDraft(menuWith("For events W"));
+  await send(waiting);
+  const seen = approval(waiting, await versionRow(waiting), q);
+  clearEmailOutbox();
+  assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, {})), "bad_request");
+  assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: p })), "current_changed", "it must be the version they were looking at");
+  const r1 = await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: q });
+  assert.ok(r1.ok && r1.restored === (await versionRow(p)).number);
+  await backgroundSettled();
+  const row1 = await prisma.phoneMenuVersion.findUniqueOrThrow({ where: { id: await currentId() } });
+  assert.deepEqual([row1.origin, row1.status, row1.restoredFromId, row1.replacedId, row1.approvedById], ["rollback", "approved", p, q, vpId]);
+  assert.deepEqual((await currentMenu())!.menu, menuWith("For events P"), "the earlier menu is back, as a new version");
+  assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officersTo);
+  for (const m of emailOutbox()) assert.ok(m.html.includes("Vic Vp") && m.html.includes(`version ${r1.number}`) && !m.html.includes("For events P") && !holdsPhoneNumber(m.html), m.to);
+  const audit = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_ROLLED_BACK");
+  assert.equal(audit.length, 1);
+  assert.deepEqual(Object.keys(audit[0].changes as object).sort(), ["replacedId", "restoredFromId", "versionId"], "ids only");
+  assert.equal(errorCode(await approveDraft(president(), seen)), "current_changed", "the draft was seen before the menu went back");
+  assert.equal((await versionRow(waiting)).status, "submitted");
+  assert.ok((await approveDraft(president(), approval(waiting, await versionRow(waiting), await currentId()))).ok, "shown again, it can be approved");
+  assert.equal((await versionRow(waiting)).replacedId, row1.id);
+
+  // walk back from W: the version it replaced (the rollback row, P's menu), then what P replaced (the menu approved
+  // earlier in this test file), then what that replaced: version 1's menu. Then there is nothing before.
+  const back = async () => { const r = await rollBack({ id: presidentId, name: "Pat President" }, { currentId: await currentId() }); assert.ok(r.ok, JSON.stringify(r)); return (await currentMenu())!.menu; };
+  assert.deepEqual(await back(), menuWith("For events P"), "back past the approved W lands on the menu the rollback restored");
+  assert.deepEqual(await back(), menuWith("For events and more"), "repeated rollbacks walk further back, not between two menus");
+  assert.deepEqual(await back(), versionOne(), "back to version 1's menu");
+  assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: await currentId() })), "no_previous", "and version 1 has nothing before it");
+  assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: VERSION_ONE_ID })), "current_changed");
+  await openDrafts();
+});
+
+test("rollback: the page offers it to the President and Vice President, and warns when a line of the menu it restores would ring nobody", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const id = await testedDraft(menuWith("For events R"));
+  await send(id);
+  assert.ok((await approveDraft(president(), approval(id, await versionRow(id), await currentId()))).ok);
+  const page = await menuPageView(new Date(), { rollback: true });
+  assert.ok(page.rollback && page.rollback.currentId === id && page.rollback.nobody === false);
+  assert.equal((await menuPageView(new Date(), {})).rollback, null, "the settings account and everyone else are not offered it");
+  await writeLine("duty", "officer", "en", null);
+  assert.equal((await menuPageView(new Date(), { rollback: true })).rollback!.nobody, true, "a warning, not a refusal");
+  const target = (await rollbackTarget(id))!;
+  const back = await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: id });
+  assert.ok(back.ok, "allowed anyway");
+  assert.equal((await menuPageView(new Date(), { rollback: true })).history.find((h) => h.id === id)?.status, "approved");
+  const newest = (await menuPageView(new Date(), { rollback: true })).version!;
+  assert.deepEqual([newest.origin, newest.by, newest.restored], ["rollback", "Vp " + tag, target.number]);
+  await linesAllRing();
+  await openDrafts();
+});
+
+test("the approval routes ask for their own permission first", () => {
+  const want: Record<string, string> = {
+    "approve/route.ts": "canApprovePhoneMenu", "reject/route.ts": "canApprovePhoneMenu", "rollback/route.ts": "canRollBackPhoneMenu",
+    "submit/route.ts": "canManagePhoneRouting", "withdraw/route.ts": "canManagePhoneRouting",
+  };
+  for (const [file, permission] of Object.entries(want)) {
+    const src = readFileSync(`src/app/api/admin/settings/phone-menu/${file}`, "utf8");
+    const at = src.indexOf(`requirePermission("${permission}")`);
+    assert.ok(at > 0 && at < src.indexOf("req.json()"), file);
+    assert.match(src, /export async function POST/, file);
+  }
+  const review = readFileSync("src/app/admin/settings/phone/menu/review/page.tsx", "utf8");
+  const guard = review.indexOf('!admin.can("canApprovePhoneMenu")');
+  assert.ok(guard > 0 && guard < review.indexOf("menuReviewView(", guard));
+  assert.equal(typeof submitRoute, "function");
+});
+
 // ───────────────────────── what the code can reach ─────────────────────────
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 const code = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
@@ -1056,10 +1448,10 @@ test("the test routes load no module that dials, records, emails or reads famili
   assert.ok(!/\.twiml\(\)/.test(loaded.filter((f) => f.includes("menu")).map(code).join("")), "never the live reach");
 });
 
-test("every admin route of the menu asks for canManagePhoneRouting first", () => {
+test("every admin route of the menu asks for a permission first, and the settings ones for canManagePhoneRouting", () => {
   const files = walk("src/app/api/admin/settings/phone-menu").sort();
-  assert.deepEqual(files.map((f) => f.split("phone-menu/")[1]), ["draft/route.ts", "duty/route.ts", "hours/route.ts", "test-number/route.ts", "test-number/verify/route.ts", "test/route.ts"]);
-  for (const f of files) {
+  assert.deepEqual(files.map((f) => f.split("phone-menu/")[1]), ["approve/route.ts", "draft/route.ts", "duty/route.ts", "hours/route.ts", "reject/route.ts", "rollback/route.ts", "submit/route.ts", "test-number/route.ts", "test-number/verify/route.ts", "test/route.ts", "withdraw/route.ts"]);
+  for (const f of files.filter((x) => !/\/(approve|reject|rollback)\//.test(x))) {
     const src = readFileSync(f, "utf8");
     const handlers = Array.from(src.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g));
     assert.ok(handlers.length > 0, f);
@@ -1073,14 +1465,14 @@ test("every admin route of the menu asks for canManagePhoneRouting first", () =>
   assert.ok(guard > 0 && guard < page.indexOf("menuEditView(", guard));
 });
 
-test("the live phone line uses none of this; versions are written in three modules only; the test number is no destination", () => {
+test("the live phone line uses none of this; versions are written in four modules only; the test number is no destination", () => {
   const liveFiles = [
     ...walk("src/app/api/twilio").filter((f) => !f.includes("/menu-test")),
     "src/lib/phone/ivr.ts", "src/lib/phone/service.ts", "src/lib/phone/voicemail.ts", "src/lib/phone/store.ts", "src/lib/phone/definitions.ts", "src/lib/phone/system.ts", "src/lib/phone/answerer.ts",
   ];
   for (const f of liveFiles) assert.ok(!/phone\/menu|from "\.\/menu\//.test(readFileSync(f, "utf8")), f);
   const writers = walk("src").filter((f) => /phoneMenuVersion\.(create|update|upsert|delete)/.test(readFileSync(f, "utf8"))).sort();
-  assert.deepEqual(writers, ["drafts.ts", "test-call.ts", "test-webhooks.ts"].map((f) => `src/lib/phone/menu/${f}`));
+  assert.deepEqual(writers, ["approval.ts", "drafts.ts", "test-call.ts", "test-webhooks.ts"].map((f) => `src/lib/phone/menu/${f}`));
   const users = walk("src").filter((f) => /readTestNumber|TEST_NUMBER_KEY/.test(code(f))).map((f) => f.replace("src/lib/phone/", "")).sort();
   assert.deepEqual(users, ["menu/lines.ts", "menu/test-call.ts", "menu/test-webhooks.ts", "menu/view.ts", "service.ts", "test-number-service.ts", "test-number.ts"]);
   assert.match(code("src/lib/phone/service.ts"), /\(await readTestNumber\(\)\)\?\.id === numberId\) return confirmTestNumber/);
