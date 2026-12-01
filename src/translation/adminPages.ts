@@ -599,17 +599,17 @@ export const adminAttendanceTableTranslation = {
   es: {
     searchPlaceholder: "Buscar por nombre o correo...",
     allEvents: "Todos los eventos",
-    allRoles: `Todos los ${TERMS.attendeeRoles}`,
+    allRoles: `Todos los ${TERMS.attendeeTypes}`,
     fromDate: "Desde la fecha",
     toDate: "Hasta la fecha",
     showing: (filtered: number, total: number) => `Mostrando ${filtered} de ${total} ${TERMS.checkIns}`,
-    exportHeaders: ["Fecha", "Evento", "Nombre del asistente", "Correo", "Teléfono", TERMS.AttendeeRole, "Hora de llegada"],
+    exportHeaders: ["Fecha", "Evento", "Nombre del asistente", "Correo", "Teléfono", TERMS.AttendeeType, "Hora de llegada"],
     tableHeaders: {
       date: "Fecha",
       event: "Evento",
       attendee: "Asistente",
       contact: "Contacto",
-      role: TERMS.AttendeeRole,
+      role: TERMS.AttendeeType,
       checkInTime: "Hora de llegada",
     },
     roleLabels: {
@@ -647,7 +647,7 @@ export const adminAttendanceBreakdownTranslation = {
     breakdownNote: "Breakdown includes all roles present at the event",
   },
   es: {
-    title: `Desglose de asistencia por ${TERMS.attendeeRole}`,
+    title: `Desglose de asistencia por ${TERMS.attendeeType}`,
     roleLabels: {
       Patients: "Pacientes",
       Sponsors: "Patrocinadores",
@@ -655,7 +655,7 @@ export const adminAttendanceBreakdownTranslation = {
       Volunteers: "Voluntarios",
     },
     totalAttendance: "Asistencia total:",
-    breakdownNote: `El desglose incluye todos los ${TERMS.attendeeRoles} presentes en el evento`,
+    breakdownNote: `El desglose incluye todos los ${TERMS.attendeeTypes} presentes en el evento`,
   },
 };
 

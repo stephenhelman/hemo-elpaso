@@ -1,6 +1,8 @@
 "use client";
 
 import { AlertTriangle, Trash2, CheckCircle, Info, X } from "lucide-react";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { boardCommonText } from "@/translation/boardCommon";
 
 interface Props {
   isOpen: boolean;
@@ -20,11 +22,12 @@ export default function ConfirmModal({
   onConfirm,
   title,
   message,
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  confirmText,
+  cancelText,
   variant = "danger",
   loading = false,
 }: Props) {
+  const t = boardCommonText[useBoardLocale()];
   if (!isOpen) return null;
 
   const variantConfig = {
@@ -78,14 +81,14 @@ export default function ConfirmModal({
               disabled={loading}
               className="flex-1 px-4 py-2.5 rounded-lg border-2 border-neutral-300 text-neutral-700 font-semibold hover:bg-neutral-50 transition-colors disabled:opacity-50"
             >
-              {cancelText}
+              {cancelText ?? t.cancel}
             </button>
             <button
               onClick={onConfirm}
               disabled={loading}
               className={`flex-1 px-4 py-2.5 rounded-lg ${variantConfig.buttonBg} text-white font-semibold transition-colors disabled:opacity-50`}
             >
-              {loading ? "Processing..." : confirmText}
+              {loading ? t.processing : confirmText ?? t.confirm}
             </button>
           </div>
         </div>

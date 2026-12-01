@@ -5,17 +5,28 @@
  *  - Spanish that exists is shown: no screen reads the .en side of a pair, or formats a date in English
  *  - every admin page takes its language from lib/board/locale.ts, never the cookie alone
  *  - every English entry has its Spanish, and board Spanish uses the agreed words (translation/terms.ts)
- *  - the resolver and the error-code words
+ *  - the resolver, the error-code words, and the sign-in page's language
+ *  - the shared dialog and buttons, and the admin error page, in both languages
  */
+import "./_react-global";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { createElement as h, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import ts from "typescript";
 import { boardFiles, englishOnly } from "./board-i18n-scan";
 import { baselineDiff, readBaseline } from "./board-i18n-baseline";
 import { resolveBoardLocale } from "../src/lib/board/language";
 import { COMMON_ERRORS, errorText } from "../src/lib/board/errors";
 import { formatNumericDate, formatShortDate } from "../src/lib/datetime";
+import { loginAuthParams } from "../src/lib/auth0-login-params";
+import BoardLocaleProvider from "../src/components/admin/BoardLocaleProvider";
+import PrintButton from "../src/components/admin/PrintButton";
+import ConfirmModal from "../src/components/ui/ConfirmModal";
+import ExportButton from "../src/components/ui/ExportButton";
+import AdminError from "../src/app/admin/error";
+import { adminAttendanceBreakdownTranslation, adminAttendanceTableTranslation } from "../src/translation/adminPages";
 
 const files = boardFiles();
 const source = new Map(files.map((f) => [f, readFileSync(f, "utf8")]));
@@ -44,7 +55,8 @@ test("Spanish that exists is shown: no .en read, no English-only dates", () => {
   for (const [f, s] of Array.from(source)) {
     s.split("\n").forEach((line, i) => {
       const forced = /\]\??\.en\b/.test(line) || /(TEXT|Text|LABELS?|Labels?)(\.\w+)?\??\.en\b/.test(line) || /\bformat\w*\([^()]*,\s*"en"\s*[,)]/.test(line);
-      const englishDate = (/"en-US"/.test(line) && !/"es-(US|MX)"/.test(line)) || /toLocale(Date|Time)?String\(\s*\)/.test(line);
+      // a locale tag written by hand: dates and numbers go through lib/datetime.ts, which takes the language
+      const englishDate = /"(en-US|es-US|es-MX)"/.test(line) || /toLocale(Date|Time)?String\(/.test(line);
       if (forced || englishDate) bad.push(`${f}:${i + 1}  ${line.trim()}`);
     });
     (function visit(n: ts.Node) {
@@ -63,7 +75,7 @@ test("admin pages take their language from getBoardLocale, not the cookie", () =
 
 /** Spanish board text lives in these files and in board files' own dictionaries. */
 const SPANISH_FILES = [
-  ...["adminPages", "adminPatients", "adminSettings", "adminSidebar", "boardRoles", "dialer", "myPhone", "roleAddresses", "languageQuestion"].map((n) => `src/translation/${n}.ts`),
+  ...["adminPages", "adminPatients", "adminSettings", "adminSidebar", "boardCommon", "boardRoles", "dialer", "myPhone", "roleAddresses", "languageQuestion"].map((n) => `src/translation/${n}.ts`),
   "src/lib/permission-catalog.ts", "src/lib/permission-rules.ts", "src/lib/features/registry.ts", "src/lib/email-routing/definitions.ts",
   "src/lib/phone/notify.ts", "src/lib/phone/prompts.ts", "src/lib/phone/definitions.ts", "src/lib/identity/settings.ts", "src/lib/identity/merge-notice.ts",
   "src/messages/BoardRoleAssigned.tsx", ...files,
@@ -130,4 +142,39 @@ test("dates follow the language, in El Paso time", () => {
   assert.equal(formatNumericDate(when, "en"), "1/4/2026");
   assert.match(formatShortDate(when, "es"), /^4 de ene\.? de 2026$|^4 ene\.? 2026$|^ene\.? 4,? 2026$/);
   assert.notEqual(formatShortDate(when, "es"), formatShortDate(when, "en"));
+});
+
+test("what someone attended as is a “tipo”; “cargo” is a board position", () => {
+  const table = adminAttendanceTableTranslation.es;
+  assert.equal(table.tableHeaders.role, "Tipo");
+  assert.equal(table.exportHeaders[5], "Tipo");
+  for (const s of [table.allRoles, adminAttendanceBreakdownTranslation.es.title, adminAttendanceBreakdownTranslation.es.breakdownNote]) assert.ok(/tipo/.test(s) && !/cargo/i.test(s), s);
+});
+
+test("sign-in: the page's language comes from the cookie, and only known values are sent", () => {
+  assert.deepEqual(loginAuthParams(null, "es"), { ui_locales: "es" });
+  assert.deepEqual(loginAuthParams("login", "en"), { prompt: "login", ui_locales: "en" });
+  assert.deepEqual(loginAuthParams(null, undefined), {}, "no cookie: Auth0 chooses");
+  for (const bad of ["fr", "es es-MX", "es&screen_hint=signup", ""]) assert.deepEqual(loginAuthParams(null, bad), {}, bad);
+  for (const bad of ["none", "consent", "login consent"]) assert.deepEqual(loginAuthParams(bad, undefined), {}, bad);
+});
+
+test("shared dialog and buttons, and the error page, in both languages", () => {
+  const render = (lang: "en" | "es", child: ReactElement) => renderToStaticMarkup(h(BoardLocaleProvider, { locale: lang, saved: lang, children: child }));
+  const failure = Object.assign(new Error("Patient Jane Example has no phone"), { digest: "abc123" });
+  const screens: [ReactElement, string[], string[]][] = [
+    [h(ConfirmModal, { isOpen: true, onClose() {}, onConfirm() {}, title: "T", message: "M" }), ["Confirm", "Cancel"], ["Confirmar", "Cancelar"]],
+    [h(ConfirmModal, { isOpen: true, onClose() {}, onConfirm() {}, title: "T", message: "M", loading: true }), ["Processing..."], ["Procesando..."]],
+    [h(ExportButton, { filename: "x.csv" }), ["Export CSV"], ["Exportar CSV"]],
+    [h(PrintButton), ["Print"], ["Imprimir"]],
+    [h(AdminError, { error: failure, reset() {} }), ["Something went wrong", "Try again", "Go to the dashboard", "abc123"], ["Algo salió mal", "Intentar de nuevo", "Ir al panel", "abc123"]],
+  ];
+  for (const [screen, en, es] of screens) {
+    for (const [lang, words] of [["en", en], ["es", es]] as const) {
+      const html = render(lang, screen);
+      for (const w of words) assert.ok(html.includes(w), `${lang}: ${w}`);
+      assert.ok(!html.includes("Jane"), "an error's message is never shown");
+    }
+  }
+  assert.ok(render("es", h(ConfirmModal, { isOpen: true, onClose() {}, onConfirm() {}, title: "T", message: "M", confirmText: "Quitar" })).includes("Quitar"), "a screen's own word wins");
 });

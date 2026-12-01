@@ -19,10 +19,10 @@ export const TERMS = {
   role: "cargo",
   Role: "Cargo",
   roles: "cargos",
-  // what someone attended as, in attendance tables (masculine). Same word for now; separate so it can differ.
-  attendeeRole: "cargo",
-  AttendeeRole: "Cargo",
-  attendeeRoles: "cargos",
+  // what someone attended as (patient, sponsor, volunteer…) in attendance tables (masculine). Not a board position.
+  attendeeType: "tipo",
+  AttendeeType: "Tipo",
+  attendeeTypes: "tipos",
   // switches
   on: "Activado",
   off: "Desactivado",

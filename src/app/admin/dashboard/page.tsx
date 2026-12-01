@@ -1,5 +1,5 @@
 import { PATIENT_ONLY } from "@/lib/patients/query";
-import { SITE_TIMEZONE } from "@/lib/site";
+import { formatInSiteZone } from "@/lib/datetime";
 import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
@@ -238,13 +238,7 @@ export default async function AdminDashboardPage() {
                   </h3>
                   <div className="flex items-center gap-4 text-sm text-neutral-600">
                     <span>
-                      {new Date(event.eventDate).toLocaleDateString(
-                        locale === "es" ? "es-MX" : "en-US",
-                        {
-                          timeZone: SITE_TIMEZONE, month: "short",
-                          day: "numeric",
-                        },
-                      )}
+                      {formatInSiteZone(event.eventDate, locale, { month: "short", day: "numeric" })}
                     </span>
                     <span>•</span>
                     <span>
@@ -287,15 +281,7 @@ export default async function AdminDashboardPage() {
                         : rsvp.event.titleEn}
                     </p>
                     <p className="text-xs text-neutral-400 mt-1">
-                      {new Date(rsvp.rsvpDate).toLocaleDateString(
-                        locale === "es" ? "es-MX" : "en-US",
-                        {
-                          timeZone: SITE_TIMEZONE, month: "short",
-                          day: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                        },
-                      )}
+                      {formatInSiteZone(rsvp.rsvpDate, locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}
                     </p>
                   </div>
                 </div>

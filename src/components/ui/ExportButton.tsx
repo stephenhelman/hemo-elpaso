@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { Download, Loader2 } from "lucide-react";
+import toast from "react-hot-toast";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { boardCommonText } from "@/translation/boardCommon";
 
 interface ExportButtonProps {
   // Client-side CSV mode
@@ -28,6 +31,7 @@ export default function ExportButton({
   className,
 }: ExportButtonProps) {
   const [loading, setLoading] = useState(false);
+  const t = boardCommonText[useBoardLocale()];
 
   const handleExport = async () => {
     if (apiEndpoint) {
@@ -40,7 +44,7 @@ export default function ExportButton({
           });
         }
         const res = await fetch(url.toString());
-        if (!res.ok) throw new Error("Export failed");
+        if (!res.ok) throw new Error();
         const blob = await res.blob();
         const blobUrl = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -48,6 +52,8 @@ export default function ExportButton({
         link.download = filename;
         link.click();
         URL.revokeObjectURL(blobUrl);
+      } catch {
+        toast.error(t.exportFailed);
       } finally {
         setLoading(false);
       }
@@ -88,7 +94,7 @@ export default function ExportButton({
       ) : (
         <Download className="w-4 h-4" />
       )}
-      Export CSV
+      {t.exportCsv}
     </button>
   );
 }
