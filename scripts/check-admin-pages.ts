@@ -671,3 +671,27 @@ test("no server module calls or reads a value exported from a \"use client\" mod
   }
   assert.deepEqual(bad, [], "move these helpers into a module without \"use client\"");
 });
+
+test("production build: saving a language stores it, and both admin switchers then show the page's language", async () => {
+  const who = await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.president@${domain}` }, select: { id: true } });
+  const save = (language: string) => fetch(`${BASE}/api/admin/my-language`, { method: "PUT", headers: { cookie: president, "Content-Type": "application/json" }, body: JSON.stringify({ language }) });
+  // twice each way, ending where it started
+  for (const [language, action] of [["es", "Cambiar a English"], ["en", "Switch to Español"], ["es", "Cambiar a English"]]) {
+    assert.equal((await save(language)).status, 200);
+    assert.equal((await prisma.patient.findUniqueOrThrow({ where: { id: who.id } })).boardLanguage, language);
+    // the record decides, whatever this browser's cookie says
+    const res = await get("/admin/dashboard", `${president}; locale=${language === "es" ? "en" : "es"}`);
+    const html = await res.text();
+    assert.equal(res.status, 200);
+    notBroken(html, `dashboard in ${language}`);
+    assert.ok(html.includes(`<html lang="${language}"`), language);
+    const buttons = html.match(/<button[^>]*aria-label="(?:Cambiar a English|Switch to Español)"[^>]*>[\s\S]*?<\/button>/g) ?? [];
+    assert.equal(buttons.length, 2, "desktop sidebar and mobile bar");
+    for (const b of buttons) {
+      assert.ok(b.includes(`aria-label="${action}"`) && b.includes(`title="${action}"`), b);
+      assert.equal(b.replace(/<[^>]+>/g, ""), language);
+    }
+  }
+  assert.equal((await save("fr")).status, 400);
+});
+

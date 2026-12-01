@@ -1945,3 +1945,12 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | `translation/boardCommon.ts` | Try again | Intentar de nuevo |
 | `translation/boardCommon.ts` | Go to the dashboard | Ir al panel |
 | `translation/boardCommon.ts` | Error code | Código de error |
+
+## Language button label (fix/admin-switcher-label)
+
+**NEEDS REVIEW**, by a fluent board member. Shown as a tooltip and read by screen readers on every language button (public, family page and admin), while the page is in that language.
+
+| File (under src/) | English page | Spanish page |
+| --- | --- | --- |
+| `translation/languageSwitcher.ts` | Switch to Español | Cambiar a English |
+

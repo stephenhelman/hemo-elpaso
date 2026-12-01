@@ -1,14 +1,14 @@
 // src/components/ServerLanguageSwitcher.tsx
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import toast from "react-hot-toast";
 import { useLocaleRefresh } from "@/hooks/useLocaleRefresh";
 import { useOptionalLanguage } from "@/context/LanguageContext";
-import { Globe } from "lucide-react";
 import { setLocaleCookie } from "@/lib/locale";
 import { chooseBoardLanguage } from "@/lib/board/language-client";
 import { errorText } from "@/lib/board/errors";
+import LanguageButton from "@/components/LanguageButton";
 
 interface ServerLanguageSwitcherProps {
   currentLocale: "en" | "es";
@@ -24,28 +24,23 @@ export default function ServerLanguageSwitcher({
   saveToRecord = false,
 }: ServerLanguageSwitcherProps) {
   const [isChanging, setIsChanging] = useState(false);
-  const [locale, setLocale] = useState(currentLocale);
-  // follows a change made elsewhere (the first-visit question, another switcher)
-  useEffect(() => setLocale(currentLocale), [currentLocale]);
   // Admin/portal layouts have no LanguageProvider; public pages do.
   const languageContext = useOptionalLanguage();
-  const { refresh } = useLocaleRefresh();
+  const { refresh, isPending } = useLocaleRefresh();
+  const busy = isChanging || isPending;
 
+  // The button keeps no copy of the language: it shows currentLocale, which changes when the page does.
   async function toggleLanguage() {
-    if (isChanging) return;
+    if (busy) return;
 
-    const newLocale = locale === "en" ? "es" : "en";
+    const newLocale = currentLocale === "en" ? "es" : "en";
     setIsChanging(true);
-
-    // Optimistically update UI
-    setLocale(newLocale);
 
     if (saveToRecord) {
       const failed = await chooseBoardLanguage(newLocale);
       if (failed) {
-        setLocale(locale);
         setIsChanging(false);
-        toast.error(errorText(locale, failed));
+        toast.error(errorText(currentLocale, failed));
         return;
       }
     } else {
@@ -59,22 +54,5 @@ export default function ServerLanguageSwitcher({
     setIsChanging(false);
   }
 
-  return (
-    <button
-      onClick={toggleLanguage}
-      disabled={isChanging}
-      className={`flex items-center gap-2 px-4 py-2 rounded-full border transition-colors ${
-        tone === "dark"
-          ? "border-neutral-700 hover:border-neutral-500 hover:bg-neutral-800"
-          : "border-neutral-300 hover:border-primary hover:bg-primary-50"
-      } ${
-        isChanging ? "opacity-50 cursor-wait" : ""
-      }`}
-    >
-      <Globe className={`w-4 h-4 ${tone === "dark" ? "text-neutral-400" : "text-neutral-600"}`} />
-      <span className={`text-sm font-semibold uppercase ${tone === "dark" ? "text-white" : "text-neutral-900"}`}>
-        {locale}
-      </span>
-    </button>
-  );
+  return <LanguageButton locale={currentLocale} busy={busy} disabled={busy} tone={tone} onClick={toggleLanguage} />;
 }

@@ -74,6 +74,15 @@ For board screens, board emails and phone prompts. They live in one file, `src/t
 | Cancelar | Cancel |
 | Exportar CSV | Export CSV |
 | Imprimir | Print |
+
+### Language button (every page)
+
+It shows the language the page is in now (EN or ES). Its tooltip names the switch:
+
+| Page in | Shows | Tooltip |
+| --- | --- | --- |
+| Spanish | ES | Cambiar a English |
+| English | EN | Switch to Español |
 | Volver al sitio | Back to Website |
 | Cerrar sesión | Logout (board menu) |
 
