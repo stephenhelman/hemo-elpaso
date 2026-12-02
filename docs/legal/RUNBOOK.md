@@ -53,7 +53,9 @@ Voicemail is not linked to a household, so deleting a household does not delete 
    message is still there: try again later. Don't confirm until it is gone from the list.
 5. Remove the "New voicemail" emails if you wish: they hold only a link, no caller details.
 6. Call records (number, time, length) stay at Twilio for up to 1 year. If the person asks for those to go too, ask the
-   developer to delete them through Twilio.
+   developer to delete them through Twilio. This includes the call a board member made to return their message
+   (a callback): the phone provider's call log holds their number, even though our own record of that attempt carries
+   no number and, once the message is deleted, nothing that identifies them.
 7. Confirm back and log the request (date, type, done by; no health details).
 
 If a message must be kept (a complaint, an incident, a legal request), ask the attorney before day 29: the daily job
@@ -62,6 +64,13 @@ deletes it, and there is no "keep" button.
 ## Voicemail: day to day
 
 - Play, mark handled and delete in Admin → Voicemail. Every play, and every number shown, is recorded in the audit log.
+- To hand a return call to another board member, press **Assign callback** on the message and choose a person (only
+  people on the board with the current pledge who speak the message's language are listed). They get an email that says
+  only that a callback is waiting. They see the option's name, the language and a Call button: never the number, the
+  message or who called, and they can't add a note. They have 3 tries, then it comes back to you ("all 3 tries used");
+  **Change person** starts the 3 tries again. A hidden or non-US number can't be handed over: use **Show number**.
+  A skipped result still counts as a try and shows "no result recorded" on the message. Deleting the message ends the
+  assignment.
 - To return a call, press **Show number** on the message (each view is recorded). If the number is hidden, use the one
   the caller said in the message. The greeting asks for it.
 - Don't download, forward, record or transcribe a message. Write down only what you need to return the call, and don't

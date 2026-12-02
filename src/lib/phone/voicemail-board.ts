@@ -7,10 +7,11 @@ import { AuditAction } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { auditData } from "@/lib/audit";
 import type { RestFailure } from "@/lib/twilio/client";
+import { callableNumber } from "@/lib/dialer/callback";
 import { callerDataReady, callerHash, decryptCaller, displayNumber, maskedCaller, typedNumber } from "./caller";
+import { assigneeOptions, callbackInfos, type AssigneeOption, type CallbackInfo } from "./callbacks";
 import { VOICEMAIL_RETENTION_DAYS } from "./definitions";
-import { checkMenu, type MenuDefinition } from "./menu/definition";
-import { voicemailLabel } from "./voicemail-label";
+import { voicemailLabels } from "./voicemail-labels";
 import { MEDIA_OPEN_KEY, voicemailDeps, type VoicemailDeps } from "./voicemail";
 
 export interface VoicemailItem {
@@ -25,6 +26,10 @@ export interface VoicemailItem {
   listenedAt: string | null;
   handledAt: string | null;
   handledBy: string | null;
+  /** The number can be dialed from the website, so the callback can be handed to a board member. A flag only. */
+  callable: boolean;
+  /** Who was asked to return the call and how it went; null = not assigned. */
+  callback: CallbackInfo | null;
 }
 export interface VoicemailView {
   items: VoicemailItem[];
@@ -34,41 +39,40 @@ export interface VoicemailView {
   audioUnprotected: boolean;
   /** Messages past the retention limit that could not be deleted yet. */
   overdue: number;
+  /** Board members who could be asked to return a call (narrow by the message's language with callbackGaps). */
+  assignees: AssigneeOption[];
 }
 
 export async function voicemailView(now = new Date()): Promise<VoicemailView> {
   const rows = await prisma.phoneVoicemail.findMany({ where: { status: "ready" }, orderBy: { createdAt: "desc" }, take: 500 });
-  const ids = Array.from(new Set(rows.map((r) => r.handledById).filter((x): x is string => !!x)));
+  const ids = Array.from(new Set(rows.flatMap((r) => [r.handledById, r.callbackAssigneeId]).filter((x): x is string => !!x)));
   const people = await prisma.patient.findMany({ where: { id: { in: ids } }, select: { id: true, contactProfile: { select: { firstName: true, lastName: true } } } });
   const name = (id: string | null) => {
     const c = people.find((p) => p.id === id)?.contactProfile;
     return c ? `${c.firstName} ${c.lastName}`.trim() : null;
   };
-  // labels come from the version each call used; one read for all the versions in the list
-  const versionIds = Array.from(new Set(rows.map((r) => r.menuVersionId).filter((x): x is string => !!x)));
-  const versions = new Map<string, MenuDefinition | null>();
-  if (versionIds.length) {
-    for (const v of await prisma.phoneMenuVersion.findMany({ where: { id: { in: versionIds } }, select: { id: true, definition: true } })) {
-      const checked = checkMenu(v.definition, "complete");
-      versions.set(v.id, checked.ok ? checked.menu : null);
-    }
-  }
+  const labels = await voicemailLabels(rows);
+  const callbacks = await callbackInfos(rows, name);
+  const assignees = await assigneeOptions();
   const limit = new Date(now.getTime() - VOICEMAIL_RETENTION_DAYS * 86_400_000);
   return {
     items: rows.map((r) => ({
       id: r.id,
       receivedAt: (r.receivedAt ?? r.createdAt).toISOString(),
-      mailbox: voicemailLabel(r, r.menuVersionId ? versions.get(r.menuVersionId) : null),
+      mailbox: labels.get(r.id)!,
       language: r.language,
       durationSeconds: r.durationSeconds,
       caller: maskedCaller(r.callerEnc),
       listenedAt: r.listenedAt?.toISOString() ?? null,
       handledAt: r.handledAt?.toISOString() ?? null,
       handledBy: name(r.handledById),
+      callable: callableNumber(r.callerEnc) === "ok",
+      callback: callbacks.get(r.id) ?? null,
     })),
     canReceive: callerDataReady(),
     audioUnprotected: !!(await prisma.appSetting.findUnique({ where: { key: MEDIA_OPEN_KEY }, select: { key: true } })),
     overdue: rows.filter((r) => r.createdAt < limit).length,
+    assignees,
   };
 }
 

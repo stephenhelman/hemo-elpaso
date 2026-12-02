@@ -12,7 +12,8 @@ import { test } from "node:test";
 import {
   ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, PERMISSION_CATALOG, PERMISSION_KEYS, ROLE_KEYS, ROLE_PERMISSIONS, type Matrix, type Permission,
 } from "../src/lib/permission-catalog";
-import { applyLocks, cellLock, resolveMatrix, validateMatrix, matrixToCells } from "../src/lib/permission-rules";
+import { DIALER_ASSIGNEE_NOTE, applyLocks, cellLock, resolveMatrix, validateMatrix, matrixToCells } from "../src/lib/permission-rules";
+import { canDialFor } from "../src/lib/dialer/rules";
 import { changeMatrix } from "../src/lib/permission-matrix/change";
 import { resolvePermissions } from "../src/lib/permissions";
 
@@ -224,8 +225,10 @@ test("no admin API route is left without requirePermission/requireAnyPermission"
   const files = execSync("find src/app/api/admin -name route.ts", { encoding: "utf8" }).trim().split("\n");
   for (const f of files) {
     // what someone does about themselves needs no permission: their phone settings (a board role) and their own
-    // language (any board account). Nowhere else may use either guard.
-    const own = f.startsWith("src/app/api/admin/my-phone/") ? "requireBoardMember" : f === "src/app/api/admin/my-language/route.ts" ? "requireBoardSession" : null;
+    // language (any board account). Nowhere else may use either guard. NAMED EXCEPTION: the callbacks routes
+    // (/api/admin/callbacks/*) are for a board member holding an ASSIGNED callback: requireBoardMember here, and the
+    // service (lib/dialer/callback.ts) decides per call from the assignment, never from canUseDialer.
+    const own = f.startsWith("src/app/api/admin/my-phone/") || f.startsWith("src/app/api/admin/callbacks/") ? "requireBoardMember" : f === "src/app/api/admin/my-language/route.ts" ? "requireBoardSession" : null;
     const src = readFileSync(f, "utf8");
     assert.match(src, own ? new RegExp(`${own}\\(\\)`) : /requirePermission|requireAnyPermission/, f);
     for (const guard of ["requireBoardMember", "requireBoardSession"]) if (guard !== own) assert.ok(!src.includes(guard), `${f}: ${guard}`);
@@ -235,4 +238,21 @@ test("no admin API route is left without requirePermission/requireAnyPermission"
 test("the board-role assignment code refuses the admin account", () => {
   const src = readFileSync("src/lib/board/assign.ts", "utf8");
   assert.ok(src.includes("admin_cannot_hold_board_role"));
+});
+
+test("the callbacks exception to canUseDialer is exactly four routes, each handing over to the assignment checks, and no permission cell grants it", async () => {
+  const { execSync } = await import("node:child_process");
+  const files = execSync("find src/app/api/admin/callbacks -name route.ts", { encoding: "utf8" }).trim().split("\n").sort();
+  assert.deepEqual(files, ["calls/[id]", "outcome", "start", "token"].map((d) => `src/app/api/admin/callbacks/${d}/route.ts`).sort());
+  for (const f of files) {
+    const src = readFileSync(f, "utf8");
+    assert.ok(/from "@\/lib\/dialer\/callback"/.test(src) && !src.includes("canUseDialer"), f);
+  }
+  // the permission-based dialing rule still refuses a callback for everyone
+  assert.equal(canDialFor(() => true, "callback"), false);
+  // and the exception is written down where the rule is
+  assert.match(readFileSync("src/lib/permission-rules.ts", "utf8"), /NAMED EXCEPTION \(callbacks/);
+  assert.equal(DIALER_ASSIGNEE_NOTE.en, "Callback assignees can dial only the callbacks assigned to them.");
+  assert.ok(DIALER_ASSIGNEE_NOTE.es.length > 10);
+  assert.match(readFileSync("src/app/admin/settings/permissions/page.tsx", "utf8"), /DIALER_ASSIGNEE_NOTE\[locale\]/);
 });

@@ -129,7 +129,7 @@ test("only the President and Vice President can hold the voicemail permission", 
 test("every voicemail page and route checks that permission first", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
   const routes = walk("src/app/api/admin/voicemails");
-  assert.equal(routes.length, 4);
+  assert.equal(routes.length, 5, "play, caller, search, the message itself, and its callback");
   let handlers = 0;
   for (const f of routes) {
     const src = readFileSync(f, "utf8");
@@ -139,7 +139,7 @@ test("every voicemail page and route checks that permission first", () => {
       assert.ok(at > 0 && at < 220, `${f} ${h[1]}`);
     }
   }
-  assert.equal(handlers, 5);
+  assert.equal(handlers, 7);
   assert.match(readFileSync("src/app/admin/voicemails/page.tsx", "utf8"), /!admin\.can\("canListenVoicemail"\)\) redirect/);
   assert.match(readFileSync("src/translation/adminSidebar.ts", "utf8"), /"\/admin\/voicemails": "canListenVoicemail"/);
 });
@@ -396,10 +396,11 @@ test("the full number: one message at a time, audited on every view, and only th
   assert.equal((await views(m.id)).length, 3);
 });
 
-test("a caller's number is decrypted in one place besides the mask", () => {
+test("a caller's number is decrypted in one place besides the mask (and, for callbacks, the dialer's one file)", () => {
   const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : /\.tsx?$/.test(n) ? [join(d, n)] : []));
   const using = (re: RegExp) => walk("src").filter((f) => re.test(readFileSync(f, "utf8"))).sort();
-  assert.deepEqual(using(/\bdecryptCaller\b/), ["src/lib/phone/caller.ts", "src/lib/phone/voicemail-board.ts"]);
+  // NAMED EXCEPTION (phase 6): lib/dialer/callback.ts reads it to dial for a callback assignee; check:phone-callbacks holds that file to account
+assert.deepEqual(using(/\bdecryptCaller\b/), ["src/lib/dialer/callback.ts", "src/lib/phone/caller.ts", "src/lib/phone/voicemail-board.ts"]);
   assert.deepEqual(using(/\brevealCaller\b/).filter((f) => !f.startsWith("src/lib/phone/")), ["src/app/api/admin/voicemails/[id]/caller/route.ts"]);
 });
 

@@ -176,6 +176,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   audit.callLogs = { moved: ins.callLogs };
   await tx.phoneCall.updateMany({ where: { householdId: dropId }, data: { householdId: keepId } });
   await tx.phoneCall.updateMany({ where: { userId: dropId }, data: { userId: keepId } });
+  await tx.phoneVoicemail.updateMany({ where: { callbackAssigneeId: dropId }, data: { callbackAssigneeId: keepId } });
   audit.phoneCalls = { moved: ins.phoneCalls };
 
   // RSVP party sizes follow the attendee rows

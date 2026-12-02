@@ -16,6 +16,7 @@ import { auditData } from "@/lib/audit";
 import { sendLoggedEmail } from "@/lib/email/send";
 import { getRouteRecipients } from "@/lib/email-routing";
 import { siteUrl } from "@/lib/site";
+import { sendCallbackNotice } from "./callbacks";
 import { RECORDING_SID, twilioRecordings, type RecordingInfo, type RecordingStore, type RestFailure } from "@/lib/twilio/client";
 import { callerDataReady, callerHash, callerNumber, encryptCaller } from "./caller";
 import {
@@ -47,6 +48,8 @@ export const isVoicemailTag = (t: VoicemailTag): boolean =>
 
 /** Today's menu: the tag is the option and the languages of its greeting, exactly as it always was. No version. */
 export const fixedTag = (o: OptionKey): VoicemailTag => ({ mailbox: o, language: OPTIONS[o].languages.join("+"), menuVersionId: null });
+/** A callback can't outlive its voicemail: the assignment goes in the same update that removes the number. */
+const CALLBACK_CLEARED = { callbackAssigneeId: null, callbackAssignedById: null, callbackAssignedAt: null, callbackNoticeSentAt: null, callbackDoneAt: null, callbackDoneOutcome: null } as const;
 const errorName = (e: unknown) => (e instanceof Error ? e.name : "unknown");
 
 // ── offering ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -190,7 +193,7 @@ async function markDeleted(id: string, why: Why, now: Date): Promise<void> {
   await prisma.$transaction(async (tx) => {
     const done = await tx.phoneVoicemail.updateMany({
       where: { id, status: { not: "deleted" } },
-      data: { status: "deleted", deletedAt: now, deletedReason: why.reason, deletedById: why.actorId ?? null, callerEnc: null, ...(why.reason === "no_message" ? {} : { callerHash: null }) },
+      data: { status: "deleted", deletedAt: now, deletedReason: why.reason, deletedById: why.actorId ?? null, callerEnc: null, ...CALLBACK_CLEARED, ...(why.reason === "no_message" ? {} : { callerHash: null }) },
     });
     if (done.count !== 1) return;
     await tx.auditLog.create({
@@ -226,7 +229,7 @@ export async function deleteVoicemail(id: string, why: Why, deps: VoicemailDeps 
 
 // ── the daily job ─────────────────────────────────────────────────────────────────────────────────────────────
 export interface RetentionSummary {
-  expired: number; noMessage: number; recovered: number; orphans: number; notices: number; records: number; failed: number;
+  expired: number; noMessage: number; recovered: number; orphans: number; notices: number; callbackNotices: number; records: number; failed: number;
   /** Why nothing could be asked of the provider. */
   skipped: "captured" | "not_configured" | null;
 }
@@ -235,7 +238,7 @@ export interface RetentionSummary {
 export const expiryCutoff = (now: Date) => new Date(now.getTime() - (VOICEMAIL_RETENTION_DAYS - 1) * DAY);
 
 export async function runVoicemailRetention(now = new Date(), deps: VoicemailDeps = voicemailDeps()): Promise<RetentionSummary> {
-  const s: RetentionSummary = { expired: 0, noMessage: 0, recovered: 0, orphans: 0, notices: 0, records: 0, failed: 0, skipped: null };
+  const s: RetentionSummary = { expired: 0, noMessage: 0, recovered: 0, orphans: 0, notices: 0, callbackNotices: 0, records: 0, failed: 0, skipped: null };
   const cutoff = expiryCutoff(now);
   const stale = new Date(now.getTime() - VOICEMAIL_ORPHAN_HOURS * HOUR);
 
@@ -268,6 +271,12 @@ export async function runVoicemailRetention(now = new Date(), deps: VoicemailDep
   // 3. notices that were never sent
   const unsent = await prisma.phoneVoicemail.findMany({ where: { status: "ready", noticeSentAt: null, receivedAt: { lt: new Date(now.getTime() - 10 * 60_000) } }, select: { id: true } });
   for (const row of unsent) if (await sendVoicemailNotice(row.id, now)) s.notices++;
+
+  // 3b. "a callback is waiting" emails that were never sent
+  const unsentCallbacks = await prisma.phoneVoicemail.findMany({
+    where: { status: "ready", callbackAssigneeId: { not: null }, callbackNoticeSentAt: null, callbackAssignedAt: { lt: new Date(now.getTime() - 10 * 60_000) } }, select: { id: true },
+  });
+  for (const row of unsentCallbacks) if (await sendCallbackNotice(row.id, now)) s.callbackNotices++;
 
   // 4. what is left of deleted rows: the limit's hash goes after a day, the row after a year
   await prisma.phoneVoicemail.updateMany({ where: { status: "deleted", callerHash: { not: null }, createdAt: { lt: new Date(now.getTime() - DAY) } }, data: { callerHash: null } });

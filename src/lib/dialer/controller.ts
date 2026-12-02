@@ -7,16 +7,18 @@
  * Phone line:   ask the server to start the call, then follow it by asking the server how it is going.
  * Either way the server's record decides how the call ended and whether a result can be saved.
  */
-import type { CallSummary, DialError, DialOutcome, LineKind } from "./rules";
+import type { CallSummary, DialError, DialOutcome, DialPurpose, LineKind } from "./rules";
 import { RETRYABLE, currentParty, idleLine, isFree, isLive, newParty, partyFromSummary, updateParty, type CallTarget, type DialerSession, type DialerState, type EndReason, type Line, type Party, type Problem } from "./state";
 
 export type ApiResult<T> = ({ ok: true } & T) | { ok: false; error: DialError | "network" };
 
 export interface DialerApi {
-  start(body: { householdId: string; memberId?: string; purpose: string; eventId?: string; mode: LineKind }): Promise<ApiResult<{ callId: string; captured: boolean }>>;
-  token(): Promise<ApiResult<{ token: string | null }>>;
-  summary(callId: string): Promise<ApiResult<{ call: CallSummary }>>;
-  outcome(body: { callSid: string; householdId: string; outcome: DialOutcome }): Promise<ApiResult<object>>;
+  /** A callback names its voicemail (an id, never a number) instead of a household. */
+  start(body: { householdId?: string; voicemailId?: string; memberId?: string; purpose: string; eventId?: string; mode: LineKind }): Promise<ApiResult<{ callId: string; captured: boolean }>>;
+  /** `purpose` "callback" asks the callbacks routes (an assignment, not the dialer permission); omitted = the dialer's. */
+  token(purpose?: DialPurpose): Promise<ApiResult<{ token: string | null }>>;
+  summary(callId: string, purpose?: DialPurpose): Promise<ApiResult<{ call: CallSummary }>>;
+  outcome(body: { callSid: string; householdId?: string; outcome: DialOutcome; purpose?: DialPurpose }): Promise<ApiResult<object>>;
 }
 
 export interface LineEvents {
@@ -40,7 +42,7 @@ export interface DialerDeps {
   microphone(): Promise<Microphone>;
   /** `signal` aborting means: stop connecting and release everything. */
   openBrowserLine(o: { token: string; callId: string; events: LineEvents; refreshToken: () => Promise<string | null>; signal: AbortSignal }): Promise<BrowserLine>;
-  /** Remembers the id of the call in hand across a reload. An id only: no names or numbers. */
+  /** Remembers the call in hand across a reload: an id only (a callback's is written "callback:<id>"): no names or numbers. */
   memory: { read(): string | null; write(callId: string | null): void };
   wait(ms: number): Promise<void>;
   now(): number;
@@ -54,6 +56,12 @@ export const CONNECT_TIMEOUT_MS = 25_000;
 /** "Ring my phone" is followed for this long at most (the call itself is limited to an hour). */
 const FOLLOW_LIMIT_MS = 70 * 60_000;
 const DIGITS = /^[0-9*#]$/;
+const CALLBACK_PREFIX = "callback:";
+const remembered = (callId: string, purpose: DialPurpose) => (purpose === "callback" ? `${CALLBACK_PREFIX}${callId}` : callId);
+function readRemembered(value: string | null): { callId: string | null; purpose: DialPurpose | undefined } {
+  if (value?.startsWith(CALLBACK_PREFIX)) return { callId: value.slice(CALLBACK_PREFIX.length) || null, purpose: "callback" };
+  return { callId: value, purpose: undefined };
+}
 /** The provider's word for how it ended, where it says more than "the call ended". */
 const TELLING: readonly string[] = ["no_answer", "busy", "failed", "refused", "line_not_answered", "not_accepted", "captured"];
 
@@ -108,13 +116,14 @@ export class DialerController {
     }
 
     const started = await this.deps.api.start({
-      householdId: target.householdId, purpose: target.purpose, mode: kind,
+      ...(target.householdId ? { householdId: target.householdId } : {}), ...(target.voicemailId ? { voicemailId: target.voicemailId } : {}),
+      purpose: target.purpose, mode: kind,
       ...(target.memberId ? { memberId: target.memberId } : {}), ...(target.eventId ? { eventId: target.eventId } : {}),
     });
     if (stale()) return;
     if (!started.ok) return this.giveUp(key, started.error);
     this.setParty(key, { callId: started.callId });
-    this.deps.memory.write(started.callId);
+    this.deps.memory.write(remembered(started.callId, target.purpose));
 
     if (started.captured) {
       this.move(key, { status: "closed" }, { status: "ended", end: "captured", recordable: null });
@@ -122,7 +131,7 @@ export class DialerController {
     }
     if (kind === "phone") return this.follow(key, attempt);
 
-    const token = await this.deps.api.token();
+    const token = await this.deps.api.token(target.purpose);
     if (stale()) return;
     if (!token.ok || !token.token) return this.giveUp(key, token.ok ? "not_configured" : token.error);
 
@@ -151,7 +160,7 @@ export class DialerController {
       abort.abort();
       this.line?.hangUp();
       this.line = null;
-      const r = await this.deps.api.summary(started.callId);
+      const r = await this.deps.api.summary(started.callId, target.purpose);
       if (stale()) return;
       if (!r.ok || !r.call.dialed) return this.giveUp(key, "connection");
       // the family was rung although this page never heard so: it counts as a call
@@ -161,7 +170,7 @@ export class DialerController {
     try {
       const line = await this.deps.openBrowserLine({
         token: token.token, callId: started.callId, events, signal: abort.signal,
-        refreshToken: async () => { const t = await this.deps.api.token(); return t.ok ? t.token : null; },
+        refreshToken: async () => { const t = await this.deps.api.token(target.purpose); return t.ok ? t.token : null; },
       });
       // hung up (or over) while it was connecting: close it at once
       if (stale() || ended) { line.hangUp(); return; }
@@ -215,7 +224,7 @@ export class DialerController {
     for (let i = 0; i < SETTLE_TRIES; i++) {
       const callId = this.party(key)?.callId;
       if (!callId || attempt !== this.attempt) return;
-      const r = await this.deps.api.summary(callId);
+      const r = await this.deps.api.summary(callId, this.party(key)?.target.purpose);
       if (attempt !== this.attempt) return;
       if (r.ok && (r.call.stage === "ended" || i === SETTLE_TRIES - 1)) return this.apply(key, r.call);
       if (r.ok) this.setParty(key, { callSid: r.call.callSid });
@@ -243,7 +252,7 @@ export class DialerController {
     while (attempt === this.attempt) {
       const callId = this.party(key)?.callId;
       if (!callId) return;
-      const r = await this.deps.api.summary(callId);
+      const r = await this.deps.api.summary(callId, this.party(key)?.target.purpose);
       if (attempt !== this.attempt) return;
       if (r.ok) {
         misses = 0;
@@ -272,7 +281,7 @@ export class DialerController {
   async saveResult(): Promise<void> {
     const s = this.state;
     if (!s) return;
-    const { key, result, callId } = currentParty(s);
+    const { key, result, callId, target } = currentParty(s);
     if (!result.value || result.state !== "open" || !callId) return;
     const outcome = result.value;
     const fail = (error: DialError | "network") => this.setParty(key, { result: { value: outcome, state: "open", error } });
@@ -280,13 +289,13 @@ export class DialerController {
 
     let callSid = this.party(key)!.callSid;
     if (!callSid) {
-      const r = await this.deps.api.summary(callId);
+      const r = await this.deps.api.summary(callId, target.purpose);
       if (!r.ok) return fail(r.error);
       callSid = r.call.callSid;
       if (!callSid) return fail("not_dialed");
       this.setParty(key, { callSid });
     }
-    const r = await this.deps.api.outcome({ callSid, householdId: this.party(key)!.target.householdId, outcome });
+    const r = await this.deps.api.outcome({ callSid, ...(target.householdId ? { householdId: target.householdId } : {}), outcome, ...(target.purpose === "callback" ? { purpose: "callback" as const } : {}) });
     if (!r.ok && r.error !== "already_saved") return fail(r.error);
     this.deps.memory.write(null);
     this.setParty(key, { result: { value: outcome, state: "saved", error: null }, recordable: false });
@@ -313,10 +322,10 @@ export class DialerController {
 
   /** After a reload: pick up the call that was in hand, so its result isn't lost. */
   async resume(): Promise<void> {
-    const callId = this.deps.memory.read();
+    const { callId, purpose } = readRemembered(this.deps.memory.read());
     if (!callId || this.state) return;
     const attempt = this.attempt;
-    const r = await this.deps.api.summary(callId);
+    const r = await this.deps.api.summary(callId, purpose);
     if (this.state || attempt !== this.attempt) return;
     if (!r.ok) { if (r.error === "not_found" || r.error === "forbidden") this.deps.memory.write(null); return; }
     const c = r.call;

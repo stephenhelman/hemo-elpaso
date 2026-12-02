@@ -19,6 +19,7 @@ import {
   PenSquare,
   Voicemail,
   Smartphone,
+  PhoneCall,
 } from "lucide-react";
 import { TERMS } from "@/translation/terms";
 
@@ -97,6 +98,12 @@ export const adminNavItemsTranslation = [
     icon: Voicemail,
   },
   {
+    href: "/admin/callbacks",
+    en: "Callbacks",
+    es: "Devoluciones de llamada",
+    icon: PhoneCall,
+  },
+  {
     href: "/admin/my-phone",
     en: "My phone",
     es: "Mi teléfono",
@@ -140,7 +147,7 @@ export const ADMIN_NAV_PERMISSIONS: Record<string, string | string[]> = {
 };
 
 /** Pages a board member has about themselves: any active board role, no permission; never the admin account. */
-export const BOARD_MEMBER_NAV: readonly string[] = ["/admin/my-phone"];
+export const BOARD_MEMBER_NAV: readonly string[] = ["/admin/my-phone", "/admin/callbacks"];
 
 /** The one filter used by BOTH the desktop sidebar and the mobile drawer, so they can never drift apart. */
 export function visibleAdminNavItems(can: (permission: string) => boolean, boardMember = false) {

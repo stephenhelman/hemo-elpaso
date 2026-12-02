@@ -10,23 +10,31 @@
 import { siteParts } from "@/lib/datetime";
 import { CALL_OUTCOMES } from "@/lib/rsvp/request-rules";
 import type { Permission } from "@/lib/permission-catalog";
+import { CALLBACK_OUTCOMES } from "@/lib/phone/callback-rules";
 
 export const LINE_KINDS = ["browser", "phone"] as const;
 export type LineKind = (typeof LINE_KINDS)[number];
 export const isLineKind = (v: unknown): v is LineKind => (LINE_KINDS as readonly unknown[]).includes(v);
 
-/** invitation / confirmation: an event's call list. verification: the registration review queue. */
-export const DIAL_PURPOSES = ["invitation", "confirmation", "verification"] as const;
+/**
+ * invitation / confirmation: an event's call list. verification: the registration review queue. callback: a voicemail's
+ * return call, handed to a board member (lib/dialer/callback.ts); it needs an assignment, never a permission.
+ */
+export const DIAL_PURPOSES = ["invitation", "confirmation", "verification", "callback"] as const;
 export type DialPurpose = (typeof DIAL_PURPOSES)[number];
 export const isDialPurpose = (v: unknown): v is DialPurpose => (DIAL_PURPOSES as readonly unknown[]).includes(v);
 
 export const VERIFICATION_OUTCOMES = ["REACHED_CONFIRMED", "NO_ANSWER", "WRONG_NUMBER", "CALLBACK_NEEDED"] as const;
 export type DialOutcome = (typeof CALL_OUTCOMES)[number] | (typeof VERIFICATION_OUTCOMES)[number];
-export const outcomesFor = (purpose: DialPurpose): readonly DialOutcome[] => (purpose === "verification" ? VERIFICATION_OUTCOMES : CALL_OUTCOMES);
+export const outcomesFor = (purpose: DialPurpose): readonly DialOutcome[] =>
+  purpose === "verification" ? VERIFICATION_OUTCOMES : purpose === "callback" ? CALLBACK_OUTCOMES : CALL_OUTCOMES;
 export const isOutcomeFor = (purpose: DialPurpose, v: unknown): v is DialOutcome => (outcomesFor(purpose) as readonly unknown[]).includes(v);
 
 /** The dialer AND the screen the call is made from: the call list needs canManageEvents, the review queue a review permission. */
 export function canDialFor(can: (p: Permission) => boolean, purpose: DialPurpose): boolean {
+  // The ONE exception to "only canUseDialer holders dial": a callback assignee dials that one voicemail's number. It is
+  // authorized by the assignment (lib/dialer/callback.ts callbackAccess), so no permission, held or not, ever allows it here.
+  if (purpose === "callback") return false;
   if (!can("canUseDialer")) return false;
   return purpose === "verification" ? can("canManageUsers") || can("canReviewRegistrations") : can("canManageEvents");
 }
@@ -83,6 +91,7 @@ export const twilioIdentity = (userId: string) => userId.replace(/[^A-Za-z0-9_]/
 export const DIAL_ERRORS = [
   "bad_request", "forbidden", "dialer_off", "not_found", "merged", "no_consent", "no_phone", "bad_number", "not_in_queue",
   "not_on_call_list", "no_duty_number", "rate_limited", "not_configured", "call_failed", "not_dialed", "already_saved",
+  "not_assigned", "callback_limit", "callback_busy", "no_callback_number",
 ] as const;
 export type DialError = (typeof DIAL_ERRORS)[number];
 export const isDialError = (v: unknown): v is DialError => (DIAL_ERRORS as readonly unknown[]).includes(v);
@@ -93,7 +102,10 @@ export interface CallSummary {
   callSid: string | null;
   mode: LineKind;
   purpose: DialPurpose;
-  householdId: string;
+  /** Null for a callback. */
+  householdId: string | null;
+  /** The voicemail a callback returns (an id only); null otherwise. */
+  voicemailId: string | null;
   memberId: string | null;
   eventId: string | null;
   name: string;

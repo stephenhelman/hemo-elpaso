@@ -47,7 +47,7 @@ export async function loadReviewQueue(): Promise<ReviewRow[]> {
       })
     : [];
   const lastCall = new Map<string, ReviewRow["lastCall"]>();
-  for (const c of calls) if (!lastCall.has(c.householdId)) lastCall.set(c.householdId, { at: c.createdAt.toISOString(), outcome: isOutcomeFor("verification", c.outcome) ? c.outcome : null });
+  for (const c of calls) if (c.householdId && !lastCall.has(c.householdId)) lastCall.set(c.householdId!, { at: c.createdAt.toISOString(), outcome: isOutcomeFor("verification", c.outcome) ? c.outcome : null });
   const noAffectedIds = new Set(noAffected.map((p) => p.id));
   const dupOf = new Map<string, ReviewRow["duplicates"]>();
   for (const p of pairs) {

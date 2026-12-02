@@ -13,11 +13,21 @@
  *  5. canSwapPhoneDuty and canRollBackPhoneMenu are held by the President and Vice President, both, and nobody else.
  *     canApprovePhoneMenu is held by the President and nobody else.
  *  6. canUseDialer can be held by the President, Vice President, Secretary and Treasurer only.
+ *     NAMED EXCEPTION (callbacks, lib/dialer/callback.ts): a board member the President or Vice President asked to return
+ *     a voicemail's call may dial THAT number, through the dialer, without holding canUseDialer. It is the assignment that
+ *     allows it (and only while they are eligible), never this permission, which stays as locked as above. It is not a cell
+ *     in this matrix and cannot be granted here; the permissions page says so (DIALER_ASSIGNEE_NOTE).
  */
 import {
   ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, LIMITED_PERMISSIONS, OFFICERS_ONLY_PERMISSIONS, PERMISSION_CATALOG, PERMISSION_KEYS, PHI_ROLES, PRESIDENT_ONLY_PERMISSIONS, ROLE_KEYS, permissionDef,
   type Matrix, type Permission, type RoleKey,
 } from "./permission-catalog";
+
+/** Shown on the permissions page beside canUseDialer: the one way to dial without it. */
+export const DIALER_ASSIGNEE_NOTE: { en: string; es: string } = {
+  en: "Callback assignees can dial only the callbacks assigned to them.",
+  es: "Quienes reciben una devolución de llamada solo pueden marcar las que se les asignan.",
+};
 
 export type LockReason = "admin_no_data" | "phi_policy" | "admin_only" | "officers_only" | "president_only" | "four_officers";
 export type Lock = { reason: LockReason; value: boolean };

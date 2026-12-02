@@ -3,6 +3,7 @@ import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { inBackground } from "@/lib/background";
 import { prisma } from "@/lib/db";
 import { actorFor } from "@/lib/email-routing/actor";
+import { releaseCallbacksOf } from "@/lib/phone/callback-release";
 import { lockPerson, markPledgesLeft } from "@/lib/phone/members";
 import { notifyNumbersRemoved } from "@/lib/phone/notify";
 import { removeNumbersOf } from "@/lib/phone/store";
@@ -23,6 +24,7 @@ export async function removeBoardRole({ roleId, admin }: { roleId: string; admin
     await tx.boardRole.update({ where: { id: roleId }, data: { active: false } });
     if ((await tx.boardRole.count({ where: { patientId: boardRole.patientId, active: true } })) > 0) return { demoted: false, numbers: null };
     await markPledgesLeft(tx, boardRole.patientId);
+    await releaseCallbacksOf(tx, boardRole.patientId, "left_board"); // callbacks they were asked to return go back to the officers
     const numbers = await removeNumbersOf(tx, boardRole.patientId, admin.id, "left_board");
     const res = await tx.patient.updateMany({ where: { id: boardRole.patientId, role: "board" }, data: { role: "patient" } });
     return { demoted: res.count > 0, numbers };

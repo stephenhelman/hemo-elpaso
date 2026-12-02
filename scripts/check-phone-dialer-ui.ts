@@ -48,7 +48,7 @@ test("who may call from which screen; outcomes by purpose; provider statuses; cl
 
 // ── the controller, with stand-ins ────────────────────────────────────────────────────────────────────────────
 const summary = (o: Partial<CallSummary> = {}): CallSummary => ({
-  callId: "c1", callSid: SID, mode: "browser", purpose: "verification", householdId: "h1", memberId: null, eventId: null, name: TARGET.name,
+  callId: "c1", callSid: SID, mode: "browser", purpose: "verification", householdId: "h1", voicemailId: null, memberId: null, eventId: null, name: TARGET.name,
   stage: "ended", dialed: true, dialStatus: "completed", durationSeconds: 42, outcome: null, ...o,
 });
 const tick = () => new Promise((r) => setImmediate(r));
@@ -327,9 +327,9 @@ test("reviewers never receive health information: the dialer's queries name no h
   }
 });
 
-test("the dialer is wired in twice and nowhere else: the call list and the review queue", () => {
+test("the dialer is wired in three places and nowhere else: the call list, the review queue and the callbacks page", () => {
   const users = walk("src").filter((f) => f.endsWith(".tsx") && !f.startsWith("src/components/dialer") && /<CallButton\b/.test(readFileSync(f, "utf8"))).sort();
-  assert.deepEqual(users, ["src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx"]);
+  assert.deepEqual(users, ["src/app/admin/callbacks/CallbacksClient.tsx", "src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx"]);
   const layout = readFileSync("src/app/admin/layout.tsx", "utf8");
   assert.match(layout, /admin\.can\("canUseDialer"\) && \(await isFeatureEnabled\("phone_dialer"\)\)/);
   assert.match(layout, /ownPhone=\{duty \? maskNumber\(duty\) : null\}/, "only the masked number reaches the page");

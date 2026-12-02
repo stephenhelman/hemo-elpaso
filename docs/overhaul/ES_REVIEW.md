@@ -2590,3 +2590,19 @@ Added to the end of EVERY phone-menu notice: duty, hours, backups, submit, appro
 | --- | --- | --- |
 | Switch off | The phone line still plays today's menu; this takes effect when the New phone menu switch is turned on. | La línea telefónica sigue con el menú actual; esto se aplica cuando se active el interruptor «Nuevo menú telefónico». |
 | Switch on | The phone line plays the new menu: this applies from the next call. | La línea telefónica reproduce el menú nuevo: esto se aplica desde la próxima llamada. |
+
+### Callbacks (`feat/phone-callbacks`): new Spanish strings to review
+
+Voicemail page (President and Vice President), the Callbacks page, the call bar, the permissions note, the email and the menu-label help. Source files: `src/app/admin/voicemails/VoicemailsClient.tsx` (`cb`), `src/translation/callbacks.ts`, `src/translation/dialer.ts`, `src/lib/permission-rules.ts` (`DIALER_ASSIGNEE_NOTE`), `src/lib/phone/callbacks.ts` (email), `src/translation/phoneMenuEdit.ts` (`labelHelp`).
+
+| English | Spanish |
+| --- | --- |
+| Assign callback / Change person / Cancel assignment | Asignar devolución de llamada / Cambiar persona / Cancelar asignación |
+| Callback: {who} · {n} of {max} tries used | Devolución de llamada: {who} · {n} de {max} intentos |
+| no result recorded | sin resultado registrado |
+| Callbacks (page) | Devoluciones de llamada |
+| Left a message (result) | Dejé un mensaje (assignee) / Dejó un mensaje (officers' list) |
+| A callback is waiting / A callback is waiting for you. Sign in to see it: | Hay una devolución de llamada pendiente / Tiene una devolución de llamada pendiente. Inicie sesión para verla: |
+| Callback assignees can dial only the callbacks assigned to them. | Quienes reciben una devolución de llamada solo pueden marcar las que se les asignan. |
+| Board members returning calls may see this label. Describe the line, not a health topic. | Los miembros de la junta que devuelven llamadas pueden ver esta etiqueta. Describa la línea, no un tema de salud. |
+

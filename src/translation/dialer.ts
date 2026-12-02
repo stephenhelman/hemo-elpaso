@@ -38,6 +38,7 @@ export const PURPOSE_TEXT: Record<DialPurpose, Both> = {
   invitation: { en: "Invitation call", es: "Llamada de invitación" },
   confirmation: { en: "Confirmation call", es: "Llamada de confirmación" },
   verification: { en: "Registration review call", es: "Llamada de revisión de registro" },
+  callback: { en: "Callback", es: "Devolución de llamada" },
 };
 
 export const OUTCOME_TEXT: Record<DialOutcome, Both> = {
@@ -47,6 +48,18 @@ export const OUTCOME_TEXT: Record<DialOutcome, Both> = {
   NO_ANSWER: { en: "No answer", es: "No contestaron" },
   WRONG_NUMBER: { en: "Wrong number", es: "Número equivocado" },
   CALLBACK_NEEDED: { en: "Call back later", es: "Llamar más tarde" },
+};
+
+/** What the result buttons say. A callback says "message" (it is not necessarily a voicemail box). */
+export const outcomeLabel = (purpose: DialPurpose, outcome: DialOutcome, locale: "en" | "es"): string =>
+  purpose === "callback" && outcome === "VOICEMAIL"
+    ? { en: "Left a message", es: "Dejé un mensaje" }[locale]
+    : OUTCOME_TEXT[outcome][locale];
+
+/** A callback that was not made because the checks failed just before dialing. */
+export const CALLBACK_REFUSED: Both = {
+  en: "No call was made: this callback can’t be made now (it may have been taken back, or it is no longer yours). Reload the page.",
+  es: "No se llamó: esta devolución de llamada ya no se puede hacer (quizá se retiró o ya no es suya). Recargue la página.",
 };
 
 export const END_TEXT: Record<EndReason, Both> = {
@@ -86,4 +99,8 @@ export const PROBLEM_TEXT: Record<Problem, Both> = {
   unsupported: { en: "This browser can’t make calls. Open the site in Safari or Chrome.", es: "Este navegador no puede hacer llamadas. Abra el sitio en Safari o Chrome." },
   connection: { en: "The call couldn’t connect. Check your internet connection and try again.", es: "No se pudo conectar la llamada. Revise su conexión a internet e intente de nuevo." },
   network: { en: "The website couldn’t be reached. Check your connection.", es: "No se pudo comunicar con el sitio web. Revise su conexión." },
+  not_assigned: { en: "This callback is no longer yours to make. Reload the page.", es: "Esta devolución de llamada ya no le corresponde. Recargue la página." },
+  callback_limit: { en: "All 3 tries were used. Return this to the President or Vice President.", es: "Se usaron los 3 intentos. Devuélvala a la presidencia o a la vicepresidencia." },
+  callback_busy: { en: "A call for this callback is still going. Wait for it to end.", es: "Todavía hay una llamada en curso para esta devolución. Espere a que termine." },
+  no_callback_number: { en: "This number can’t be called from the website. Return this to the President or Vice President.", es: "A este número no se puede llamar desde el sitio web. Devuélvala a la presidencia o a la vicepresidencia." },
 };

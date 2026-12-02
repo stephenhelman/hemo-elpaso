@@ -126,14 +126,15 @@ export async function startCall(actor: DialerActor, input: unknown, deps: Dialer
 export async function callSummary(actor: DialerActor, callId: string, now = new Date()): Promise<{ ok: true; call: CallSummary } | Failure> {
   if (!actor.can("canUseDialer")) return fail("forbidden");
   const row = id(callId) ? await prisma.phoneCall.findFirst({ where: { id: callId, userId: actor.id } }) : null;
-  if (!row) return fail("not_found");
+  // a callback has its own route and its own check (./callback.ts); this one is for the permission-based calls
+  if (!row?.householdId) return fail("not_found");
   const purpose = row.purpose as DialPurpose;
   if (!canDialFor(actor.can, purpose)) return fail("forbidden");
   const overdue = now.getTime() - row.createdAt.getTime() > (row.dialedAt ? DIALED_GIVE_UP_MS : NOT_DIALED_GIVE_UP_MS);
   return {
     ok: true,
     call: {
-      callId: row.id, callSid: row.callSid, mode: row.mode === "phone" ? "phone" : "browser", purpose, householdId: row.householdId, memberId: row.memberId, eventId: row.eventId,
+      callId: row.id, callSid: row.callSid, mode: row.mode === "phone" ? "phone" : "browser", purpose, householdId: row.householdId, voicemailId: null, memberId: row.memberId, eventId: row.eventId,
       name: await targetName(row.householdId, row.memberId),
       stage: row.endedAt || overdue ? "ended" : row.answeredAt ? "connected" : row.dialedAt ? "calling" : "waiting",
       dialed: !!row.dialedAt, dialStatus: isDialStatus(row.dialStatus) ? row.dialStatus : null, durationSeconds: row.durationSeconds,
@@ -156,7 +157,8 @@ export async function saveOutcome(actor: DialerActor, input: unknown, now = new 
   if (!id(callSid) || !id(householdId)) return fail("bad_request");
   if (!actor.can("canUseDialer")) return fail("forbidden");
   const row = await prisma.phoneCall.findFirst({ where: { callSid, userId: actor.id, householdId } });
-  if (!row) return fail("not_found");
+  if (!row?.householdId) return fail("not_found");
+  const household = row.householdId;
   const purpose = row.purpose as DialPurpose;
   if (!canDialFor(actor.can, purpose)) return fail("forbidden");
   if (!isOutcomeFor(purpose, outcome)) return fail("bad_request");
@@ -165,8 +167,10 @@ export async function saveOutcome(actor: DialerActor, input: unknown, now = new 
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.phoneCall.updateMany({ where: { id: row.id, outcome: null }, data: { outcome, outcomeAt: now } });
       if (claimed.count !== 1) throw new AlreadySaved();
-      if (purpose !== "verification") {
-        const logged = await logCall({ eventId: row.eventId!, patientId: row.householdId, purpose, outcome, adminId: actor.id, source: "dialer", providerCallId: callSid }, tx);
+      // only a call list call becomes an invitation call log entry (a review result stays on the call record, and a
+      // callback never touches an event)
+      if (purpose === "invitation" || purpose === "confirmation") {
+        const logged = await logCall({ eventId: row.eventId!, patientId: household, purpose, outcome, adminId: actor.id, source: "dialer", providerCallId: callSid }, tx);
         if (!logged.ok) throw new Gone();
       }
       await audit({

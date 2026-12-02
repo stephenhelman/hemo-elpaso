@@ -14,6 +14,7 @@ import { phoneDialerOn } from "@/lib/phone/system";
 import { prompt, prompts } from "@/lib/phone/prompts";
 import type { VoiceTwiml } from "@/lib/twilio/twiml";
 import { loadActor } from "./actor";
+import { callbackNumber } from "./callback";
 import { resolveTarget } from "./target";
 import { MAX_DIAL_SECONDS, RING_FAMILY_SECONDS, START_TTL_MS, canDialFor, finalStatus, twilioIdentity, type DialPurpose, type DialStatus } from "./rules";
 
@@ -38,8 +39,11 @@ async function bind(row: PhoneCall, callSid: string, now: Date): Promise<boolean
 /** May this call still be made? The number to dial, or null. */
 async function stillAllowed(row: PhoneCall, deps: WebhookDeps): Promise<string | null> {
   if (!row.userId || !(await (deps.switchOn ?? phoneDialerOn)())) return null;
+  // a callback is allowed by its assignment (and the person still being eligible), read fresh, never by a permission
+  if (row.purpose === "callback") return row.voicemailId ? callbackNumber(row.userId, row.voicemailId) : null;
   const actor = await loadActor(row.userId);
   if (!actor || !canDialFor(actor.can, row.purpose as DialPurpose)) return null;
+  if (!row.householdId) return null; // only a callback has none, and it is never allowed here (canDialFor)
   const target = await resolveTarget(row.householdId, row.memberId);
   return target.ok ? target.number : null;
 }

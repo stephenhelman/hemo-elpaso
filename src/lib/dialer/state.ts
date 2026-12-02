@@ -13,7 +13,10 @@
 import type { CallSummary, DialError, DialOutcome, DialPurpose, DialStatus, LineKind } from "./rules";
 
 export interface CallTarget {
-  householdId: string;
+  /** Every purpose but a callback. */
+  householdId?: string;
+  /** A callback: the voicemail it returns (an id; the number never reaches the browser). */
+  voicemailId?: string;
   /** An adult household member, called on their own number. */
   memberId?: string;
   purpose: DialPurpose;
@@ -88,6 +91,6 @@ export const isFree = (s: DialerState): boolean => !s || (!isLive(s) && !s.parti
 
 /** A party rebuilt from the server's record (after the page was reloaded). */
 export const partyFromSummary = (key: string, c: CallSummary): Party => ({
-  ...newParty(key, { householdId: c.householdId, purpose: c.purpose, name: c.name, ...(c.memberId ? { memberId: c.memberId } : {}), ...(c.eventId ? { eventId: c.eventId } : {}) }),
+  ...newParty(key, { purpose: c.purpose, name: c.name, ...(c.householdId ? { householdId: c.householdId } : {}), ...(c.voicemailId ? { voicemailId: c.voicemailId } : {}), ...(c.memberId ? { memberId: c.memberId } : {}), ...(c.eventId ? { eventId: c.eventId } : {}) }),
   callId: c.callId, callSid: c.callSid, status: "ended", end: c.dialStatus ?? "ended", durationSeconds: c.durationSeconds, recordable: c.dialed && !c.outcome,
 });
