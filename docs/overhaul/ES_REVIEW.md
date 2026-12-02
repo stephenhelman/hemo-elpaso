@@ -2617,3 +2617,11 @@ Voicemail page (President and Vice President), the Callbacks page, the call bar,
 | `translation/phoneMenuReview.ts` (version history) | Approved by the Vice President before launch | Aprobado por la vicepresidencia antes del lanzamiento |
 | `translation/phoneMenuReview.ts` (review page, about the current version) | Version {number}: {mark}. | Versión {number}: {mark}. |
 | `lib/phone/menu/notify.ts` (added to the approval email) | Approved by the Vice President before launch. | Aprobado por la vicepresidencia antes del lanzamiento. |
+
+## Links in event descriptions: the hint (fix/event-link-hint-i18n)
+
+**NEEDS REVIEW.** Written in usted. Shown under Description on the new-event and edit-event forms.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/adminPages.ts` (`descriptionLinkHint`) | To add a link, type [link text](https://example.org). Email and phone links use mailto: and tel:. | Para agregar un enlace, escriba [texto del enlace](https://example.org). Para correo y teléfono use mailto: y tel:. |
