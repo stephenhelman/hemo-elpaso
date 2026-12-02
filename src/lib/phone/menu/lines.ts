@@ -32,8 +32,8 @@ export function inheritedFrom(optionId: string, lang: MenuLang): OptionKey | nul
   return optionId === "officer" ? "officer" : null;
 }
 
-/** The three rows as stored; undefined = no row. */
-export interface LineSources { routing: unknown; duty: unknown; hours: unknown }
+/** The rows as stored; undefined = no row. `backups` (./backups.ts) is read by the call flow and the editor, not by lineSettings. */
+export interface LineSources { routing: unknown; duty: unknown; hours: unknown; backups: unknown }
 
 /** menu: set for the new menu. inherited: today's menu. none: never set. damaged: stored but unreadable. */
 export type LineSource = "menu" | "inherited" | "none" | "damaged";

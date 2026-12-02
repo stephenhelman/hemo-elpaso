@@ -67,7 +67,7 @@ export default async function PhoneMenuEditPage() {
         </>
       )}
 
-      <LineSettingsPanel lines={view.lines} numbers={view.numbers} locale={locale} />
+      <LineSettingsPanel lines={view.lines} numbers={view.numbers} people={view.people} locale={locale} />
     </div>
   );
 }

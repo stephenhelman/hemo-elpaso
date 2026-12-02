@@ -362,7 +362,7 @@ const today = (): Routing => ({
   numbers: [num("a", "ann", "+19155550181"), num("b", "bo", "+19155550182"), num("c", "cy", "+19155550183"), num("u", "ann", "+19155550184", false)],
   options: { events: { numberId: "a", hours: monday }, spanish: { numberId: "b", hours: tuesday }, officer: { numberId: "c", hours: null } },
 });
-const sources = (o: Partial<LineSources> = {}): LineSources => ({ routing: today(), duty: undefined, hours: undefined, ...o });
+const sources = (o: Partial<LineSources> = {}): LineSources => ({ routing: today(), duty: undefined, hours: undefined, backups: undefined, ...o });
 
 test("lines: version 1's lines follow today's menu until they have their own setting", () => {
   assert.deepEqual([["events", "en"], ["events", "es"], ["officer", "en"], ["officer", "es"], ["o_new", "en"]].map(([id, l]) => inheritedFrom(id, l as "en" | "es")), ["events", "spanish", "officer", "officer", null]);
@@ -683,7 +683,7 @@ test("drafts: start from a version, one at a time; every save is a new revision;
 const line = async (optionId: string, lang: "en" | "es") => {
   const rows = await prisma.appSetting.findMany({ where: { key: { in: KEYS } } });
   const v = (k: string) => rows.find((r) => r.key === k)?.value;
-  return lineSettings({ routing: v(ROUTING_KEY), duty: v(MENU_DUTY_KEY), hours: v(MENU_HOURS_KEY) }, optionId, lang);
+  return lineSettings({ routing: v(ROUTING_KEY), duty: v(MENU_DUTY_KEY), hours: v(MENU_HOURS_KEY), backups: undefined }, optionId, lang);
 };
 
 test("duty: a side only takes an owner tagged with its language; each change is audited and emailed to four officers", async () => {
@@ -1450,7 +1450,7 @@ test("the test routes load no module that dials, records, emails or reads famili
 
 test("every admin route of the menu asks for a permission first, and the settings ones for canManagePhoneRouting", () => {
   const files = walk("src/app/api/admin/settings/phone-menu").sort();
-  assert.deepEqual(files.map((f) => f.split("phone-menu/")[1]), ["approve/route.ts", "draft/route.ts", "duty/route.ts", "hours/route.ts", "reject/route.ts", "rollback/route.ts", "submit/route.ts", "test-number/route.ts", "test-number/verify/route.ts", "test/route.ts", "withdraw/route.ts"]);
+  assert.deepEqual(files.map((f) => f.split("phone-menu/")[1]), ["approve/route.ts", "backups/route.ts", "draft/route.ts", "duty/route.ts", "hours/route.ts", "reject/route.ts", "rollback/route.ts", "submit/route.ts", "test-number/route.ts", "test-number/verify/route.ts", "test/route.ts", "withdraw/route.ts"]);
   for (const f of files.filter((x) => !/\/(approve|reject|rollback)\//.test(x))) {
     const src = readFileSync(f, "utf8");
     const handlers = Array.from(src.matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g));

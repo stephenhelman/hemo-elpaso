@@ -12,7 +12,7 @@ import { prisma } from "@/lib/db";
 import { emailDomain } from "@/lib/site";
 import { hoepNumber } from "@/lib/twilio/config";
 import { maskNumber } from "@/lib/twilio/mode";
-import { checkHours } from "./definitions";
+import { checkHours, type Routing } from "./definitions";
 import { NO_SETTINGS, orgEmailChanged, ringGaps, ringNumber, type Gap, type MemberFacts, type MemberSettings } from "./eligibility";
 import { notifyEligibilityCleared } from "./notify";
 import { boardPeople, readRouting, unverifyNumbersOf } from "./store";
@@ -46,6 +46,35 @@ export async function memberFacts(userId: string, db: Db = prisma) {
     hasNumber: !!ringNumber(routing, userId, settings.ringNumberId, hoepNumber()),
   };
   return { settings, facts, signedAt: pledge?.signedAt ?? null, routing };
+}
+
+/** What the line needs of one person: the facts, and which of their numbers they chose to be rung on. */
+export interface Member { facts: MemberFacts; ringNumberId: string | null }
+
+/**
+ * memberFacts for several people at once, in two queries however many (a call must not wait between legs). `routing` and
+ * `boardIds` are what the caller has already read.
+ */
+export async function memberFactsMany(ids: readonly string[], routing: Routing, boardIds: ReadonlySet<string>, db: Db = prisma): Promise<Map<string, Member>> {
+  const wanted = Array.from(new Set(ids));
+  const out = new Map<string, Member>();
+  if (!wanted.length) return out;
+  const [rows, pledges] = await Promise.all([
+    db.phoneMember.findMany({ where: { patientId: { in: wanted } } }),
+    db.confidentialityPledge.findMany({ where: { patientId: { in: wanted }, version: PLEDGE_VERSION, voidedAt: null }, select: { patientId: true } }),
+  ]);
+  const hoep = hoepNumber();
+  for (const id of wanted) {
+    const settings = readSettings(rows.find((r) => r.patientId === id) ?? null);
+    out.set(id, {
+      ringNumberId: settings.ringNumberId,
+      facts: {
+        speaksEn: settings.speaksEn, speaksEs: settings.speaksEs, available: settings.available, hours: settings.hours,
+        onBoard: boardIds.has(id), pledged: pledges.some((p) => p.patientId === id), hasNumber: !!ringNumber(routing, id, settings.ringNumberId, hoep),
+      },
+    });
+  }
+  return out;
 }
 
 /** What the "My phone" page is given about the signed-in person. Numbers leave the server MASKED. */
