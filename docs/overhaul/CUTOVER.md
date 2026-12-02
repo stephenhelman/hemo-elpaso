@@ -234,6 +234,12 @@ failure is a reason not to switch on in production.
 That one switch covers the dialer AND callbacks (there is no separate callbacks toggle). The Privacy Policy sentence
 "Returning your call" appears with it. So:
 
+- [ ] **Everyone who dials or can be rung has signed pledge version 2** (Admin → My phone). Version 1 signatures no longer
+      count: until then they can't call, and the new menu doesn't ring them.
+- [ ] If the permission matrix was ever saved in production, tick Member at Large for Call families from the website.
+- [ ] One live call by a Member at Large from Admin → Call list, with the browser's Network and WebSocket frames searched
+      for the family's number: nothing.
+- [ ] Migration `20261213120000_call_list_view_audit` is applied in production.
 - [ ] **The callbacks branch (`feat/phone-callbacks`) is merged and tested** (the checklist below passed on the development
       subaccount), before the switch goes on in production.
 - [ ] `npm run check:phone-callbacks` and `npm run check:all` pass on the deployed commit; `check:phone-fixed` is unchanged.

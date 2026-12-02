@@ -29,7 +29,7 @@ Log the completion date. If anything couldn't be done (for example, a copy held 
 
 Do all four, then switch "Phone line" on.
 
-1. **Everyone who can be rung has signed the current pledge:** each duty-number owner, each backup, and whoever holds the
+1. **Everyone who can be rung has signed the current pledge (version 2):** each duty-number owner, each backup, and whoever holds the
    fallback number (`TWILIO_FALLBACK_NUMBER`). The site cannot check the fallback number's holder, and today's fixed menu
    and the fallback do **not** check the pledge at all.
 2. **The New phone menu switch is ON with an approved version.** Otherwise do step 1 by hand for every number in
@@ -212,8 +212,15 @@ The site cannot tell that the person behind the account changed, so this step is
 
 ## Calls from the website: day to day
 
-- Who: the President and Vice President; the Secretary and Treasurer only if admin@ gives them the permission (Settings →
-  Permissions). Reviewers call from the registration review queue and see contact details only, never health information.
+- Who: the President, Vice President and Member at Large by default; admin@ can give any board role the permission
+  (Settings → Permissions → "Call families from the website").
+- **First sign the confidentiality pledge** (Admin → My phone). Without the current version the site refuses to call,
+  officers included. A new pledge version means signing again.
+- Where: board members who don't manage events call from Admin → **Call list**: families to invite or confirm, with no
+  phone numbers. The President and Vice President can also call from an event's invitation call list.
+- Events aimed at a condition, a severity or people with inhibitors are called only by the President or Vice President,
+  because being on that list says something about a family's health. Draft and past events can't be called either.
+- Registration review calls: officers with review access only. They see contact details, never health information.
 - Call only from the site for HOEP business. It shows HOEP's number and records who called, when and the result. Calls are
   not recorded; don't record them yourself.
 - The site refuses a household without current contact consent. If a family asks not to be called, record the withdrawal on

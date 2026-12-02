@@ -89,6 +89,23 @@ test("the phone paragraphs and rows added or changed in v3: in the draft word fo
   }
 });
 
+test("board calls about events: what callers see, its own paragraph under Who can see it, behind the dialer switch, in the draft too", () => {
+  const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
+  for (const [lang, section, calls, own] of [
+    ["en", /^Only HOEP board members who need it for their role/, [/first signs a confidentiality pledge/, /other than the President, Vice President, Secretary and Treasurer call only about events/, /not your phone number or health information/, /Only the President or Vice President call about events meant for people with a particular diagnosis/], /^\{STATUS:phone_dialer\} Board members who call you about an event see your name, your language, the number of people in your household and the event\.$/],
+    ["es", /^Solo los miembros de la junta de HOEP que la necesitan/, [/firman antes un compromiso de confidencialidad/, /solo llaman sobre eventos/, /pero no su número de teléfono ni información de salud/, /Solo la presidencia o la vicepresidencia llaman sobre eventos dirigidos a personas con un diagnóstico en particular/], /^\{STATUS:phone_dialer\} Los miembros de la junta que le llaman sobre un evento ven su nombre, su idioma, el número de personas en su hogar y el evento\.$/],
+  ] as const) {
+    const all = units.filter((u) => u.doc === "privacy" && u.lang === lang);
+    const board = all.find((u) => /^\*\*(Calls from our board|Llamadas de nuestra junta)\./.test(u.text))!;
+    for (const re of calls) assert.match(board.text, re);
+    const at = all.findIndex((u) => section.test(u.text));
+    assert.deepEqual(all[at].features, [], `${lang}: the existing paragraph stays always on`);
+    assert.match(all[at + 1].text, own);
+    assert.deepEqual(all[at + 1].features, ["phone_dialer"], lang);
+    assert.ok(draft.includes(all[at + 1].text) && draft.includes(board.text), `${lang}: the draft and the page say the same`);
+  }
+});
+
 test("counting actions: one paragraph in each language, right after website visits, behind its switch, in the draft too", () => {
   const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
   const cases = [

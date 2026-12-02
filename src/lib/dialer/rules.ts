@@ -30,13 +30,17 @@ export const outcomesFor = (purpose: DialPurpose): readonly DialOutcome[] =>
   purpose === "verification" ? VERIFICATION_OUTCOMES : purpose === "callback" ? CALLBACK_OUTCOMES : CALL_OUTCOMES;
 export const isOutcomeFor = (purpose: DialPurpose, v: unknown): v is DialOutcome => (outcomesFor(purpose) as readonly unknown[]).includes(v);
 
-/** The dialer AND the screen the call is made from: the call list needs canManageEvents, the review queue a review permission. */
-export function canDialFor(can: (p: Permission) => boolean, purpose: DialPurpose): boolean {
+/**
+ * May this person make this kind of call? Always the dialer permission. A review (verification) call also needs an officer
+ * with review access. Invitation and confirmation calls are further limited by the event: mayDialEvent (./caller-list.ts).
+ * The current confidentiality pledge is asked separately (./actor.ts), at the token, the start and before dialing.
+ */
+export function canDialFor(can: (p: Permission) => boolean, officer: boolean, purpose: DialPurpose): boolean {
   // The ONE exception to "only canUseDialer holders dial": a callback assignee dials that one voicemail's number. It is
   // authorized by the assignment (lib/dialer/callback.ts callbackAccess), so no permission, held or not, ever allows it here.
   if (purpose === "callback") return false;
   if (!can("canUseDialer")) return false;
-  return purpose === "verification" ? can("canManageUsers") || can("canReviewRegistrations") : can("canManageEvents");
+  return purpose === "verification" ? officer && (can("canManageUsers") || can("canReviewRegistrations")) : true;
 }
 
 /**
@@ -91,7 +95,7 @@ export const twilioIdentity = (userId: string) => userId.replace(/[^A-Za-z0-9_]/
 export const DIAL_ERRORS = [
   "bad_request", "forbidden", "dialer_off", "not_found", "merged", "no_consent", "no_phone", "bad_number", "not_in_queue",
   "not_on_call_list", "no_duty_number", "rate_limited", "not_configured", "call_failed", "not_dialed", "already_saved",
-  "not_assigned", "callback_limit", "callback_busy", "no_callback_number",
+  "not_assigned", "callback_limit", "callback_busy", "no_callback_number", "no_pledge",
 ] as const;
 export type DialError = (typeof DIAL_ERRORS)[number];
 export const isDialError = (v: unknown): v is DialError => (DIAL_ERRORS as readonly unknown[]).includes(v);

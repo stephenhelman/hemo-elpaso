@@ -10,9 +10,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import {
-  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, PERMISSION_CATALOG, PERMISSION_KEYS, ROLE_KEYS, ROLE_PERMISSIONS, type Matrix, type Permission,
+  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, OFFICER_ROLES, PERMISSION_CATALOG, PERMISSION_KEYS, ROLE_KEYS, ROLE_PERMISSIONS, type Matrix, type Permission,
 } from "../src/lib/permission-catalog";
-import { DIALER_ASSIGNEE_NOTE, applyLocks, cellLock, resolveMatrix, validateMatrix, matrixToCells } from "../src/lib/permission-rules";
+import { DIALER_ASSIGNEE_NOTE, DIALER_ROLES_NOTE, applyLocks, cellLock, resolveMatrix, validateMatrix, matrixToCells } from "../src/lib/permission-rules";
 import { canDialFor } from "../src/lib/dialer/rules";
 import { changeMatrix } from "../src/lib/permission-matrix/change";
 import { resolvePermissions } from "../src/lib/permissions";
@@ -27,23 +27,23 @@ test("canViewPHI and canReviewVerification: PRESIDENT and VICE_PRESIDENT only", 
   assert.deepEqual(holders(DEFAULT_MATRIX, "canReviewVerification"), ["PRESIDENT", "VICE_PRESIDENT"]);
 });
 
-test("canUseDialer: not health data; President and VP by default; only the Secretary and Treasurer may be added", () => {
+test("canUseDialer: not health data; President, VP and Member at Large by default; any board role may hold it, admin never", () => {
   assert.equal(phi.includes("canUseDialer"), false);
-  assert.deepEqual(holders(DEFAULT_MATRIX, "canUseDialer"), ["PRESIDENT", "VICE_PRESIDENT"]);
-  for (const r of ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"] as const) assert.equal(cellLock(r, "canUseDialer"), null, r);
-  assert.deepEqual(cellLock("ADMIN", "canUseDialer"), { reason: "admin_no_data", value: false });
-  for (const r of ROLE_KEYS.filter((x) => !["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER", "ADMIN"].includes(x))) {
-    assert.deepEqual(cellLock(r, "canUseDialer"), { reason: "four_officers", value: false }, r);
-    const m = clone(DEFAULT_MATRIX); m[r].push("canUseDialer");
-    assert.equal(validateMatrix(m).ok, false, r);
-    assert.equal(resolveMatrix([{ role: r, permission: "canUseDialer", granted: true }])[r].includes("canUseDialer"), false, r);
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canUseDialer"), ["BOARD_MEMBER_AT_LARGE", "PRESIDENT", "VICE_PRESIDENT"]);
+  for (const r of ROLE_KEYS.filter((x) => x !== "ADMIN")) {
+    assert.equal(cellLock(r, "canUseDialer"), null, r);
+    const m = clone(DEFAULT_MATRIX); if (!m[r].includes("canUseDialer")) m[r].push("canUseDialer");
+    assert.equal(validateMatrix(m).ok, true, r);
+    // holding it gives nothing about health, and no event management
+    const perms = resolvePermissions("board", [r], m);
+    if (r !== "PRESIDENT" && r !== "VICE_PRESIDENT") for (const p of phi) assert.equal(perms.has(p), false, `${r} ${p}`);
   }
-  const m = clone(DEFAULT_MATRIX); m.SECRETARY.push("canUseDialer"); m.TREASURER.push("canUseDialer");
-  assert.equal(validateMatrix(m).ok, true);
-  // assigning it gives a reviewer no health information
-  const secretary = resolvePermissions("board", ["SECRETARY"], validateMatrix(m).ok ? m : DEFAULT_MATRIX);
-  assert.ok(secretary.has("canUseDialer"));
-  for (const p of phi) assert.equal(secretary.has(p), false, p);
+  assert.deepEqual(cellLock("ADMIN", "canUseDialer"), { reason: "admin_no_data", value: false });
+  const toAdmin = clone(DEFAULT_MATRIX); toAdmin.ADMIN.push("canUseDialer");
+  assert.equal(validateMatrix(toAdmin).ok, false);
+  assert.equal(resolveMatrix([{ role: "ADMIN", permission: "canUseDialer", granted: true }]).ADMIN.includes("canUseDialer"), false);
+  assert.equal(resolvePermissions("admin", ["BOARD_MEMBER_AT_LARGE"], DEFAULT_MATRIX).has("canUseDialer"), false, "the settings account, even with a board role");
+  assert.deepEqual([...OFFICER_ROLES], ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"]);
 });
 
 test("every phi permission is held only by PRESIDENT / VICE_PRESIDENT in the defaults", () => {
@@ -249,10 +249,11 @@ test("the callbacks exception to canUseDialer is exactly four routes, each handi
     assert.ok(/from "@\/lib\/dialer\/callback"/.test(src) && !src.includes("canUseDialer"), f);
   }
   // the permission-based dialing rule still refuses a callback for everyone
-  assert.equal(canDialFor(() => true, "callback"), false);
+  assert.equal(canDialFor(() => true, true, "callback"), false);
   // and the exception is written down where the rule is
   assert.match(readFileSync("src/lib/permission-rules.ts", "utf8"), /NAMED EXCEPTION \(callbacks/);
   assert.equal(DIALER_ASSIGNEE_NOTE.en, "Callback assignees can dial only the callbacks assigned to them.");
   assert.ok(DIALER_ASSIGNEE_NOTE.es.length > 10);
-  assert.match(readFileSync("src/app/admin/settings/permissions/page.tsx", "utf8"), /DIALER_ASSIGNEE_NOTE\[locale\]/);
+  assert.equal(DIALER_ROLES_NOTE.en, "Board members who aren’t officers can call only from the event call list, after signing the pledge.");
+  assert.match(readFileSync("src/app/admin/settings/permissions/page.tsx", "utf8"), /\$\{DIALER_ROLES_NOTE\[locale\]\} \$\{DIALER_ASSIGNEE_NOTE\[locale\]\}/);
 });

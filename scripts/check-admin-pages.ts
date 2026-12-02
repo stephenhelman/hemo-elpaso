@@ -25,7 +25,7 @@ import "./_load-env";
 import assert from "node:assert/strict";
 import { test, before, after } from "node:test";
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync, rmSync } from "node:fs";
 import { createHmac, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join } from "node:path";
@@ -40,6 +40,7 @@ import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
 import { CLIENT_REPORT_LIMIT } from "../src/lib/flyers/client-report";
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { readR2Config } from "../src/lib/r2-config";
+import { restoreFlag, saveFlag, setFlag } from "./_phone-flag";
 
 const require_ = createRequire(join(process.cwd(), "package.json"));
 // jose is the Auth0 SDK's own dependency (the session cookie is a JWE made with it)
@@ -67,7 +68,7 @@ async function cookieFor(sub: string, email: string) {
 }
 const get = (path: string, cookie: string) => fetch(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
 
-async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY") {
+async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY" | "BOARD_MEMBER_AT_LARGE" | "EVENTS_COORDINATOR") {
   const email = `${tag}.${role.toLowerCase()}@${domain}`;
   const p = await prisma.patient.create({
     data: {
@@ -120,6 +121,8 @@ before(async () => {
   secretary = await boardPerson("SECRETARY");
   vicePresident = await boardPerson("VICE_PRESIDENT");
 
+  // a permission grid cached by an earlier run must not answer for this one
+  rmSync(".next/cache/fetch-cache", { recursive: true, force: true });
   server = spawn("npx", ["next", "start", "-p", String(PORT)], { env: { ...process.env, ...PHONE_ENV, ...STORAGE_ENV, AUTH0_BASE_URL: BASE, PORT: String(PORT) }, stdio: ["ignore", "pipe", "pipe"] });
   server.stdout!.on("data", (d) => (serverLog += d));
   server.stderr!.on("data", (d) => (serverLog += d));
@@ -482,7 +485,7 @@ test("production build: My phone is each board member's own; admin@ has none; a 
     },
   });
   patients.push(own.id);
-  await prisma.confidentialityPledge.create({ data: { patientId: own.id, version: PLEDGE_VERSION, language: "en", signedName: "Own Check" } });
+  await prisma.confidentialityPledge.create({ data: { patientId: own.id, version: PLEDGE_VERSION, language: "en", signedName: "Own Check", personName: `Own ${tag}` } });
   const edit = (to: string) => send("PATCH", `/api/admin/patients/${own.id}`, president, { firstName: "Own", lastName: tag, email: to, phone: "+19155550196", language: "en", diagnoses: [] });
   assert.equal((await edit(`${tag}.ownhome@${domain}`)).status, 200);
   assert.equal((await prisma.confidentialityPledge.findFirstOrThrow({ where: { patientId: own.id } })).voidedAt, null, "same address: nothing cleared");
@@ -806,6 +809,55 @@ test("production build: each public page names itself; events added after the bu
 // ── static: a server module may only render a client component, never call or read a client module's other exports ──
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => { const p = join(dir, n); return statSync(p).isDirectory() ? walk(p) : /\.tsx?$/.test(n) ? [p] : []; });
 const isClient = (src: string) => /^\s*(?:(?:\/\/[^\n]*|\/\*[\s\S]*?\*\/)\s*)*["']use client["']/.test(src);
+
+test("production build: Admin → Call list for a Member at Large holds no phone number; nothing without the pledge or with the dialer off", async () => {
+  const atLarge = await boardPerson("BOARD_MEMBER_AT_LARGE");
+  const me = (await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.board_member_at_large@${domain}` } })).id;
+  const family = `Listed${tag}`, digits = "9155550177";
+  const home = await prisma.patient.create({
+    data: {
+      email: null, role: "patient", source: "web", reviewStatus: "approved", familySize: 3, statedDiagnoses: ["hemophilia_a"], primaryDiagnoses: ["hemophilia_a"],
+      contactProfile: { create: { firstName: family, lastName: "Household", phone: `+1${digits}` } },
+      consentRecords: { create: [{ type: "data_and_contact", granted: true, textVersion: "v3", method: "web" }] },
+    },
+  });
+  patients.push(home.id);
+  const event = await prisma.event.create({ data: { slug: `${tag}-calls`, titleEn: `Open ${tag}`, titleEs: `Abierto ${tag}`, eventDate: new Date(Date.now() + 10 * 864e5), location: "Hall", status: "published", category: "FAMILY_SUPPORT" } });
+  await prisma.invitation.create({ data: { eventId: event.id, patientId: home.id, tokenHash: `${tag}-calls`, status: "pending" } });
+  const coordinator = await boardPerson("EVENTS_COORDINATOR");
+  const flag = await saveFlag("phone_dialer");
+  const page = async (cookie: string) => {
+    const res = await get(`/admin/call-list?event=${event.id}`, cookie);
+    const html = await res.text();
+    notBroken(html, "call-list");
+    for (const form of [digits, "915-555-0177", "(915) 555-0177", "555-0177"]) assert.ok(!html.includes(form), `the page holds the number (${form})`);
+    // the organization's own name (logo alt text) is the one place a condition word belongs
+    assert.ok(!/hemophilia|willebrand|diagnos/i.test(html.replace(/<head>[\s\S]*?<\/head>/, "").replaceAll("Hemophilia Outreach of El Paso", "")), "no health information");
+    return { status: res.status, html };
+  };
+  try {
+    await setFlag("phone_dialer", true);
+    const unsigned = await page(atLarge);
+    assert.equal(unsigned.status, 200, serverLog.slice(-1500));
+    assert.ok(unsigned.html.includes("Sign the confidentiality pledge before calling.") && unsigned.html.includes('href="/admin/my-phone"') && !unsigned.html.includes(family), "no pledge: no names");
+
+    await prisma.confidentialityPledge.create({ data: { patientId: me, version: PLEDGE_VERSION, language: "en", signedName: "At Large", personName: `AtLarge ${tag}` } });
+    const shown = await page(atLarge);
+    assert.ok(shown.html.includes(family) && shown.html.includes(`Open ${tag}`) && shown.html.includes("Call only from this page."), "the family is listed");
+    assert.ok(shown.html.includes('href="/admin/call-list"'), "in the menu");
+    assert.ok((await prisma.auditLog.count({ where: { patientId: me, action: "CALL_LIST_VIEWED", resourceId: event.id } })) >= 1);
+
+    await setFlag("phone_dialer", false);
+    const off = await page(atLarge);
+    assert.ok(off.html.includes("Calls from the website are switched off.") && !off.html.includes(family), "switched off: no names");
+
+    await setFlag("phone_dialer", true);
+    assert.ok(!(await page(coordinator)).html.includes(family), "no dialer permission: no page");
+  } finally {
+    await restoreFlag("phone_dialer", flag);
+    await prisma.event.delete({ where: { id: event.id } });
+  }
+});
 
 test("no server module calls or reads a value exported from a \"use client\" module", () => {
   const files = walk("src");

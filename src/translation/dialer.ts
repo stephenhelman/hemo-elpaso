@@ -102,5 +102,6 @@ export const PROBLEM_TEXT: Record<Problem, Both> = {
   not_assigned: { en: "This callback is no longer yours to make. Reload the page.", es: "Esta devolución de llamada ya no le corresponde. Recargue la página." },
   callback_limit: { en: "All 3 tries were used. Return this to the President or Vice President.", es: "Se usaron los 3 intentos. Devuélvala a la presidencia o a la vicepresidencia." },
   callback_busy: { en: "A call for this callback is still going. Wait for it to end.", es: "Todavía hay una llamada en curso para esta devolución. Espere a que termine." },
+  no_pledge: { en: "Sign the confidentiality pledge under My phone, then try again.", es: "Firme el compromiso de confidencialidad en Mi teléfono e intente de nuevo." },
   no_callback_number: { en: "This number can’t be called from the website. Return this to the President or Vice President.", es: "A este número no se puede llamar desde el sitio web. Devuélvala a la presidencia o a la vicepresidencia." },
 };

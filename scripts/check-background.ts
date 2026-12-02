@@ -48,7 +48,7 @@ after(async () => {
   if (!templateWas) await prisma.emailTemplate.deleteMany({ where: { type: TEMPLATE } });
   else await prisma.emailTemplate.update({ where: { type: TEMPLATE }, data: { enabled: templateWas.enabled } });
   await prisma.userIdentity.deleteMany({ where: { auth0Sub: { contains: tag } } });
-  await prisma.confidentialityPledge.deleteMany({ where: { patientId: { in: patients } } });
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: [...patients, ...resources] } }] } });
   await prisma.emailLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { templateType: "ADMIN_CHANGE_NOTICE", sentAt: { gte: startedAt } }] } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });

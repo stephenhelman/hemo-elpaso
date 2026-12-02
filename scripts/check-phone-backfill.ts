@@ -118,6 +118,8 @@ after(async () => {
   for (const row of stored) await prisma.appSetting.create({ data: { key: row.key, value: row.value as Prisma.InputJsonValue } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceType: "PhoneMenuLine", createdAt: { gte: startedAt } }] } });
   await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "ADMIN_CHANGE_NOTICE" } });
+  // pledges outlive their record: removed by hand (found by the tag when the record is already gone)
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });

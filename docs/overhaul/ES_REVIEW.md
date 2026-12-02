@@ -2644,3 +2644,33 @@ Voicemail page (President and Vice President), the Callbacks page, the call bar,
 | File (under src/) | English | Spanish |
 | --- | --- | --- |
 | `translation/adminPages.ts` (`descriptionLinkHint`) | To add a link, type [link text](https://example.org). Email and phone links use mailto: and tel:. | Para agregar un enlace, escriba [texto del enlace](https://example.org). Para correo y teléfono use mailto: y tel:. |
+
+## Board calls about events (feat/dialer-board-members)
+
+**NEEDS REVIEW.** Written in usted. The pledge also waits for the board's approval of the English wording.
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| Policy: Calls from our board (changed) | **Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number, including to return a message you left. Everyone who calls this way first signs a confidentiality pledge. Board members other than the President, Vice President, Secretary and Treasurer call only about events: they see your name, your language, the number of people in your household, the event and how the last call went, not your phone number or health information. Only the President or Vice President call about events meant for people with a particular diagnosis. We keep who called, when and the result, such as reached or left a message. | **Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP, también para devolver un mensaje que usted dejó. Quienes llaman así firman antes un compromiso de confidencialidad. Los miembros de la junta que no ocupan la presidencia, la vicepresidencia, la secretaría ni la tesorería solo llaman sobre eventos: ven su nombre, su idioma, el número de personas en su hogar, el evento y cómo terminó la última llamada, pero no su número de teléfono ni información de salud. Solo la presidencia o la vicepresidencia llaman sobre eventos dirigidos a personas con un diagnóstico en particular. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje. |
+| Policy: Who can see it (new paragraph) | {STATUS:phone_dialer} Board members who call you about an event see your name, your language, the number of people in your household and the event. | {STATUS:phone_dialer} Los miembros de la junta que le llaman sobre un evento ven su nombre, su idioma, el número de personas en su hogar y el evento. |
+| Pledge version 2: intro (`content/legal/pledge.ts`) | I may answer or make calls for Hemophilia Outreach of El Paso. I promise: | Es posible que yo conteste o haga llamadas para Hemophilia Outreach of El Paso. Me comprometo a: |
+| Pledge version 2: first promise (`content/legal/pledge.ts`) | To keep private what I learn from a call or a call list: who called or whom I called, their phone number, what they said, and anything about their health or their family. | Mantener en privado lo que sepa por una llamada o una lista de llamadas: quién llamó o a quién llamé, su número de teléfono, lo que dijo y cualquier cosa sobre su salud o su familia. |
+| Pledge version 2: second promise (`content/legal/pledge.ts`) | To share it only with the President or Vice President, and only what they need to help the person I spoke with. | Compartirlo solo con la presidencia o la vicepresidencia, y solo lo necesario para ayudar a la persona con quien hablé. |
+| Pledge version 2: third promise (`content/legal/pledge.ts`) | Not to record calls, and not to keep anyone’s details from a call or a call list in my own phone, email or messages. | No grabar las llamadas ni guardar en mi propio teléfono, correo o mensajes los datos de nadie que conozca por una llamada o una lista de llamadas. |
+| Pledge version 2: fourth promise (`content/legal/pledge.ts`) | To take and make calls where other people can’t overhear them. | Atender y hacer las llamadas donde otras personas no puedan escucharlas. |
+| Call list: sidebar and title (`translation/callList.ts`) | Call list | Lista de llamadas |
+| Call list: intro (`translation/callList.ts`) | Families to invite or confirm by phone. Call only from this page. | Familias a quienes invitar o confirmar por teléfono. Llame solo desde esta página. |
+| Call list: choose event (`translation/callList.ts`) | Choose an event | Elija un evento |
+| Call list: no events (`translation/callList.ts`) | No events need calls right now. | Ningún evento necesita llamadas por ahora. |
+| Call list: nobody (`translation/callList.ts`) | Nobody to call. | No hay a quién llamar. |
+| Call list: need pledge (`translation/callList.ts`) | Sign the confidentiality pledge before calling. | Firme el compromiso de confidencialidad antes de llamar. |
+| Call list: link (`translation/callList.ts`) | Go to My phone | Ir a Mi teléfono |
+| Call list: switched off (`translation/callList.ts`) | Calls from the website are switched off. | Las llamadas desde el sitio web están desactivadas. |
+| Call list: speaks (`translation/callList.ts`) | Speaks: English / Speaks: Spanish | Habla: inglés / Habla: español |
+| Call list: people (`translation/callList.ts`) | 1 person / {n} people | 1 persona / {n} personas |
+| Call list: purpose (`translation/callList.ts`) | Invite them / Confirm their RSVP | Invítelos / Confirme su asistencia |
+| Call list: attendance (`translation/callList.ts`) | In person / Virtual | En persona / Virtual |
+| Call list: script (`translation/callList.ts`) | When / Where | Cuándo / Dónde |
+| Call list: last call (`translation/callList.ts`) | Last call: {result}, {date} | Última llamada: {result}, {date} |
+| Call bar problem `no_pledge` (`translation/dialer.ts`) | Sign the confidentiality pledge under My phone, then try again. | Firme el compromiso de confidencialidad en Mi teléfono e intente de nuevo. |
+| Permissions page note (`lib/permission-rules.ts`) | Board members who aren’t officers can call only from the event call list, after signing the pledge. | Los miembros de la junta que no son directivos solo pueden llamar desde la lista de llamadas de eventos, después de firmar el compromiso. |

@@ -35,11 +35,17 @@ test("calling hours: 9 a.m. up to 8 p.m. in El Paso, summer and winter", () => {
 
 test("who may call from which screen; outcomes by purpose; provider statuses; client names", () => {
   const can = (...p: Permission[]) => (x: Permission) => p.includes(x);
-  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), "verification"), true);
-  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), "invitation"), false, "a reviewer has no call list");
-  assert.equal(canDialFor(can("canUseDialer", "canManageEvents"), "confirmation"), true);
-  assert.equal(canDialFor(can("canUseDialer", "canManageEvents"), "verification"), false);
-  assert.equal(canDialFor(can("canManageUsers", "canManageEvents", "canReviewRegistrations"), "verification"), false, "the dialer permission is required");
+  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), true, "verification"), true);
+  assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), true, "verification"), true);
+  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations", "canManageUsers"), false, "verification"), false, "review access without being an officer");
+  assert.equal(canDialFor(can("canUseDialer", "canManageEvents"), true, "verification"), false, "an officer without review access");
+  // event calls need only the dialer permission here; which events is mayDialEvent's question
+  for (const purpose of ["invitation", "confirmation"] as const) {
+    assert.equal(canDialFor(can("canUseDialer"), false, purpose), true, purpose);
+    assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), true, purpose), true, `a reviewer has the event call list: ${purpose}`);
+    assert.equal(canDialFor(can("canManageUsers", "canManageEvents", "canReviewRegistrations"), true, purpose), false, "the dialer permission is required");
+  }
+  assert.equal(canDialFor(can("canManageUsers", "canReviewRegistrations"), true, "verification"), false, "the dialer permission is required");
   assert.deepEqual([...outcomesFor("verification")], ["REACHED_CONFIRMED", "NO_ANSWER", "WRONG_NUMBER", "CALLBACK_NEEDED"]);
   assert.deepEqual([...outcomesFor("invitation")], ["REACHED", "VOICEMAIL", "NO_ANSWER", "WRONG_NUMBER", "CALLBACK_NEEDED"]);
   assert.deepEqual(["completed", "answered", "no-answer", "busy", "failed", "canceled", "ringing", undefined].map(finalStatus), ["completed", "completed", "no_answer", "busy", "failed", "canceled", null, null]);
@@ -321,15 +327,18 @@ test("the browser sends ids, never a number; only the call id goes to the provid
 test("reviewers never receive health information: the dialer's queries name no health column", () => {
   for (const f of [...walk("src/lib/dialer"), "src/lib/review/history.ts", "src/lib/review/queue.ts"]) {
     // the queue answers "affected member listed" with a filter that returns ids only (check:review)
-    const s = code(f).replace(/statedDiagnoses: \{ isEmpty: true \}/g, "");
+    // NAMED EXCEPTION: lib/dialer/caller-list.ts reads an EVENT's targeting (never a person's) to keep targeted events off
+    // the list of anyone without canManageEvents. Only those three names, only in that file.
+    const own = f === "src/lib/dialer/caller-list.ts" ? code(f).replace(/\b(targetConditions|targetSeverity|requireInhibitors)\b/g, "") : code(f);
+    const s = own.replace(/statedDiagnoses: \{ isEmpty: true \}/g, "");
     assert.ok(!/diagnos|disorder|severity|inhibitor/i.test(s), f);
     assert.ok(!/include:/.test(s), `${f}: select only`);
   }
 });
 
-test("the dialer is wired in three places and nowhere else: the call list, the review queue and the callbacks page", () => {
+test("the dialer is wired in these places and nowhere else: the two call lists, the review queue and the callbacks page", () => {
   const users = walk("src").filter((f) => f.endsWith(".tsx") && !f.startsWith("src/components/dialer") && /<CallButton\b/.test(readFileSync(f, "utf8"))).sort();
-  assert.deepEqual(users, ["src/app/admin/callbacks/CallbacksClient.tsx", "src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx"]);
+  assert.deepEqual(users, ["src/app/admin/call-list/page.tsx", "src/app/admin/callbacks/CallbacksClient.tsx", "src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx"]);
   const layout = readFileSync("src/app/admin/layout.tsx", "utf8");
   assert.match(layout, /admin\.can\("canUseDialer"\) && \(await isFeatureEnabled\("phone_dialer"\)\)/);
   assert.match(layout, /ownPhone=\{duty \? maskNumber\(duty\) : null\}/, "only the masked number reaches the page");

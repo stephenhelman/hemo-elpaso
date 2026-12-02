@@ -37,6 +37,22 @@ These override anything in the audit below that says otherwise.
 
 Setup, costs and tests: `TWILIO_SETUP.md`, "The board dialer".
 
+### Board members who aren't officers (2026-12-02, `feat/dialer-board-members`)
+
+**Supersedes "only the four officers call families"**: the `canUseDialer` row above, the "Other board" column of the table
+in section 3, and "assignable to Secretary and Treasurer (reviewer tier)". Also closes section 3's open item (the
+Secretary and Treasurer had no screen to call events from).
+
+| Topic | Decision |
+| --- | --- |
+| `canUseDialer` | Assignable to any board role; admin@ still never. Default President, Vice President and Member at Large |
+| Pledge | Version 2 (covers making calls and call lists). Everyone who dials needs the current version, officers included; checked at the token, the start and before dialing |
+| Event calls | Admin → Call list: no phone number, no health field, no member to confirm. `canManageEvents` is unchanged and stays President and Vice President |
+| Which events | Without `canManageEvents`: published, not ended, no condition, severity or inhibitor targeting (a targeted list would reveal a diagnosis) |
+| Verification calls | Officers (the four) with review access. Review access alone is not enough |
+| Callbacks | Unchanged: allowed by the assignment |
+| Separation of duties | Unchanged: admin@ grants the permission and can't dial or see the list |
+
 ## Findings fixed before the phone work (`fix/phone-prereqs`)
 
 1. A household merge moved neither `invitation_call_logs` nor `rsvp_requests`; both were deleted with the merged record

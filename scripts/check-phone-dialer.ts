@@ -3,7 +3,10 @@
  * (db-guard refuses production; DEV database; the switch, routing and permission rows are put back, throw-away rows
  * deleted. Nothing rings and Twilio is never contacted: calls are placed through a stand-in, and TWILIO_MODE is set to
  * allowlist here only so that the TwiML holds a <Dial> for the made-up numbers.)
- *  - who may: canUseDialer by default for President and VP, assignable to Secretary and Treasurer; the switch; tokens
+ *  - who may: canUseDialer by default for President, VP and Member at Large, assignable to any board role; the switch;
+ *    the current pledge; tokens
+ *  - board members who aren't officers: invitation and confirmation calls from the number-free call list, only about
+ *    open events, never a review call; every limit checked again before dialing
  *  - the server looks the number up and refuses withdrawn consent, merged records and anything but a strict US number
  *  - browser calls and "Ring my phone" end to end with signed webhooks; checks are repeated before dialing
  *  - a result is saved only for your own call and that household, once; call list and review history
@@ -17,7 +20,11 @@ import { after, before, test } from "node:test";
 import { NextRequest } from "next/server";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/db";
-import { cellLock, resolveMatrix, validateMatrix } from "../src/lib/permission-rules";
+import { cellLock, resolveMatrix } from "../src/lib/permission-rules";
+import { PLEDGE_VERSION } from "../src/content/legal/pledge";
+import { callerView, mayDialEvent } from "../src/lib/dialer/caller-list";
+import { removeBoardRole } from "../src/lib/board/remove";
+import { backgroundSettled } from "../src/lib/background";
 import { DEFAULT_MATRIX, ROLE_KEYS, type Matrix, type Permission } from "../src/lib/permission-catalog";
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { loadActor, dutyNumberFor, type DialerActor } from "../src/lib/dialer/actor";
@@ -57,7 +64,7 @@ Object.assign(process.env, ENV);
 const patients: string[] = [], events: string[] = [];
 const sid = () => `CA${randomBytes(16).toString("hex")}`;
 const DAY = 864e5;
-let president = "", secretary = "", coordinator = "", adminAccount = "";
+let president = "", secretary = "", coordinator = "", adminAccount = "", atLarge = "";
 let switchBefore: Awaited<ReturnType<typeof saveFlag>>;
 let routingBefore: Prisma.JsonValue | undefined;
 type Cell = { role: string; permission: string; granted: boolean; updatedBy: string | null };
@@ -65,13 +72,16 @@ let cellsBefore: Cell[] = [];
 const placed: OutboundCall[] = [];
 const deps = { createCall: async (_c: unknown, call: OutboundCall) => { placed.push(call); return { sid: sid() }; } };
 
-async function boardMember(name: string, role: "PRESIDENT" | "SECRETARY" | "EVENTS_COORDINATOR", patientRole = "board") {
+async function boardMember(name: string, role: "PRESIDENT" | "SECRETARY" | "EVENTS_COORDINATOR" | "BOARD_MEMBER_AT_LARGE", patientRole = "board") {
   const p = await prisma.patient.create({
     data: { email: `${tag}.${name}@hemoelpaso.org`, role: patientRole, source: "web", contactProfile: { create: { firstName: name, lastName: tag } }, boardRoles: { create: [{ role, assignedBy: "test" }] } },
   });
   patients.push(p.id);
+  await sign_pledge(p.id);
   return p.id;
 }
+const sign_pledge = (patientId: string, version: string = PLEDGE_VERSION) =>
+  prisma.confidentialityPledge.create({ data: { patientId, version, language: "en", signedName: "Check", personName: tag } });
 let next = 0;
 async function household(name: string, o: { phone?: string | null; consent?: boolean | null; status?: string; email?: string | null } = {}) {
   const p = await prisma.patient.create({
@@ -101,6 +111,7 @@ before(async () => {
   secretary = await boardMember("Sec", "SECRETARY");
   coordinator = await boardMember("Coord", "EVENTS_COORDINATOR");
   adminAccount = await boardMember("Admin", "PRESIDENT", "admin");
+  atLarge = await boardMember("AtLarge", "BOARD_MEMBER_AT_LARGE");
 });
 after(async () => {
   await restoreFlag("phone_dialer", switchBefore);
@@ -112,6 +123,9 @@ after(async () => {
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: patients } }, { resourceType: "PhoneCall", createdAt: { gte: startedAt } }, { resourceType: "InvitationCallLog", createdAt: { gte: startedAt } }] } });
   await prisma.event.deleteMany({ where: { id: { in: events } } });
   await prisma.invitationCallLog.deleteMany({ where: { patientId: { in: patients } } });
+  await backgroundSettled();
+  // pledges outlive their record: removed by hand (found by the tag when the record is already gone)
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -135,17 +149,11 @@ async function start(userId: string, body: Record<string, unknown>) {
 const errorOf = (r: { ok: boolean; error?: string }) => (r.ok ? "ok" : r.error);
 
 // ───────────────────────── who ─────────────────────────
-test("canUseDialer: President and VP by default; Secretary and Treasurer can be given it; nobody else, ever", () => {
+test("canUseDialer: President, VP and Member at Large by default; any board role can be given it; admin@ never", () => {
   const holders = (m: Matrix, p: Permission) => ROLE_KEYS.filter((r) => m[r].includes(p)).sort();
-  assert.deepEqual(holders(DEFAULT_MATRIX, "canUseDialer"), ["PRESIDENT", "VICE_PRESIDENT"]);
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canUseDialer"), ["BOARD_MEMBER_AT_LARGE", "PRESIDENT", "VICE_PRESIDENT"]);
   const all = resolveMatrix(ROLE_KEYS.map((role) => ({ role, permission: "canUseDialer", granted: true })));
-  assert.deepEqual(holders(all, "canUseDialer"), ["PRESIDENT", "SECRETARY", "TREASURER", "VICE_PRESIDENT"]);
-  const given: Matrix = JSON.parse(JSON.stringify(DEFAULT_MATRIX)); given.SECRETARY.push("canUseDialer"); given.TREASURER.push("canUseDialer");
-  assert.equal(validateMatrix(given).ok, true);
-  for (const role of ["EVENTS_COORDINATOR", "BOARD_MEMBER_AT_LARGE"] as const) {
-    const m: Matrix = JSON.parse(JSON.stringify(DEFAULT_MATRIX)); m[role].push("canUseDialer");
-    assert.equal(validateMatrix(m).ok, false, role);
-  }
+  assert.deepEqual(holders(all, "canUseDialer"), ROLE_KEYS.filter((r) => r !== "ADMIN").sort());
   assert.equal(cellLock("ADMIN", "canUseDialer")?.reason, "admin_no_data");
 });
 
@@ -175,7 +183,7 @@ test("starting a call: the right screen's permission, and a family that may be c
   assert.equal(await call(secretary, { householdId: ok.id }), "forbidden", "Secretary has no dialer until it is assigned");
   await setCell("SECRETARY", "canUseDialer", true);
   assert.equal(await call(secretary, { householdId: ok.id }), "ok", "assigned: calls from the review queue");
-  assert.equal(await call(secretary, { householdId: ok.id, purpose: "invitation", eventId: "e" }), "forbidden", "but not from a call list");
+  assert.equal(await call(secretary, { householdId: ok.id, purpose: "invitation", eventId: "e" }), "forbidden", "an event that does not exist");
 
   for (const [name, o, error] of [
     ["never-consented", { consent: null }, "no_consent"], ["withdrawn", { consent: false }, "no_consent"], ["nophone", { phone: null }, "no_phone"],
@@ -457,4 +465,224 @@ test("a household merge moves its dialer records; deleting a household deletes t
   assert.deepEqual((audit.changes as { phoneCalls: { moved: string[] } }).phoneCalls.moved, [mine.id]);
   await prisma.patient.delete({ where: { id: keep.id } });
   assert.equal(await prisma.phoneCall.count({ where: { id: mine.id } }), 0);
+});
+
+// ───────────────────────── board members who aren't officers ─────────────────────────
+const digits = (n: string) => n.slice(2);
+/** Nothing handed to the caller may hold any of these numbers, in any of the usual forms. */
+function noNumber(what: string, value: unknown, numbers: string[]) {
+  const text = JSON.stringify(value);
+  for (const n of numbers) {
+    const d = digits(n);
+    for (const form of [d, `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`, `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`, `${d.slice(3, 6)}-${d.slice(6)}`]) assert.ok(!text.includes(form), `${what} holds a phone number`);
+  }
+}
+async function event(name: string, o: { status?: string; days?: number; targeting?: Prisma.EventTargetingCreateWithoutEventInput } = {}) {
+  const e = await prisma.event.create({
+    data: {
+      slug: `${tag}-${name}`, titleEn: `En ${name}`, titleEs: `Es ${name}`, eventDate: new Date(Date.now() + (o.days ?? 10) * DAY), location: "Hall", status: o.status ?? "published", category: "FAMILY_SUPPORT",
+      ...(o.targeting ? { targeting: { create: o.targeting } } : {}),
+    },
+  });
+  events.push(e.id);
+  return e.id;
+}
+/** An approved household with no email, on this event's list to be invited, or (confirm) to be told its RSVP is confirmed. */
+async function listed(eventId: string, name: string, o: { confirm?: boolean; consent?: boolean | null } = {}) {
+  const h = await household(name, { status: "approved", email: null, consent: o.consent });
+  if (o.confirm) {
+    const rsvp = await prisma.rsvp.create({ data: { eventId, patientId: h.id, attendeeCount: 1 } });
+    await prisma.rsvpRequest.create({ data: { eventId, patientId: h.id, source: "board", status: "confirmed_in_person", partySize: 1, rsvpId: rsvp.id } });
+  } else await prisma.invitation.create({ data: { eventId, patientId: h.id, tokenHash: `${tag}-${name}-${eventId}`, status: "pending" } });
+  return h;
+}
+const viewOf = async (who: string, eventId: string | null) => callerView(await actor(who), eventId);
+const rowsOf = async (who: string, eventId: string) => {
+  const v = await viewOf(who, eventId);
+  assert.equal(v.state, "ok");
+  return v.state === "ok" ? v : assert.fail();
+};
+async function ownNumberFor(userId: string) {
+  const routing = emptyRouting();
+  routing.numbers = [{ id: "n1", ownerId: userId, number: OWN, addedAt: new Date().toISOString(), verifiedAt: new Date().toISOString(), challenge: null }];
+  await prisma.appSetting.upsert({ where: { key: ROUTING_KEY }, create: { key: ROUTING_KEY, value: routing as unknown as Prisma.InputJsonValue }, update: { value: routing as unknown as Prisma.InputJsonValue } });
+}
+/** Press Call, then let the provider ask for the number, in either mode. `between` runs after the start, before dialing. */
+async function dialThrough(who: string, body: Record<string, unknown>, mode: "browser" | "phone", between: () => Promise<unknown> = async () => {}) {
+  const started = await startCall(await actor(who), { ...body, mode }, deps);
+  assert.ok(started.ok, JSON.stringify(started));
+  if (mode === "browser") {
+    await between();
+    const CallSid = sid();
+    return { started, CallSid, answer: await browserHit(started.callId, who, CallSid) };
+  }
+  const CallSid = (await rowOf(started.callId)).callSid!;
+  const asked = await hit(answerRoute, `/api/twilio/voice/dialer/answer?c=${started.callId}`, { CallSid, To: OWN });
+  await between();
+  return { started, CallSid, asked, answer: await hit(connectRoute, `/api/twilio/voice/dialer/connect?c=${started.callId}`, { CallSid, Digits: "1", To: OWN }) };
+}
+
+test("a Member at Large dials an invitation and a confirmation about an open event, both ways, and saves the result; never a number", async () => {
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: RATE_LIMIT_PREFIX, endsWith: atLarge } } });
+  await ownNumberFor(atLarge);
+  const e = await event("open");
+  const invite = await listed(e, "al-invite"), confirm = await listed(e, "al-confirm", { confirm: true });
+  const silent = await listed(e, "al-noconsent", { consent: false, confirm: true });
+  const numbers = [invite.phone, confirm.phone, silent.phone];
+
+  const view = await rowsOf(atLarge, e);
+  assert.ok(view.events.some((x) => x.id === e));
+  // an untargeted event also lists the other matched households with no email, as the invitation call list does
+  const mine = [invite.id, confirm.id, silent.id];
+  assert.deepEqual(view.rows.filter((r) => mine.includes(r.householdId)).map((r) => [r.householdId, r.purpose]).sort(), [[confirm.id, "confirmation"], [invite.id, "invitation"]].sort(), "no consent: not offered");
+  const shown = view.rows.length;
+  assert.deepEqual(Object.keys(view.rows[0]).sort(), ["attendanceType", "familySize", "householdId", "language", "lastCall", "name", "purpose", "script"]);
+  noNumber("the call list", view, numbers);
+  assert.ok(!/hemophilia|diagnos|willebrand/i.test(JSON.stringify(view)), "nothing about health");
+
+  const token = await issueToken(await actor(atLarge));
+  assert.ok(token.ok && token.token);
+  noNumber("the token", [token, Buffer.from(token.token!.split(".")[1], "base64url").toString()], numbers);
+
+  for (const [h, purpose, mode] of [[invite, "invitation", "browser"], [invite, "invitation", "phone"], [confirm, "confirmation", "browser"], [confirm, "confirmation", "phone"]] as const) {
+    const what = `${purpose} ${mode}`;
+    const call = await dialThrough(atLarge, { householdId: h.id, purpose, eventId: e }, mode);
+    noNumber(`${what}: start`, call.started, numbers);
+    assert.ok(call.answer.text.includes(`>${h.phone}</Number>`) && call.answer.text.includes(`callerId="${HOEP}"`), what);
+    const summary = await callSummary(await actor(atLarge), call.started.callId);
+    assert.ok(summary.ok, what);
+    noNumber(`${what}: summary`, summary, numbers);
+    await hit(doneRoute, `/api/twilio/voice/dialer/done?c=${call.started.callId}`, { CallSid: call.CallSid, DialCallStatus: "completed", DialCallDuration: "20" });
+    assert.equal(errorOf(await saveOutcome(await actor(atLarge), { callSid: call.CallSid, householdId: h.id, outcome: "REACHED" })), "ok", what);
+  }
+  const logs = await prisma.invitationCallLog.findMany({ where: { eventId: e, calledByPatientId: atLarge } });
+  assert.deepEqual(logs.map((l) => `${l.purpose} ${l.source}`).sort(), ["confirmation dialer", "confirmation dialer", "invitation dialer", "invitation dialer"]);
+  const after = await rowsOf(atLarge, e);
+  assert.equal(after.rows.find((r) => r.householdId === invite.id)?.lastCall?.outcome, "REACHED");
+  noNumber("the list afterwards", after, numbers);
+
+  const audits = await prisma.auditLog.findMany({ where: { patientId: atLarge } });
+  noNumber("audit rows", audits, numbers);
+  const views = audits.filter((a) => a.action === "CALL_LIST_VIEWED");
+  assert.equal(views.length, 2, "one for each time the households were shown");
+  assert.deepEqual(views.map((v) => [v.resourceType, v.resourceId, v.changes]), [["Event", e, { eventId: e, rows: shown }], ["Event", e, { eventId: e, rows: shown }]]);
+  await viewOf(atLarge, null);
+  assert.equal(await prisma.auditLog.count({ where: { patientId: atLarge, action: "CALL_LIST_VIEWED" } }), 2, "the list of events alone shows no family: no row");
+});
+
+test("refused: the review queue and verification calls, even with review access", async () => {
+  const queued = await household("al-queue");
+  const body = { householdId: queued.id, purpose: "verification", mode: "browser" };
+  assert.equal(errorOf(await startCall(await actor(atLarge), body, deps)), "forbidden");
+  await setCell("BOARD_MEMBER_AT_LARGE", "canReviewRegistrations", true);
+  try {
+    assert.ok((await actor(atLarge)).can("canReviewRegistrations"));
+    assert.equal(errorOf(await startCall(await actor(atLarge), body, deps)), "forbidden", "not an officer");
+    assert.equal(await prisma.phoneCall.count({ where: { householdId: queued.id } }), 0);
+    // a row that exists anyway is still never dialed
+    const row = await prisma.phoneCall.create({ data: { mode: "browser", userId: atLarge, householdId: queued.id, purpose: "verification" } });
+    assert.ok(!(await browserHit(row.id, atLarge, sid())).text.includes("<Dial"));
+    assert.equal(errorOf(await callSummary(await actor(atLarge), row.id)), "forbidden");
+  } finally { await prisma.rolePermission.deleteMany({ where: { role: "BOARD_MEMBER_AT_LARGE", permission: "canReviewRegistrations" } }); }
+});
+
+test("refused: targeted, draft and ended events, at the start and again before dialing; the President still may", async () => {
+  await ownNumberFor(atLarge);
+  const cases: [string, Parameters<typeof event>[1]][] = [
+    ["condition", { targeting: { targetConditions: ["hemophilia_a"] } }], ["severity", { targeting: { targetSeverity: ["severe"] } }],
+    ["inhibitors", { targeting: { requireInhibitors: true } }], ["draft", { status: "draft" }], ["ended", { days: -2 }],
+  ];
+  await setCell("SECRETARY", "canUseDialer", true);
+  for (const [name, o] of cases) {
+    const e = await event(`no-${name}`, o);
+    const h = await listed(e, `no-${name}`, { confirm: true });
+    const body = { householdId: h.id, purpose: "confirmation", eventId: e };
+    for (const who of [atLarge, secretary]) {
+      assert.equal(await mayDialEvent((await actor(who)).can, e), false, name);
+      assert.equal(errorOf(await startCall(await actor(who), { ...body, mode: "browser" }, deps)), "forbidden", name);
+      const v = await rowsOf(who, e);
+      assert.deepEqual([v.event, v.rows], [null, []], `${name}: no households, even by its address`);
+      assert.ok(!v.events.some((x) => x.id === e), `${name}: not listed`);
+    }
+    assert.equal(await mayDialEvent((await actor(president)).can, e), true, name);
+    assert.equal(errorOf(await startCall(await actor(president), { ...body, mode: "browser" }, deps)), "ok", `${name}: the President`);
+    assert.equal(await prisma.auditLog.count({ where: { action: "CALL_LIST_VIEWED", resourceId: e } }), 0);
+  }
+  // an event that is targeted, unpublished or over AFTER the Call button was pressed
+  const changes: [string, (e: string) => Promise<unknown>][] = [
+    ["targeted", (e) => prisma.eventTargeting.create({ data: { eventId: e, targetConditions: ["von_willebrand"] } })],
+    ["draft", (e) => prisma.event.update({ where: { id: e }, data: { status: "draft" } })],
+    ["ended", (e) => prisma.event.update({ where: { id: e }, data: { eventDate: new Date(Date.now() - 3 * DAY) } })],
+  ];
+  for (const [name, change] of changes) {
+    for (const mode of ["browser", "phone"] as const) {
+      const e = await event(`late-${name}-${mode}`);
+      const h = await listed(e, `late-${name}-${mode}`);
+      const call = await dialThrough(atLarge, { householdId: h.id, purpose: "invitation", eventId: e }, mode, () => change(e));
+      assert.ok(!call.answer.text.includes("<Dial") && !call.answer.text.includes(digits(h.phone)), `${name} ${mode}: nothing dialed`);
+      assert.deepEqual([(await rowOf(call.started.callId)).dialStatus, (await rowOf(call.started.callId)).dialedAt], ["refused", null], `${name} ${mode}`);
+    }
+  }
+});
+
+test("the pledge: missing, an older version or voided refuses the token, the start and the dialing; officers too", async () => {
+  await prisma.appSetting.deleteMany({ where: { key: { startsWith: RATE_LIMIT_PREFIX, endsWith: atLarge } } });
+  const e = await event("pledge");
+  const h = await listed(e, "pledge");
+  const queued = await household("pledge-queue");
+  const event_call = { householdId: h.id, purpose: "invitation", eventId: e };
+  for (const [who, body] of [[atLarge, event_call], [president, { householdId: queued.id, purpose: "verification" }]] as const) {
+    const mine = { patientId: who };
+    const states: [string, () => Promise<unknown>][] = [
+      ["missing", () => prisma.confidentialityPledge.deleteMany({ where: mine })],
+      ["version 1 only", async () => { await prisma.confidentialityPledge.deleteMany({ where: mine }); await sign_pledge(who, "1"); }],
+      ["voided", async () => { await prisma.confidentialityPledge.deleteMany({ where: mine }); await sign_pledge(who); await prisma.confidentialityPledge.updateMany({ where: mine, data: { voidedAt: new Date() } }); }],
+    ];
+    const restore = async () => { await prisma.confidentialityPledge.deleteMany({ where: mine }); await sign_pledge(who); };
+    try {
+      for (const [name, set] of states) {
+        await set();
+        assert.equal(errorOf(await issueToken(await actor(who))), "no_pledge", name);
+        assert.equal(errorOf(await startCall(await actor(who), { ...body, mode: "browser" }, deps)), "no_pledge", name);
+        const v = await viewOf(who, e);
+        assert.deepEqual(v, { state: "no_pledge" }, `${name}: no names`);
+      }
+      for (const mode of ["browser", "phone"] as const) {
+        await restore();
+        await ownNumberFor(who);
+        const call = await dialThrough(who, body, mode, () => prisma.confidentialityPledge.updateMany({ where: mine, data: { voidedAt: new Date() } }));
+        assert.ok(!call.answer.text.includes("<Dial"), `voided after the start, ${mode}`);
+        assert.deepEqual([(await rowOf(call.started.callId)).dialStatus, (await rowOf(call.started.callId)).dialedAt], ["refused", null], mode);
+      }
+    } finally { await restore(); }
+  }
+});
+
+test("the switch off shows no names; taking the permission or the role away stops the next call", async () => {
+  const e = await event("removal");
+  const h = await listed(e, "removal");
+  const body = { householdId: h.id, purpose: "invitation", eventId: e };
+  assert.deepEqual(await callerView(await actor(atLarge), e, { switchOn: async () => false }), { state: "off" });
+  await setFlag("phone_dialer", false);
+  try { assert.deepEqual(await viewOf(atLarge, e), { state: "off" }); } finally { await setFlag("phone_dialer", true); }
+
+  const refusedNow = async (why: string) => {
+    assert.equal(errorOf(await issueToken(await actor(atLarge))), "forbidden", why);
+    assert.equal(errorOf(await startCall(await actor(atLarge), { ...body, mode: "browser" }, deps)), "forbidden", why);
+    assert.deepEqual(await viewOf(atLarge, e), { state: "forbidden" }, why);
+  };
+  const away = () => setCell("BOARD_MEMBER_AT_LARGE", "canUseDialer", false);
+  const back = () => prisma.rolePermission.deleteMany({ where: { role: "BOARD_MEMBER_AT_LARGE", permission: "canUseDialer" } });
+  try {
+    const call = await dialThrough(atLarge, body, "browser", away);
+    assert.ok(!call.answer.text.includes("<Dial"), "permission removed before dialing");
+    await refusedNow("permission removed");
+  } finally { await back(); }
+
+  const call = await dialThrough(atLarge, body, "browser", async () => {
+    const role = await prisma.boardRole.findFirstOrThrow({ where: { patientId: atLarge, role: "BOARD_MEMBER_AT_LARGE", active: true } });
+    assert.ok((await removeBoardRole({ roleId: role.id, admin: { id: adminAccount, email: "admin" } })).ok);
+  });
+  assert.ok(!call.answer.text.includes("<Dial"), "role removed before dialing");
+  await refusedNow("role removed");
 });
