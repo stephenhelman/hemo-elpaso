@@ -688,6 +688,7 @@ const line = async (optionId: string, lang: "en" | "es") => {
 
 test("duty: a side only takes an owner tagged with its language; each change is audited and emailed to four officers", async () => {
   await prisma.appSetting.deleteMany({ where: { key: { in: [MENU_DUTY_KEY, MENU_HOURS_KEY] } } });
+  await backgroundSettled();
   clearEmailOutbox();
   assert.equal(errorCode(await setLineDuty(actor, { optionId: "events", language: "es", duty: "en" })), "language");
   assert.equal(errorCode(await setLineDuty(actor, { optionId: "officer", language: "es", duty: "en" })), "language");
@@ -717,6 +718,7 @@ test("duty: a side only takes an owner tagged with its language; each change is 
 });
 
 test("hours: an override wins; clearing it returns to today's hours, whatever they are by then", async () => {
+  await backgroundSettled();
   clearEmailOutbox();
   assert.deepEqual((await line("events", "en")).hours, monday);
   assert.deepEqual(await setLineHours(actor, { optionId: "events", language: "en", hours: tuesday }), { ok: true });
@@ -743,6 +745,7 @@ test("hours: an override wins; clearing it returns to today's hours, whatever th
 
 // ───────────────────────── the test number ─────────────────────────
 test("the test number: one, verified by the same code call, never a duty target; changes are audited and emailed", async () => {
+  await backgroundSettled();
   clearEmailOutbox(); clearTwilioOutbox();
   Object.assign(process.env, { TWILIO_PHONE_NUMBER: HOEP });
   assert.equal(errorCode(await addTestNumber(actor, "911")), "invalid");
@@ -907,6 +910,7 @@ test("a test call, end to end: nothing counts until a language is pressed; ring 
   const counts = async () => [await prisma.phoneVoicemail.count(), await prisma.phoneCall.count(), await prisma.invitationCallLog.count()];
   const before = await counts();
   const { path, CallSid } = await realTest(id, 1);
+  await backgroundSettled();
   clearEmailOutbox(); clearTwilioOutbox(); heard.length = 0;
 
   const answer = await hit(testAnswerRoute, path, { CallSid });
@@ -1142,6 +1146,7 @@ test("submit and withdraw: the settings account sends a tested draft; only the P
   await linesAllRing();
   await prisma.phoneMember.update({ where: { patientId: bilingual }, data: { available: false } });
   const id = await testedDraft(menuWith("For events and more"));
+  await backgroundSettled();
   clearEmailOutbox();
   const number = (await versionRow(id)).number;
   assert.deepEqual(await send(id), { ok: true });
@@ -1163,6 +1168,7 @@ test("submit and withdraw: the settings account sends a tested draft; only the P
   assert.equal(errorCode(await createDraft(actor.id, VERSION_ONE_ID)), "draft_open", "a waiting draft is the one open draft");
 
   // withdrawn: a draft again, still tested at the same revision; one save clears that
+  await backgroundSettled();
   clearEmailOutbox();
   assert.deepEqual(await withdrawDraft(actor, { versionId: id }), { ok: true });
   await backgroundSettled();
@@ -1182,6 +1188,7 @@ test("submit and withdraw: the settings account sends a tested draft; only the P
 test("decide: only the President, never one who wrote it, and not when what they were shown has changed", async () => {
   await openDrafts();
   await linesAllRing();
+  await backgroundSettled();
   clearEmailOutbox();
   const id = await testedDraft(menuWith("For events and more"));
   assert.deepEqual(await send(id), { ok: true });
@@ -1261,6 +1268,7 @@ test("reject: final, the reason is kept for the settings account and is never em
   for (const bad of [{ versionId: id }, { versionId: id, revision: row.revision, reason: 5 }, { versionId: id, revision: row.revision, reason: ["x"] }]) assert.equal(errorCode(await rejectDraft(president(), bad)), "bad_request", JSON.stringify(bad));
   assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision, reason: "a".repeat(301) })), "reason_too_long");
   assert.equal(errorCode(await rejectDraft(president(), { versionId: id, revision: row.revision + 1 })), "revision_changed");
+  await backgroundSettled();
   clearEmailOutbox();
   const done = await rejectDraft(president(), { versionId: id, revision: row.revision, reason });
   assert.ok(done.ok);
@@ -1344,6 +1352,7 @@ test("rollback: one step at a time, walking back to version 1; nobody approves i
   const waiting = await testedDraft(menuWith("For events W"));
   await send(waiting);
   const seen = approval(waiting, await versionRow(waiting), q);
+  await backgroundSettled();
   clearEmailOutbox();
   assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, {})), "bad_request");
   assert.equal(errorCode(await rollBack({ id: vpId, name: "Vic Vp" }, { currentId: p })), "current_changed", "it must be the version they were looking at");
