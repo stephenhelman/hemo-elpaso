@@ -210,7 +210,7 @@ A small card in the corner of public pages that cycles through the live announce
 
 **Webhook:** the filter in section 1.4 must include `announcement`.
 
-**Turn it on** (it ships off): set `LEGAL_EFFECTIVE_DATE` in `src/content/legal/meta.ts` on deploy day, deploy, then Admin > **Settings** > **Feature toggles** > **Site announcements**. Switching it off hides the card from the next page load.
+**Turn it on** (it ships off): set `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` on deploy day, deploy, then Admin > **Settings** > **Feature toggles** > **Site announcements**. Switching it off hides the card from the next page load.
 
 **Write one:** Studio > **Announcements** > **+**: title (EN, ES), optional short text and link label, what it links to, *Show from* and *Show until* (El Paso time), then publish. **Nothing about any individual family or person's health.**
 

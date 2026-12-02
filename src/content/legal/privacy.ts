@@ -1,4 +1,4 @@
-import { LEGAL_EFFECTIVE_DATE } from "./meta";
+import { LEGAL_EFFECTIVE_DATES } from "./meta";
 import type { LegalDoc } from "./types";
 
 /**
@@ -12,7 +12,7 @@ import type { LegalDoc } from "./types";
  */
 export const privacy: LegalDoc = {
   version: "3",
-  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  effectiveDate: LEGAL_EFFECTIVE_DATES.privacy,
   en: {
     title: "Privacy Policy",
     blocks: [
@@ -41,19 +41,27 @@ export const privacy: LegalDoc = {
       { t: "p", text: "**Counting actions on public pages.** {STATUS:analytics_events} We also count a few actions on public pages, such as sending a form, downloading a flyer or tapping our phone number. These counts use no cookies, never include your name, contact details, health information or anything you type, and are not collected on your family page or on personal links." },
       {
         t: "p",
-        text: "**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call and the option you choose. Your call may ring several board members in turn; the first to accept it answers. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone menu is switched off, your call goes to one board member or you hear an automated notice, and no message is taken.",
+        text: "**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call, and the language and option you choose. Some options play a message instead of connecting you. Your call may ring several board members in turn; the first to accept it answers. We try the person on duty first, then up to three backups, one at a time, on their own phones. They see HOEP’s number, not yours, and your call connects only when they press 1. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone line is switched off, your call goes to one board member or you hear an automated notice, and no message is taken. If we close the line for a short time (up to 14 days), every call goes to voicemail until the date you hear at the start of your call.",
       },
       {
         t: "p",
-        text: "**Voicemail.** {STATUS:phone_system} If you leave a message, our phone provider stores the recording. Only the President and Vice President can listen to it. We delete it after {VOICEMAIL_RETENTION} or sooner. We don’t transcribe it or attach it to email. We also keep your number, encrypted, with the time and length of the message, so we can return your call, limit repeated messages and delete yours if you ask. Only the President and Vice President can see your number, and we record each time they view it on our website. Please leave out medical details. In an emergency, call 911.",
+        text: "**Limits on repeat calls.** {STATUS:phone_system} So one caller can’t keep our board members’ phones ringing, we limit how often a number can ring them in a day. For each call that rings someone we keep a one-way code made from the caller’s number (not the number) for up to 2 days, and a call id, a count and the time for 1 year. Callers who hide their number share one limit. Over the limit, the call goes to voicemail. These records hold no number, so we can’t look them up by it; they are deleted on schedule.",
       },
       {
         t: "p",
-        text: "**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number. We keep who called, when and the result, such as reached or left a message.",
+        text: "**Voicemail.** {STATUS:phone_system} If you leave a message, our phone provider stores the recording. Some menu options have their own greeting before the tone; every one still tells you the message is recorded, to leave out medical details and to call 911 in an emergency. Only the President and Vice President can listen to it. We delete it after {VOICEMAIL_RETENTION} or sooner. We don’t transcribe it or attach it to email. We also keep your number, encrypted, and a one-way code made from it, with the time and length of the message and the language and menu option you used, so we can return your call, limit repeated messages and delete yours if you ask. Only the President and Vice President can see your number, and we record each time they view it on our website. To have your messages or call records deleted sooner, contact us; we find them by your number, so a message left with a hidden number may take longer to find. Please leave out medical details. In an emergency, call 911.",
       },
       {
         t: "p",
-        text: "**Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number.",
+        text: "**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number, including to return a message you left. We keep who called, when and the result, such as reached or left a message.",
+      },
+      {
+        t: "p",
+        text: "**Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number. They have signed the confidentiality pledge, and our email to them says only that a callback is waiting. They see the menu option and language you used, nothing else about you, and they can’t add notes. They have up to 3 tries; we keep each try and its result, such as reached or no answer, with our call records for 1 year. If your number is hidden or outside the United States, the President or Vice President calls you back themselves. The phone provider’s own record of the call, which includes your number, follows its own 1-year schedule.",
+      },
+      {
+        t: "p",
+        text: "**Board members who answer calls.** For board members who answer the phone line, we keep the number they give us for calls (confirmed by a call to it), the languages they speak and when they are available. The administrator’s own number is also kept to test menu changes. We remove a number when the member leaves the board or asks us to, and the other settings when their record is deleted. Their signed pledge is kept permanently (see “How long we keep it”).",
       },
       { t: "p", text: "**Site announcements.** {STATUS:site_announcements} If you close an announcement, your browser remembers that on your device. It isn’t sent to us." },
       { t: "p", text: "**Photos at events:** we publish photos only of people who consented to photo use." },
@@ -117,7 +125,7 @@ export const privacy: LegalDoc = {
           "To manage RSVPs, send confirmations and reminders, and check people in.",
           "To send the Google Meet and YouTube links for a virtual event, only to households confirmed to attend virtually. {STATUS:recordings}",
           "To answer your messages.",
-          "To answer your phone calls and return your voicemail. {STATUS:phone_system}",
+          "To answer your phone calls, return your voicemail and limit repeat calls. {STATUS:phone_system}",
           "To let you see and update your household’s information, and manage your photo, text and newsletter choices, on your family page. {STATUS:family_portal}",
           "To confirm a diagnosis, if you choose to verify it. {STATUS:verification}",
           "To send the texts you opted into. {STATUS:sms}",
@@ -160,7 +168,7 @@ export const privacy: LegalDoc = {
           ["Railway", "Hosts Puente Live. {STATUS:live_captions}"],
           ["Deepgram", "Turns speech into text for live captions; audio is kept only while it’s processed. {STATUS:live_captions}"],
           ["Anthropic", "Translates caption text; deleted within 30 days and never used to train models. {STATUS:live_captions}"],
-          ["Twilio", "Answers and connects our calls and stores voicemails. {STATUS:phone_system} Calls from our board through the website. {STATUS:phone_dialer} Sends text messages. {STATUS:sms}"],
+          ["Twilio", "Answers and connects our calls, rings board members’ phones and stores voicemails. {STATUS:phone_system} Calls from our board through the website, including callbacks. {STATUS:phone_dialer} Sends text messages. {STATUS:sms}"],
           ["Payment processor: {PROCESSOR}", "Processes donations. {STATUS:donations}"],
         ],
       },
@@ -187,7 +195,8 @@ export const privacy: LegalDoc = {
           ["Access logs", "3 years"],
           ["Contact-form messages", "In HOEP’s inbox until the matter is resolved"],
           ["Voicemail recordings {STATUS:phone_system}", "No more than {VOICEMAIL_RETENTION}, then deleted"],
-          ["Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail", "1 year"],
+          ["Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail, and which menu option and language it was left on", "1 year"],
+          ["Ring-limit records {STATUS:phone_system}", "A one-way code of your number: up to 2 days. Call id, count and time: 1 year"],
           ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept permanently, including after the member leaves the board or asks us to delete their record"],
           ["Published photos", "Until we remove them, including on request"],
           ["Event recordings {STATUS:recordings}", "Until removed, including on request"],
@@ -252,19 +261,27 @@ export const privacy: LegalDoc = {
       { t: "p", text: "**Conteo de acciones en las páginas públicas.** {STATUS:analytics_events} También contamos algunas acciones en las páginas públicas, como enviar un formulario, descargar un volante o tocar nuestro número de teléfono. Estos conteos no usan cookies, nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba, y no se recogen en su página familiar ni en enlaces personales." },
       {
         t: "p",
-        text: "**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada y la opción que elige. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si el menú telefónico está desactivado, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes.",
+        text: "**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada, y el idioma y la opción que elige. Algunas opciones reproducen un mensaje en lugar de comunicarle con alguien. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Primero suena el teléfono de quien está de guardia y después, uno por uno, el de hasta tres suplentes, en sus propios teléfonos. Ven el número de HOEP, no el suyo, y su llamada se conecta solo cuando oprimen 1. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si la línea telefónica está desactivada, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes. Si cerramos la línea por poco tiempo (hasta 14 días), todas las llamadas pasan a mensaje de voz hasta la fecha que oirá al empezar su llamada.",
       },
       {
         t: "p",
-        text: "**Mensajes de voz.** {STATUS:phone_system} Si deja un mensaje, nuestro proveedor telefónico guarda la grabación. Solo la presidencia y la vicepresidencia pueden escucharla. La borramos después de {VOICEMAIL_RETENTION} o antes. No la transcribimos ni la adjuntamos a ningún correo. También guardamos su número, cifrado, con la hora y la duración del mensaje, para devolverle la llamada, limitar los mensajes repetidos y borrar los suyos si lo pide. Solo la presidencia y la vicepresidencia pueden ver su número, y anotamos cada vez que lo consultan en nuestro sitio web. Por favor, no incluya detalles médicos. En una emergencia, llame al 911.",
+        text: "**Límite de llamadas repetidas.** {STATUS:phone_system} Para que una misma persona no haga sonar sin parar los teléfonos de la junta, limitamos cuántas veces puede sonar un número en un día. Por cada llamada que hace sonar a alguien guardamos, hasta 2 días, un código irreversible hecho con el número de quien llama (no el número) y, 1 año, un identificador de la llamada, un conteo y la hora. Quienes ocultan su número comparten un solo límite. Si se pasa del límite, la llamada pasa a mensaje de voz. Estos registros no contienen el número, así que no podemos buscarlos con él; se borran según el calendario.",
       },
       {
         t: "p",
-        text: "**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.",
+        text: "**Mensajes de voz.** {STATUS:phone_system} Si deja un mensaje, nuestro proveedor telefónico guarda la grabación. Algunas opciones del menú tienen su propio saludo antes del tono; en todas se le dice que el mensaje se graba, que no incluya detalles médicos y que llame al 911 en una emergencia. Solo la presidencia y la vicepresidencia pueden escucharla. La borramos después de {VOICEMAIL_RETENTION} o antes. No la transcribimos ni la adjuntamos a ningún correo. También guardamos su número, cifrado, y un código irreversible hecho con él, con la hora y la duración del mensaje y el idioma y la opción del menú que usó, para devolverle la llamada, limitar los mensajes repetidos y borrar los suyos si lo pide. Solo la presidencia y la vicepresidencia pueden ver su número, y anotamos cada vez que lo consultan en nuestro sitio web. Para que borremos antes de tiempo sus mensajes o los registros de sus llamadas, escríbanos o llámenos; los buscamos por su número, así que un mensaje dejado con el número oculto puede tardar más en encontrarse. Por favor, no incluya detalles médicos. En una emergencia, llame al 911.",
       },
       {
         t: "p",
-        text: "**Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número.",
+        text: "**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP, también para devolver un mensaje que usted dejó. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.",
+      },
+      {
+        t: "p",
+        text: "**Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número. Ha firmado el compromiso de confidencialidad, y nuestro correo solo le avisa que hay una devolución de llamada pendiente. Ve la opción del menú y el idioma que usted usó, nada más sobre usted, y no puede agregar notas. Tiene hasta 3 intentos; conservamos cada intento y su resultado, por ejemplo si hablaron o no contestó, 1 año con nuestros registros de llamadas. Si su número está oculto o es de fuera de Estados Unidos, la presidencia o la vicepresidencia le devuelven la llamada. El registro de la llamada que guarda el proveedor telefónico, que incluye su número, sigue su propio calendario de 1 año.",
+      },
+      {
+        t: "p",
+        text: "**Miembros de la junta que contestan llamadas.** De los miembros de la junta que contestan la línea guardamos el número que nos dan para las llamadas (confirmado con una llamada), los idiomas que hablan y cuándo están disponibles. También guardamos el número propio de quien administra el sitio para probar cambios del menú. Quitamos un número cuando la persona deja la junta o nos lo pide, y los demás datos cuando se elimina su registro. Su compromiso firmado se conserva de forma permanente (vea “Cuánto tiempo la conservamos”).",
       },
       { t: "p", text: "**Anuncios del sitio.** {STATUS:site_announcements} Si cierra un anuncio, su navegador lo recuerda en su dispositivo. Esa información no se nos envía." },
       { t: "p", text: "**Fotos en los eventos:** solo publicamos fotos de las personas que dieron su consentimiento para el uso de fotos." },
@@ -328,7 +345,7 @@ export const privacy: LegalDoc = {
           "Para administrar las confirmaciones de asistencia, enviar confirmaciones y recordatorios, y registrar la entrada de las personas.",
           "Para enviar los enlaces de Google Meet y YouTube de un evento en línea, solo a los hogares confirmados para participar en línea. {STATUS:recordings}",
           "Para responder a sus mensajes.",
-          "Para contestar sus llamadas y responder a sus mensajes de voz. {STATUS:phone_system}",
+          "Para contestar sus llamadas, responder a sus mensajes de voz y limitar las llamadas repetidas. {STATUS:phone_system}",
           "Para que pueda ver y actualizar la información de su hogar, y administrar sus opciones de fotos, mensajes de texto y boletín, en su página familiar. {STATUS:family_portal}",
           "Para confirmar un diagnóstico, si usted decide verificarlo. {STATUS:verification}",
           "Para enviarle los mensajes de texto que aceptó recibir. {STATUS:sms}",
@@ -371,7 +388,7 @@ export const privacy: LegalDoc = {
           ["Railway", "Aloja Puente Live. {STATUS:live_captions}"],
           ["Deepgram", "Convierte la voz en texto para los subtítulos en vivo; el audio se conserva solo mientras se procesa. {STATUS:live_captions}"],
           ["Anthropic", "Traduce el texto de los subtítulos; se borra en un plazo de 30 días y nunca se usa para entrenar modelos. {STATUS:live_captions}"],
-          ["Twilio", "Contesta y comunica nuestras llamadas y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms}"],
+          ["Twilio", "Contesta y comunica nuestras llamadas, hace sonar los teléfonos de la junta y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web, incluidas las devoluciones. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms}"],
           ["Procesador de pagos: {PROCESSOR}", "Procesa las donaciones. {STATUS:donations}"],
         ],
       },
@@ -398,7 +415,8 @@ export const privacy: LegalDoc = {
           ["Registros de acceso", "3 años"],
           ["Mensajes del formulario de contacto", "En el correo de HOEP hasta que el asunto se resuelva"],
           ["Grabaciones de mensajes de voz {STATUS:phone_system}", "No más de {VOICEMAIL_RETENTION}; después se borran"],
-          ["Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado", "1 año"],
+          ["Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado, y la opción del menú y el idioma en que se dejó", "1 año"],
+          ["Registros del límite de llamadas {STATUS:phone_system}", "Código irreversible de su número: hasta 2 días. Identificador, conteo y hora: 1 año"],
           ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro"],
           ["Fotos publicadas", "Hasta que las retiremos, incluso si usted lo solicita"],
           ["Grabaciones de eventos {STATUS:recordings}", "Hasta que se retiren, incluso si usted lo solicita"],

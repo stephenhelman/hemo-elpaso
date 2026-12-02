@@ -56,3 +56,23 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
 31. **Keeping signed pledges.** We keep a board member's signed confidentiality pledge permanently (their name, HOEP
     email, the pledge version and the dates they signed and left), and the Privacy Policy says so. Is that acceptable
     when the board member asks us to delete their record? If not, how long may we keep it, and what must we tell them?
+
+## Added with the phone line
+
+32. **Ring-limit hashing.** To limit repeat calls we keep a keyed one-way code of the caller's number for up to about 2
+    days, and a call id, a count and the time for 1 year. The call id also appears in our phone provider's records, which
+    hold the number. Is the code, or the call id, personal information we must act on in a deletion request?
+33. **Callbacks by board members who aren't officers.** The President or Vice President may ask any pledged board member
+    to return one message's call. They never see the number or hear the message, but they learn that this person called a
+    bleeding-disorder organization once the person answers. Is the pledge plus access to that single assignment enough?
+34. **Texas Chapter 181 and voicemail.** Does Texas Health and Safety Code Chapter 181 apply to HOEP when a caller leaves
+    health details in a voicemail? If so, what must change?
+35. **Board members' personal phones.** Calls ring board members on their own phones, which then hold HOEP's number in
+    their call history. Callers' numbers are not shown. Is anything more needed (a written phone policy, for example)?
+36. **The closed notice.** While the line is closed, every call hears the notice and the end date, then voicemail. Is the
+    recording notice given there enough?
+37. **The pledge on fallback paths.** Today's fixed menu and the fallback number do not check that the person rung has
+    signed the pledge. Our policy says people who may answer first sign it. Is the board's own assurance enough?
+38. **Early deletion of provider records.** Our provider keeps call records with callers' numbers for 1 year. If a caller
+    asks for earlier deletion we delete them by number. A message left with a hidden number may not be matched. Is that
+    acceptable, and what must we tell the caller?

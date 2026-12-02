@@ -1,10 +1,10 @@
-import { LEGAL_EFFECTIVE_DATE } from "./meta";
+import { LEGAL_EFFECTIVE_DATES } from "./meta";
 import type { LegalDoc } from "./types";
 
 /** Children and Age Policy v2. English is the board-approved text (docs/legal/POLICY_V2_DRAFT.md; v1 is in docs/legal/POLICIES_v1.md and git) and controls. */
 export const children: LegalDoc = {
   version: "2",
-  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  effectiveDate: LEGAL_EFFECTIVE_DATES.children,
   en: {
     title: "Children and Age Policy",
     blocks: [

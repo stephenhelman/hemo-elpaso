@@ -1,4 +1,4 @@
-import { LEGAL_EFFECTIVE_DATE } from "./meta";
+import { LEGAL_EFFECTIVE_DATES } from "./meta";
 import type { LegalDoc } from "./types";
 
 /**
@@ -7,7 +7,7 @@ import type { LegalDoc } from "./types";
  */
 export const terms: LegalDoc = {
   version: "2",
-  effectiveDate: LEGAL_EFFECTIVE_DATE,
+  effectiveDate: LEGAL_EFFECTIVE_DATES.terms,
   en: {
     title: "Terms of Use",
     blocks: [

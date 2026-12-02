@@ -1,8 +1,12 @@
 /**
- * ONE place to set when the legal pages go live. Format: YYYY-MM-DD.
- * It is the date shown on all three legal pages: set it to the day a change to any of them is deployed.
+ * The date shown on each legal page (and its print view): the day the text of THAT page last changed on the live site.
+ * Format: YYYY-MM-DD. Change only the date of the document whose text you are deploying.
  */
-export const LEGAL_EFFECTIVE_DATE = "2026-11-28";
+export const LEGAL_EFFECTIVE_DATES = {
+  privacy: "2026-12-02", // ◀◀ SET TO THE DEPLOY DAY before merging (RUNBOOK.md, "Before switching the phone line on")
+  terms: "2026-11-28",
+  children: "2026-11-28",
+} as const;
 
 /**
  * The policy version that is LIVE on /privacy. Feature toggles read this: a feature can be switched on only if the

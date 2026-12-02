@@ -1,15 +1,17 @@
 # HOEP Privacy Policy v3 (draft for board approval)
 
-What v3 adds to v2 (`POLICY_V2_DRAFT.md`): the phone line (including calls that ring several board members in turn,
-the confidentiality pledge and callbacks), a "How long we keep it" row saying signed pledges are kept permanently, and a
-paragraph about counting actions on public pages.
+What v3 adds to v2 (`POLICY_V2_DRAFT.md`): the phone line as built through phase 6 (menu options, calls that ring the
+person on duty and then backups, limits on repeat calls, the closed notice, voicemail, the confidentiality pledge and
+callbacks), what we keep about board members who answer, "How long we keep it" rows for ring-limit records and for signed
+pledges (kept permanently), and a paragraph about counting actions on public pages.
 The counting paragraph goes right after "When you visit the website". Nothing else changes. The Terms of Use and the
 Children and Age Policy stay at version 2. The text-message paragraph is unchanged until texting is built (phase 3).
 
 **Before publishing:** the board approves the wording below; Spanish is reviewed (`ES_REVIEW.md`); the attorney
-questions on voicemail and call records are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26 to 30); and
-`LEGAL_EFFECTIVE_DATE` in `src/content/legal/meta.ts` is the day the text is deployed (it dates all three legal
-pages).
+questions on the phone line are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26 to 31 and "Added with the
+phone line"); and `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the day the text is deployed (the
+Terms and the Children and Age Policy keep their own dates). `RUNBOOK.md`, "Before switching the phone line on", is the
+checklist.
 
 **Counting actions:** the paragraph reads "Not yet available" until the `analytics_events` toggle is on, so the page can
 be published before the board approves it. After approval, turn the toggle on and set
@@ -31,26 +33,31 @@ recorded. `{VOICEMAIL_RETENTION}` is set to "30 days" and must match the code (`
 
 These go beyond the audit's draft, so that the policy says what the code does:
 
-- The sentence about the menu being switched off (Phone calls).
-- That HOEP keeps the caller's number, encrypted, with each voicemail, uses it to call back, and that the President and
-  Vice President can see it, each view recorded (Voicemail).
+- The sentences about the phone line being switched off, and about closing it for up to 14 days (Phone calls). While it
+  is closed, a call over the voicemail limits hears the notices but is not recorded.
+- That HOEP keeps the caller's number, encrypted, and a one-way code made from it, with each voicemail, uses it to call
+  back, and that the President and Vice President can see it, each view recorded (Voicemail). The code goes with the
+  number when the message is deleted.
 - **Call records: 1 year.** The daily job deletes older call records at the phone provider, and our own (calls from
   the website and every call list entry, hand-logged too). The row carries no feature status: it always applies,
   because calls can be logged by hand while both phone switches are off.
-- **Several board members in turn, and the pledge:** the paragraph describes the phone menu as being built. Switch the
-  "Phone line" toggle on only when ringing in turn and the pledge requirement are both live. **Backfill
-  (`feat/phone-backfill`) makes "may ring several board members in turn; the first to accept it answers" true for the new
-  menu:** the person on duty, then up to three backups one at a time, and only a leg whose person presses 1 answers. Every
-  backup must have signed the current pledge to be rung, so the pledge sentence holds for them. The published text needs no
-  change. The new menu also keeps, for each call that rang someone, a call id, a count and the time, and for a day the
-  caller's keyed hash (to limit repeat ringing); the row goes after a year with the other call records, so it falls inside
-  "Call records: 1 year". If the board reads it otherwise, shorten `VOICEMAIL_RECORD_DAYS` use in `ring-limits.ts`. The pledge sentence covers
-  everyone who answers, including whoever holds the fallback number: the board makes sure that person has signed.
+- **Several board members in turn, and the pledge:** ringing in turn was built with backfill
+  (`feat/phone-backfill`), and the published text did need changes to describe it: the person on duty first, then up to
+  three backups one at a time, on their own phones, and only a person who presses 1 is connected. That is the **new
+  menu**. Today's fixed menu rings one person and does not check the pledge, and neither does the fallback number: switch
+  the "Phone line" toggle on only with the New phone menu on, or after every number it can ring has been checked by hand.
+  The board makes sure whoever holds the fallback number has signed.
+- **Limits on repeat calls:** new menu only. The one-way code is cleared by the daily job once it is a day old (so up to 2
+  days); the call id, count and time are deleted after a year.
+- **Board members who answer calls:** always shown, with no switch, because numbers and settings can be saved while both
+  phone switches are off.
 - **Signed pledges:** kept permanently, with the member's name, HOEP email, pledge version and dates, even after they
   leave the board or ask for their record to be deleted. The row carries no feature status: the pledge can be signed
   while both phone switches are off. The attorney question is `ATTORNEY_QUESTIONS.md` 31.
-- **Returning your call:** shown with the "Board calls from the website" switch. Switch it on only when callbacks are
-  live. Callers from outside the US, and callers who hide their number, are called back by the President or Vice
+- **Returning your call:** follows the `phone_dialer` switch ("Board calls from the website"). While it is off, no
+  callback can be assigned or dialed and no callback email is sent; assigning also needs the phone line switched on.
+  "Up to 3 tries" is for each assignment: if the President or Vice President assigns the callback again, the count starts
+  over. Callers from outside the US, and callers who hide their number, are called back by the President or Vice
   President by hand.
 - **Counting actions:** that the counts use no cookies (the analytics provider's statement), that they never include a
   name, contact details, health information or typed text (only fixed values the code allows), and that none is
@@ -60,42 +67,52 @@ These go beyond the audit's draft, so that the policy says what the code does:
 
 ## English (as published)
 
-**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call and the option you choose. Your call may ring several board members in turn; the first to accept it answers. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone menu is switched off, your call goes to one board member or you hear an automated notice, and no message is taken.
+**Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call, and the language and option you choose. Some options play a message instead of connecting you. Your call may ring several board members in turn; the first to accept it answers. We try the person on duty first, then up to three backups, one at a time, on their own phones. They see HOEP’s number, not yours, and your call connects only when they press 1. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone line is switched off, your call goes to one board member or you hear an automated notice, and no message is taken. If we close the line for a short time (up to 14 days), every call goes to voicemail until the date you hear at the start of your call.
 
-**Voicemail.** {STATUS:phone_system} If you leave a message, our phone provider stores the recording. Only the President and Vice President can listen to it. We delete it after {VOICEMAIL_RETENTION} or sooner. We don’t transcribe it or attach it to email. We also keep your number, encrypted, with the time and length of the message, so we can return your call, limit repeated messages and delete yours if you ask. Only the President and Vice President can see your number, and we record each time they view it on our website. Please leave out medical details. In an emergency, call 911.
+**Limits on repeat calls.** {STATUS:phone_system} So one caller can’t keep our board members’ phones ringing, we limit how often a number can ring them in a day. For each call that rings someone we keep a one-way code made from the caller’s number (not the number) for up to 2 days, and a call id, a count and the time for 1 year. Callers who hide their number share one limit. Over the limit, the call goes to voicemail. These records hold no number, so we can’t look them up by it; they are deleted on schedule.
 
-**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number. We keep who called, when and the result, such as reached or left a message.
+**Voicemail.** {STATUS:phone_system} If you leave a message, our phone provider stores the recording. Some menu options have their own greeting before the tone; every one still tells you the message is recorded, to leave out medical details and to call 911 in an emergency. Only the President and Vice President can listen to it. We delete it after {VOICEMAIL_RETENTION} or sooner. We don’t transcribe it or attach it to email. We also keep your number, encrypted, and a one-way code made from it, with the time and length of the message and the language and menu option you used, so we can return your call, limit repeated messages and delete yours if you ask. Only the President and Vice President can see your number, and we record each time they view it on our website. To have your messages or call records deleted sooner, contact us; we find them by your number, so a message left with a hidden number may take longer to find. Please leave out medical details. In an emergency, call 911.
 
-**Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number.
+**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number, including to return a message you left. We keep who called, when and the result, such as reached or left a message.
+
+**Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number. They have signed the confidentiality pledge, and our email to them says only that a callback is waiting. They see the menu option and language you used, nothing else about you, and they can’t add notes. They have up to 3 tries; we keep each try and its result, such as reached or no answer, with our call records for 1 year. If your number is hidden or outside the United States, the President or Vice President calls you back themselves. The phone provider’s own record of the call, which includes your number, follows its own 1-year schedule.
+
+**Board members who answer calls.** For board members who answer the phone line, we keep the number they give us for calls (confirmed by a call to it), the languages they speak and when they are available. The administrator’s own number is also kept to test menu changes. We remove a number when the member leaves the board or asks us to, and the other settings when their record is deleted. Their signed pledge is kept permanently (see “How long we keep it”).
 
 **Counting actions on public pages.** {STATUS:analytics_events} We also count a few actions on public pages, such as sending a form, downloading a flyer or tapping our phone number. These counts use no cookies, never include your name, contact details, health information or anything you type, and are not collected on your family page or on personal links.
 
-**How we use it** (added): To answer your phone calls and return your voicemail. {STATUS:phone_system}
+**How we use it** (added): To answer your phone calls, return your voicemail and limit repeat calls. {STATUS:phone_system}
 
 | Provider or information | What it does, or how long |
 | --- | --- |
-| Twilio | Answers and connects our calls and stores voicemails. {STATUS:phone_system} Calls from our board through the website. {STATUS:phone_dialer} Sends text messages. {STATUS:sms} |
+| Twilio | Answers and connects our calls, rings board members’ phones and stores voicemails. {STATUS:phone_system} Calls from our board through the website, including callbacks. {STATUS:phone_dialer} Sends text messages. {STATUS:sms} |
 | Voicemail recordings {STATUS:phone_system} | No more than {VOICEMAIL_RETENTION}, then deleted |
-| Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail | 1 year |
+| Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail, and which menu option and language it was left on | 1 year |
+| Ring-limit records {STATUS:phone_system} | A one-way code of your number: up to 2 days. Call id, count and time: 1 year |
 | Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates) | Kept permanently, including after the member leaves the board or asks us to delete their record |
 
 ## Español (borrador, por revisar)
 
-**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada y la opción que elige. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si el menú telefónico está desactivado, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes.
+**Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada, y el idioma y la opción que elige. Algunas opciones reproducen un mensaje en lugar de comunicarle con alguien. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Primero suena el teléfono de quien está de guardia y después, uno por uno, el de hasta tres suplentes, en sus propios teléfonos. Ven el número de HOEP, no el suyo, y su llamada se conecta solo cuando oprimen 1. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si la línea telefónica está desactivada, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes. Si cerramos la línea por poco tiempo (hasta 14 días), todas las llamadas pasan a mensaje de voz hasta la fecha que oirá al empezar su llamada.
 
-**Mensajes de voz.** {STATUS:phone_system} Si deja un mensaje, nuestro proveedor telefónico guarda la grabación. Solo la presidencia y la vicepresidencia pueden escucharla. La borramos después de {VOICEMAIL_RETENTION} o antes. No la transcribimos ni la adjuntamos a ningún correo. También guardamos su número, cifrado, con la hora y la duración del mensaje, para devolverle la llamada, limitar los mensajes repetidos y borrar los suyos si lo pide. Solo la presidencia y la vicepresidencia pueden ver su número, y anotamos cada vez que lo consultan en nuestro sitio web. Por favor, no incluya detalles médicos. En una emergencia, llame al 911.
+**Límite de llamadas repetidas.** {STATUS:phone_system} Para que una misma persona no haga sonar sin parar los teléfonos de la junta, limitamos cuántas veces puede sonar un número en un día. Por cada llamada que hace sonar a alguien guardamos, hasta 2 días, un código irreversible hecho con el número de quien llama (no el número) y, 1 año, un identificador de la llamada, un conteo y la hora. Quienes ocultan su número comparten un solo límite. Si se pasa del límite, la llamada pasa a mensaje de voz. Estos registros no contienen el número, así que no podemos buscarlos con él; se borran según el calendario.
 
-**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.
+**Mensajes de voz.** {STATUS:phone_system} Si deja un mensaje, nuestro proveedor telefónico guarda la grabación. Algunas opciones del menú tienen su propio saludo antes del tono; en todas se le dice que el mensaje se graba, que no incluya detalles médicos y que llame al 911 en una emergencia. Solo la presidencia y la vicepresidencia pueden escucharla. La borramos después de {VOICEMAIL_RETENTION} o antes. No la transcribimos ni la adjuntamos a ningún correo. También guardamos su número, cifrado, y un código irreversible hecho con él, con la hora y la duración del mensaje y el idioma y la opción del menú que usó, para devolverle la llamada, limitar los mensajes repetidos y borrar los suyos si lo pide. Solo la presidencia y la vicepresidencia pueden ver su número, y anotamos cada vez que lo consultan en nuestro sitio web. Para que borremos antes de tiempo sus mensajes o los registros de sus llamadas, escríbanos o llámenos; los buscamos por su número, así que un mensaje dejado con el número oculto puede tardar más en encontrarse. Por favor, no incluya detalles médicos. En una emergencia, llame al 911.
 
-**Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número.
+**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP, también para devolver un mensaje que usted dejó. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.
+
+**Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número. Ha firmado el compromiso de confidencialidad, y nuestro correo solo le avisa que hay una devolución de llamada pendiente. Ve la opción del menú y el idioma que usted usó, nada más sobre usted, y no puede agregar notas. Tiene hasta 3 intentos; conservamos cada intento y su resultado, por ejemplo si hablaron o no contestó, 1 año con nuestros registros de llamadas. Si su número está oculto o es de fuera de Estados Unidos, la presidencia o la vicepresidencia le devuelven la llamada. El registro de la llamada que guarda el proveedor telefónico, que incluye su número, sigue su propio calendario de 1 año.
+
+**Miembros de la junta que contestan llamadas.** De los miembros de la junta que contestan la línea guardamos el número que nos dan para las llamadas (confirmado con una llamada), los idiomas que hablan y cuándo están disponibles. También guardamos el número propio de quien administra el sitio para probar cambios del menú. Quitamos un número cuando la persona deja la junta o nos lo pide, y los demás datos cuando se elimina su registro. Su compromiso firmado se conserva de forma permanente (vea “Cuánto tiempo la conservamos”).
 
 **Conteo de acciones en las páginas públicas.** {STATUS:analytics_events} También contamos algunas acciones en las páginas públicas, como enviar un formulario, descargar un volante o tocar nuestro número de teléfono. Estos conteos no usan cookies, nunca incluyen su nombre, datos de contacto, información de salud ni nada que usted escriba, y no se recogen en su página familiar ni en enlaces personales.
 
-**Cómo la usamos** (agregado): Para contestar sus llamadas y responder a sus mensajes de voz. {STATUS:phone_system}
+**Cómo la usamos** (agregado): Para contestar sus llamadas, responder a sus mensajes de voz y limitar las llamadas repetidas. {STATUS:phone_system}
 
 | Proveedor o información | Qué hace, o cuánto tiempo |
 | --- | --- |
-| Twilio | Contesta y comunica nuestras llamadas y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms} |
+| Twilio | Contesta y comunica nuestras llamadas, hace sonar los teléfonos de la junta y guarda los mensajes de voz. {STATUS:phone_system} Llamadas de nuestra junta desde el sitio web, incluidas las devoluciones. {STATUS:phone_dialer} Envía los mensajes de texto. {STATUS:sms} |
 | Grabaciones de mensajes de voz {STATUS:phone_system} | No más de {VOICEMAIL_RETENTION}; después se borran |
-| Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado | 1 año |
+| Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado, y la opción del menú y el idioma en que se dejó | 1 año |
+| Registros del límite de llamadas {STATUS:phone_system} | Código irreversible de su número: hasta 2 días. Identificador, conteo y hora: 1 año |
 | Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas) | Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro |

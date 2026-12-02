@@ -83,7 +83,7 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 - [ ] The board has approved policy v3 (`docs/legal/POLICY_V3_DRAFT.md`, including "Statements to confirm").
 - [ ] A Spanish speaker has reviewed the spoken lines and the new policy text (`ES_REVIEW.md`).
 - [ ] The attorney has answered, or the board has accepted as open, `ATTORNEY_QUESTIONS.md` 26, 28, 29 and 30.
-- [ ] `LEGAL_EFFECTIVE_DATE` is set (it dates all three legal pages).
+- [ ] `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the deploy day (each legal page has its own date).\n- [ ] `RUNBOOK.md`, "Before switching the phone line on", is complete.
 
 **B. Deployed**
 - [ ] The voicemail and policy branches are merged and deployed together; the build log shows the migration applied.
@@ -276,7 +276,7 @@ That one switch covers the dialer AND callbacks (there is no separate callbacks 
       uploaded for upcoming events; replace and re-upload any that print the number.
 - [ ] **Letterhead:** `npx tsx scripts/make-letterhead.ts`, then re-export `brand/HOEP-letterhead.pdf`.
 - [ ] **Database email templates:** Admin → Settings → Email Templates: look for the number.
-- [ ] **Legal pages:** they change with `SITE_PHONE`; set the effective date with the policy v3 release.
+- [ ] **Legal pages:** they change with `SITE_PHONE`; with the policy v3 release set the date of each page whose text\n      changed (`LEGAL_EFFECTIVE_DATES` in `src/content/legal/meta.ts`).
 - [ ] **Outside the site:** Facebook group, business listings, printed material.
 - [ ] **Verify:** `grep -rnE "539[-. )]*7353|5397353" src scripts` finds nothing, and the live home, contact and privacy
       pages show the new number.
