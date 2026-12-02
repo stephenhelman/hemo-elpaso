@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { AlertTriangle } from "lucide-react";
 import { formatInSiteZone } from "@/lib/datetime";
+import { MAX_CALLBACK_ATTEMPTS, callbackGaps } from "@/lib/phone/callback-rules";
 import type { VoicemailItem, VoicemailView } from "@/lib/phone/voicemail-board";
 import { TERMS } from "@/translation/terms";
 
@@ -24,6 +25,18 @@ const T = {
     confirmRemove: "Delete this message for good?", removed: "Message deleted.",
     find: "Find a caller’s messages", findHelp: "Use this when a caller asks you to delete their messages.", number: "Phone number", findButton: "Find", showAll: "Show all",
     deleteFound: "Delete these {n}", confirmFound: "Delete these {n} messages for good?",
+    cb: {
+      assign: "Assign callback", cancel: "Cancel", reassign: "Change person", unassign: "Cancel assignment", pick: "Choose a board member", send: "Assign",
+      help: "A board member returns this call through the website without seeing the number or hearing the message.",
+      noneEligible: "No one can take this language. They must be on the board, have signed the pledge and speak it (My phone).",
+      notCallable: "This number can’t be called back from the website (hidden or outside the US). Use “Show number”.",
+      assigned: "Callback: {who} · {n} of {max} tries used", done: "Callback done: {who} · {outcome}", limit: "Callback: {who} · all {max} tries used",
+      ineligible: "{who} can no longer do this. Choose someone else.",
+      attempt: "{when} · {mode} · {result}", noResult: "no result recorded", browser: "browser", phone: "their phone",
+      outcomes: { REACHED: "Reached", VOICEMAIL: "Left a message", NO_ANSWER: "No answer", WRONG_NUMBER: "Wrong number" } as Record<string, string>,
+      assignedToast: "Callback assigned.", unassignedToast: "Assignment canceled.", confirmUnassign: "Take this callback back?",
+      errors: { not_eligible: "That person can’t take this callback now.", no_number: "This number is not available.", not_callable: "This number can’t be called back from the website.", not_found: "That message is gone. Refresh the page." } as Record<string, string>,
+    },
     errors: {
       captured: "Test mode: nothing is sent to the phone provider.", not_configured: "The phone credentials are not set.", failed: "The phone provider did not answer. Try again.",
       not_found: "That message is gone. Refresh the page.", no_number: "That number is not available.", invalid: "Enter a full phone number (add + and the country code outside the US).", unavailable: "Search needs the PHONE_DATA_KEY setting.", generic: "Something went wrong.",
@@ -42,6 +55,18 @@ const T = {
     confirmRemove: "¿Eliminar este mensaje definitivamente?", removed: "Mensaje eliminado.",
     find: "Buscar los mensajes de una persona", findHelp: "Úselo cuando alguien pida que se eliminen sus mensajes.", number: "Teléfono", findButton: "Buscar", showAll: "Ver todos",
     deleteFound: `${TERMS.Delete} estos {n}`, confirmFound: "¿Eliminar definitivamente estos {n} mensajes?",
+    cb: {
+      assign: "Asignar devolución de llamada", cancel: "Cancelar", reassign: "Cambiar persona", unassign: "Cancelar asignación", pick: "Elija a un miembro de la junta", send: "Asignar",
+      help: "Un miembro de la junta devuelve esta llamada desde el sitio web sin ver el número ni escuchar el mensaje.",
+      noneEligible: "Nadie puede atender este idioma. Debe estar en la junta, haber firmado el compromiso y hablarlo (Mi teléfono).",
+      notCallable: "Este número no se puede devolver desde el sitio web (oculto o fuera de EE. UU.). Use “Mostrar número”.",
+      assigned: "Devolución de llamada: {who} · {n} de {max} intentos", done: "Devolución hecha: {who} · {outcome}", limit: "Devolución de llamada: {who} · se usaron los {max} intentos",
+      ineligible: "{who} ya no puede hacerlo. Elija a otra persona.",
+      attempt: "{when} · {mode} · {result}", noResult: "sin resultado registrado", browser: "navegador", phone: "su teléfono",
+      outcomes: { REACHED: "Hablamos", VOICEMAIL: "Dejó un mensaje", NO_ANSWER: "No contestaron", WRONG_NUMBER: "Número equivocado" } as Record<string, string>,
+      assignedToast: "Devolución de llamada asignada.", unassignedToast: "Asignación cancelada.", confirmUnassign: "¿Retirar esta devolución de llamada?",
+      errors: { not_eligible: "Esa persona no puede atender esta devolución ahora.", no_number: "Este número no está disponible.", not_callable: "A este número no se puede devolver la llamada desde el sitio web.", not_found: "Ese mensaje ya no está. Actualice la página." } as Record<string, string>,
+    },
     errors: {
       captured: "Modo de prueba: no se envía nada al proveedor telefónico.", not_configured: "Faltan las credenciales del teléfono.", failed: "El proveedor telefónico no respondió. Intente de nuevo.",
       not_found: "Ese mensaje ya no está. Actualice la página.", no_number: "Ese número no está disponible.", invalid: "Escriba el número completo (fuera de EE. UU., con + y el código del país).", unavailable: "La búsqueda necesita la configuración PHONE_DATA_KEY.", generic: "Algo salió mal.",
@@ -65,12 +90,13 @@ export default function VoicemailsClient({ view, locale }: { view: VoicemailView
   const [found, setFound] = useState<string[] | null>(null);
   /** Full numbers this person asked to see, until they leave the page. Each one was audited when it was fetched. */
   const [numbers, setNumbers] = useState<Record<string, string>>({});
+  const [picks, setPicks] = useState<Record<string, string>>({});
   const items = found ? view.items.filter((m) => found.includes(m.id)) : view.items;
 
   async function send(url: string, method: string, body?: unknown) {
     const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
     const data = await res.json().catch(() => ({}));
-    if (!res.ok) { toast.error(t.errors[data.error as string] ?? t.errors.generic); return null; }
+    if (!res.ok) { toast.error(t.errors[data.error as string] ?? t.cb.errors[data.error as string] ?? t.errors.generic); return null; }
     return data as { ids?: string[]; number?: string };
   }
   async function run(work: () => Promise<void>) {
@@ -93,6 +119,61 @@ export default function VoicemailsClient({ view, locale }: { view: VoicemailView
     for (const id of ids) if (await send(`${BASE}/${id}`, "DELETE")) { done++; if (playing?.id === id) setPlaying(null); }
     if (done) toast.success(t.removed);
   });
+
+  function callbackBlock(m: VoicemailItem) {
+    const c = t.cb, info = m.callback;
+    const people = view.assignees.filter((a) => callbackGaps({ onBoard: true, pledged: true, speaksEn: a.speaksEn, speaksEs: a.speaksEs }, m.language).length === 0);
+    const who = info?.assigneeName ?? "—";
+    const text = !info ? null
+      : info.state === "done" ? fill(c.done, { who, outcome: c.outcomes[info.doneOutcome ?? ""] ?? "" })
+      : info.state === "limit" ? fill(c.limit, { who, max: MAX_CALLBACK_ATTEMPTS })
+      : info.state === "ineligible" ? fill(c.ineligible, { who })
+      : fill(c.assigned, { who, n: info.attempts, max: MAX_CALLBACK_ATTEMPTS });
+    const picking = !info || info.state === "ineligible" || info.state === "limit" || info.state === "done" ? true : picks[m.id] !== undefined;
+    return (
+      <div className="mt-3 space-y-2 border-t border-neutral-100 pt-3" data-callback={info?.state ?? "none"}>
+        {text && <p className={`text-sm font-medium ${info!.state === "ineligible" ? "text-amber-800" : "text-neutral-800"}`}>{text}</p>}
+        {info && info.list.length > 0 && (
+          <ul className="text-xs text-neutral-600">
+            {info.list.map((a) => (
+              <li key={a.at}>{fill(c.attempt, {
+                when: formatInSiteZone(a.at, locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }), mode: a.mode === "phone" ? c.phone : c.browser,
+                result: a.outcome ? (c.outcomes[a.outcome] ?? a.outcome) : c.noResult,
+              })}</li>
+            ))}
+          </ul>
+        )}
+        {!m.callable ? (
+          !info && <p className="text-xs text-neutral-500">{c.notCallable}</p>
+        ) : people.length === 0 ? (
+          <p className="text-xs text-neutral-500">{c.noneEligible}</p>
+        ) : picking ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <select className={input} aria-label={c.pick} value={picks[m.id] ?? ""} onChange={(e) => setPicks((p) => ({ ...p, [m.id]: e.target.value }))}>
+              <option value="">{c.pick}</option>
+              {people.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
+            <button type="button" className={primaryButton} disabled={busy || !picks[m.id]}
+              onClick={() => run(async () => { if (await send(`${BASE}/${m.id}/callback`, "POST", { assigneeId: picks[m.id] })) { toast.success(c.assignedToast); setPicks((p) => { const n = { ...p }; delete n[m.id]; return n; }); } })}>
+              {info ? c.reassign : c.assign}
+            </button>
+            {picks[m.id] !== undefined && info && <button type="button" className={button} onClick={() => setPicks((p) => { const n = { ...p }; delete n[m.id]; return n; })}>{c.cancel}</button>}
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <button type="button" className={button} disabled={busy} onClick={() => setPicks((p) => ({ ...p, [m.id]: "" }))}>{c.reassign}</button>
+          </div>
+        )}
+        {info && (
+          <button type="button" className="text-sm text-red-700 hover:underline disabled:opacity-40" disabled={busy}
+            onClick={() => { if (window.confirm(c.confirmUnassign)) run(async () => { if (await send(`${BASE}/${m.id}/callback`, "DELETE")) toast.success(c.unassignedToast); }); }}>
+            {c.unassign}
+          </button>
+        )}
+        {!info && m.callable && people.length > 0 && <p className="text-xs text-neutral-500">{c.help}</p>}
+      </div>
+    );
+  }
 
   const warnings = [!view.canReceive && t.off, view.audioUnprotected && t.unprotected, view.overdue > 0 && t.overdue].filter((w): w is string => !!w);
 
@@ -171,6 +252,7 @@ export default function VoicemailsClient({ view, locale }: { view: VoicemailView
                 {t.remove}
               </button>
             </div>
+            {callbackBlock(m)}
           </li>
         ))}
       </ul>

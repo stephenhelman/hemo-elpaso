@@ -10,6 +10,7 @@ import { setFlyerDelivery } from "@/lib/flyers/delivery";
 import { defaultFlyerDelivery } from "@/lib/flyers";
 import { addressColumns } from "@/lib/address/validate";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
+import { releaseCallbacksOf } from "@/lib/phone/callback-release";
 import { announceCleared, lockPerson, markPledgesLeft, onOrgEmailChange } from "@/lib/phone/members";
 import { roleAddressOnBoardRecord } from "@/lib/identity/admin";
 import { removeNumbersOf } from "@/lib/phone/store";
@@ -119,6 +120,7 @@ export async function DELETE(req: NextRequest, { params }: Ctx) {
   const numbers = await prisma.$transaction(async (tx) => {
     await lockPerson(tx, existing.id);
     await markPledgesLeft(tx, existing.id);
+    await releaseCallbacksOf(tx, existing.id, "record_deleted");
     const removed = await removeNumbersOf(tx, existing.id, admin!.id, "record_deleted"); // while the name can still be read
     await tx.patient.delete({ where: { id: existing.id } }); // pledges stay (SET NULL)
     return removed;

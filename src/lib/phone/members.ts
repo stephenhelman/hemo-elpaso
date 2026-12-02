@@ -14,6 +14,7 @@ import { hoepNumber } from "@/lib/twilio/config";
 import { maskNumber } from "@/lib/twilio/mode";
 import { checkHours, type Routing } from "./definitions";
 import { NO_SETTINGS, orgEmailChanged, ringGaps, ringNumber, type Gap, type MemberFacts, type MemberSettings } from "./eligibility";
+import { releaseCallbacksOf } from "./callback-release";
 import { notifyEligibilityCleared } from "./notify";
 import { boardPeople, readRouting, unverifyNumbersOf } from "./store";
 
@@ -156,6 +157,7 @@ export async function onOrgEmailChange(
 ): Promise<boolean> {
   if (!orgEmailChanged(i.before, i.after, emailDomain())) return false;
   await lockPerson(tx, i.patientId);
+  await releaseCallbacksOf(tx, i.patientId, "eligibility_cleared"); // the pledge is voided below: callbacks go back to the officers
   const pledges = await tx.confidentialityPledge.updateMany({ where: { patientId: i.patientId, voidedAt: null }, data: { voidedAt: now, voidReason: "ORG_EMAIL_CHANGED" } });
   const settings = await tx.phoneMember.deleteMany({ where: { patientId: i.patientId } });
   const numbers = await unverifyNumbersOf(tx, i.patientId);
