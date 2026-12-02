@@ -1209,6 +1209,8 @@ enum AuditAction {
   PHONE_MENU_ROLLED_BACK
   PHONE_MENU_DUTY_CHANGED
   PHONE_MENU_HOURS_CHANGED
+  PHONE_CLOSED_SET
+  PHONE_CLOSED_CLEARED
 }
 
 model AuditLog {
@@ -1793,7 +1795,8 @@ model PhoneVoicemail {
   id              String    @id @default(uuid())
   callSid         String    @unique
   recordingSid    String?   @unique
-  mailbox         String // menu option: events | spanish | officer
+  mailbox         String // today's menu: events | spanish | officer. The new menu: an option id. "closed": the closed switch
+  menuVersionId   String? // the new menu version the call used (labels come from it); null for today's menu and "closed"
   status          String    @default("pending") // pending | ready | deleted
   language        String // en | es | en+es (the language(s) of the greeting)
   durationSeconds Int?

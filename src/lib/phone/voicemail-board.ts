@@ -8,13 +8,16 @@ import { prisma } from "@/lib/db";
 import { auditData } from "@/lib/audit";
 import type { RestFailure } from "@/lib/twilio/client";
 import { callerDataReady, callerHash, decryptCaller, displayNumber, maskedCaller, typedNumber } from "./caller";
-import { OPTIONS, VOICEMAIL_RETENTION_DAYS, isOptionKey } from "./definitions";
+import { VOICEMAIL_RETENTION_DAYS } from "./definitions";
+import { checkMenu, type MenuDefinition } from "./menu/definition";
+import { voicemailLabel } from "./voicemail-label";
 import { MEDIA_OPEN_KEY, voicemailDeps, type VoicemailDeps } from "./voicemail";
 
 export interface VoicemailItem {
   id: string;
   receivedAt: string;
   mailbox: { en: string; es: string };
+  /** The language of the caller's side or greeting: en, es or en+es. */
   language: string;
   durationSeconds: number | null;
   /** Masked, or null (hidden, or it can't be read). */
@@ -41,12 +44,21 @@ export async function voicemailView(now = new Date()): Promise<VoicemailView> {
     const c = people.find((p) => p.id === id)?.contactProfile;
     return c ? `${c.firstName} ${c.lastName}`.trim() : null;
   };
+  // labels come from the version each call used; one read for all the versions in the list
+  const versionIds = Array.from(new Set(rows.map((r) => r.menuVersionId).filter((x): x is string => !!x)));
+  const versions = new Map<string, MenuDefinition | null>();
+  if (versionIds.length) {
+    for (const v of await prisma.phoneMenuVersion.findMany({ where: { id: { in: versionIds } }, select: { id: true, definition: true } })) {
+      const checked = checkMenu(v.definition, "complete");
+      versions.set(v.id, checked.ok ? checked.menu : null);
+    }
+  }
   const limit = new Date(now.getTime() - VOICEMAIL_RETENTION_DAYS * 86_400_000);
   return {
     items: rows.map((r) => ({
       id: r.id,
       receivedAt: (r.receivedAt ?? r.createdAt).toISOString(),
-      mailbox: isOptionKey(r.mailbox) ? OPTIONS[r.mailbox].label : { en: r.mailbox, es: r.mailbox },
+      mailbox: voicemailLabel(r, r.menuVersionId ? versions.get(r.menuVersionId) : null),
       language: r.language,
       durationSeconds: r.durationSeconds,
       caller: maskedCaller(r.callerEnc),

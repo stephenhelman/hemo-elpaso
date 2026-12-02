@@ -20,7 +20,7 @@ import { RECORDING_SID, twilioRecordings, type RecordingInfo, type RecordingStor
 import { callerDataReady, callerHash, callerNumber, encryptCaller } from "./caller";
 import {
   OPTIONS, VOICEMAIL_DAILY_LIMIT, VOICEMAIL_MIN_SECONDS, VOICEMAIL_ORPHAN_HOURS, VOICEMAIL_RECORD_DAYS, VOICEMAIL_RETENTION_DAYS,
-  VOICEMAIL_TOTAL_DAILY_LIMIT, VOICEMAIL_UNKNOWN_DAILY_LIMIT, isOptionKey, type OptionKey,
+  VOICEMAIL_TOTAL_DAILY_LIMIT, VOICEMAIL_UNKNOWN_DAILY_LIMIT, type OptionKey,
 } from "./definitions";
 
 const HOUR = 3_600_000, DAY = 24 * HOUR;
@@ -34,7 +34,19 @@ export interface VoicemailDeps {
 }
 export const voicemailDeps = (): VoicemailDeps => ({ recordings: twilioRecordings(), sleep: (ms) => new Promise((r) => setTimeout(r, ms)) });
 
-const languageOf = (o: OptionKey) => OPTIONS[o].languages.join("+");
+/**
+ * What a voicemail is filed under. `mailbox`: today's menu option ("events", "spanish", "officer"), a new-menu option id,
+ * or the reserved "closed". `language`: en, es or en+es. `menuVersionId`: the menu version the call used, or null (today's
+ * menu, and the closed switch).
+ */
+export interface VoicemailTag { mailbox: string; language: string; menuVersionId?: string | null }
+/** The ids a tag may carry: option ids (definition.ts), today's keys and "closed". */
+export const MAILBOX_ID = /^[a-z][a-z0-9_]{0,23}$/;
+export const isVoicemailTag = (t: VoicemailTag): boolean =>
+  MAILBOX_ID.test(t.mailbox) && ["en", "es", "en+es"].includes(t.language) && (t.menuVersionId == null || /^[0-9a-f-]{36}$/.test(t.menuVersionId));
+
+/** Today's menu: the tag is the option and the languages of its greeting, exactly as it always was. No version. */
+export const fixedTag = (o: OptionKey): VoicemailTag => ({ mailbox: o, language: OPTIONS[o].languages.join("+"), menuVersionId: null });
 const errorName = (e: unknown) => (e instanceof Error ? e.name : "unknown");
 
 // ── offering ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -42,9 +54,9 @@ const errorName = (e: unknown) => (e instanceof Error ? e.name : "unknown");
  * True = play the greeting and record. False (over a limit, no PHONE_DATA_KEY, database trouble) = the "call again"
  * message. Never throws: a caller must always hear something.
  */
-export async function offerVoicemail(i: { callSid: string | undefined; from: string | undefined; option: OptionKey }, now = new Date()): Promise<boolean> {
+export async function offerVoicemail(i: { callSid: string | undefined; from: string | undefined; tag: VoicemailTag }, now = new Date()): Promise<boolean> {
   const callSid = i.callSid ?? "";
-  if (!CALL_SID.test(callSid)) return false;
+  if (!CALL_SID.test(callSid) || !isVoicemailTag(i.tag)) return false;
   if (!callerDataReady()) {
     console.error("[voicemail] PHONE_DATA_KEY is missing or not 64 hex characters: no voicemail is offered");
     return false;
@@ -65,7 +77,7 @@ export async function offerVoicemail(i: { callSid: string | undefined; from: str
         return false;
       }
       await tx.phoneVoicemail.create({
-        data: { callSid, mailbox: i.option, language: languageOf(i.option), callerHash: hash, callerEnc: number ? encryptCaller(number) : null, createdAt: now },
+        data: { callSid, mailbox: i.tag.mailbox, language: i.tag.language, menuVersionId: i.tag.menuVersionId ?? null, callerHash: hash, callerEnc: number ? encryptCaller(number) : null, createdAt: now },
       });
       return true;
     });
@@ -82,7 +94,8 @@ export interface RecordingReport {
   /** completed | absent | failed (anything else is ignored) */
   status: string | undefined;
   durationSeconds: number | null;
-  option: OptionKey | null;
+  /** Used only when we have no row for the call yet (it is created from this). */
+  tag: VoicemailTag | null;
 }
 export type ReportOutcome = "stored" | "no_message" | "duplicate" | "ignored";
 
@@ -94,8 +107,11 @@ export async function recordingReported(r: RecordingReport, deps: VoicemailDeps 
   let row = await prisma.phoneVoicemail.findUnique({ where: { callSid } });
   if (!row) {
     // We have no row (it could not be saved, or was restored away): keep the message anyway, without a caller number.
-    if (!r.option) return "ignored";
-    row = await prisma.phoneVoicemail.upsert({ where: { callSid }, update: {}, create: { callSid, mailbox: r.option, language: languageOf(r.option), createdAt: now } });
+    if (!r.tag || !isVoicemailTag(r.tag)) return "ignored";
+    row = await prisma.phoneVoicemail.upsert({
+      where: { callSid }, update: {},
+      create: { callSid, mailbox: r.tag.mailbox, language: r.tag.language, menuVersionId: r.tag.menuVersionId ?? null, createdAt: now },
+    });
   }
   if (row.status === "deleted") {
     if (r.status === "completed" && r.recordingSid) await deps.recordings.remove(r.recordingSid); // arrived late: not wanted
@@ -277,7 +293,7 @@ async function sweep(items: RecordingInfo[], t: { now: Date; cutoff: Date; stale
 
     if (row && row.status === "pending" && !row.recordingSid && rec.status === "completed" && rec.createdAt > t.cutoff) {
       const outcome = await recordingReported(
-        { callSid: row.callSid, recordingSid: rec.sid, status: rec.status, durationSeconds: rec.durationSeconds, option: isOptionKey(row.mailbox) ? row.mailbox : null },
+        { callSid: row.callSid, recordingSid: rec.sid, status: rec.status, durationSeconds: rec.durationSeconds, tag: null },
         deps, t.now,
       );
       if (outcome === "stored") s.recovered++;
