@@ -1,5 +1,5 @@
 /**
- * The President's review page (Settings → Phone → Phone menu → Review), and what the menu page says about a draft that
+ * The review page (Settings → Phone → Phone menu → Review), and what the menu page says about a draft that
  * is waiting, going back a version, and the history. The menu's own words are not here: they come from the stored version.
  */
 export const phoneMenuReviewText = {
@@ -84,6 +84,10 @@ export const phoneMenuReviewText = {
     rolledBack: "Went back to the menu of version {number}.",
     origins: { draft: "", rollback: "Went back to the menu of version {number}", migration: "Made from today’s menu" } as Record<string, string>,
     reasonShown: "Reason: {reason}",
+    // the pre-launch exception (lib/phone/menu/launch.ts)
+    preLaunchNote: "Before launch, the President or Vice President can approve. After the new menu is first switched on, only the President can.",
+    approvedPreLaunch: "Approved by the Vice President before launch",
+    currentPreLaunch: "Version {number}: {mark}.",
   },
   es: {
     title: "Revisar el menú telefónico nuevo",
@@ -166,5 +170,8 @@ export const phoneMenuReviewText = {
     rolledBack: "Se volvió al menú de la versión {number}.",
     origins: { draft: "", rollback: "Volvió al menú de la versión {number}", migration: "Se creó a partir del menú actual" } as Record<string, string>,
     reasonShown: "Motivo: {reason}",
+    preLaunchNote: "Antes del lanzamiento, puede aprobar la presidencia o la vicepresidencia. Después de que el menú nuevo se active por primera vez, solo la presidencia.",
+    approvedPreLaunch: "Aprobado por la vicepresidencia antes del lanzamiento",
+    currentPreLaunch: "Versión {number}: {mark}.",
   },
 };

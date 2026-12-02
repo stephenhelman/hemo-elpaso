@@ -2606,3 +2606,14 @@ Voicemail page (President and Vice President), the Callbacks page, the call bar,
 | Callback assignees can dial only the callbacks assigned to them. | Quienes reciben una devolución de llamada solo pueden marcar las que se les asignan. |
 | Board members returning calls may see this label. Describe the line, not a health topic. | Los miembros de la junta que devuelven llamadas pueden ver esta etiqueta. Describa la línea, no un tema de salud. |
 
+
+## Phone menu: approval before launch (feat/phone-menu-prelaunch-approval)
+
+**NEEDS REVIEW**, by a fluent board member. `{…}` is filled in by the site.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneMenuReview.ts` (menu and review pages, until first switch-on) | Before launch, the President or Vice President can approve. After the new menu is first switched on, only the President can. | Antes del lanzamiento, puede aprobar la presidencia o la vicepresidencia. Después de que el menú nuevo se active por primera vez, solo la presidencia. |
+| `translation/phoneMenuReview.ts` (version history) | Approved by the Vice President before launch | Aprobado por la vicepresidencia antes del lanzamiento |
+| `translation/phoneMenuReview.ts` (review page, about the current version) | Version {number}: {mark}. | Versión {number}: {mark}. |
+| `lib/phone/menu/notify.ts` (added to the approval email) | Approved by the Vice President before launch. | Aprobado por la vicepresidencia antes del lanzamiento. |

@@ -5,8 +5,9 @@
  *   submitDraft     the settings admin account: a complete draft that a test call heard at this revision, that is not
  *                   the current menu, and whose ring lines all have someone who could answer. Emails the President.
  *   withdrawDraft   back to a draft. The revision cannot change while submitted, so "tested" still holds.
- *   approveDraft    the President (./rules.ts mayDecide): the version, the revision and the current menu are what the
- *                   President was shown, and the ring lines are checked again. Emails all four officers.
+ *   approveDraft    the President, and before launch also the Vice President (./rules.ts mayDecide, ./launch.ts): the
+ *                   version, the revision and the current menu are what they were shown, and the ring lines are checked
+ *                   again. Emails all four officers. An approval under the exception is marked.
  *   rejectDraft     the same people and checks. Final. The reason is kept on the row for the settings account.
  *   rollBack        the President or Vice President, no approval: a NEW approved row holding the earlier menu.
  *
@@ -22,10 +23,11 @@ import { parseRouting } from "../definitions";
 import type { Actor } from "../service";
 import { checkMenu, type Issue, type MenuDefinition, type MenuLang } from "./definition";
 import { diffMenus } from "./diff";
+import { lockCurrent, menuLaunched, VP_PRE_LAUNCH, type Launched } from "./launch";
 import { lineSettings } from "./lines";
 import { notifyMenuDecision, notifyMenuRolledBack, notifyMenuSubmitted } from "./notify";
 import { ownerFacts } from "./owners";
-import { mayDecide, previousOf, type Decider, type Lineage } from "./rules";
+import { mayDecide, previousOf, underException, type Decider, type Lineage } from "./rules";
 import { currentMenu, readLineSources } from "./store";
 import { lineGaps, type TargetGap } from "./targets";
 
@@ -45,9 +47,6 @@ export const MAX_REASON = 300;
 
 const record = (actorId: string, action: AuditAction, versionId: string, details: string, changes: Record<string, string | number>) =>
   auditData({ actorType: "board", actorPatientId: actorId, action, resourceType: "PhoneMenuVersion", resourceId: versionId, details, changes: { versionId, ...changes } });
-
-/** One transaction at a time decides what the current menu is: approve and roll back both take this. */
-const lockCurrent = (tx: Prisma.TransactionClient) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('phone_menu_current'))`;
 
 /**
  * Every ring option of a menu, in both languages, checked as the new menu would be answered: the line's EFFECTIVE duty
@@ -121,19 +120,22 @@ export async function withdrawDraft(actor: Actor, body: unknown): Promise<Approv
   return done ? { ok: true } : fail("not_found");
 }
 
-/** The deciding President: who they are, and their name for the notice. */
+/** Whoever is deciding: who they are, and their name for the notice. */
 export type DecidingActor = Decider & Actor;
 
-/** Body: { versionId, revision, currentId }: what the President was shown. */
-export async function approveDraft(actor: DecidingActor, body: unknown, now = new Date()): Promise<ApprovalResult<{ number: number }>> {
+/** Body: { versionId, revision, currentId }: what they were shown. */
+export async function approveDraft(actor: DecidingActor, body: unknown, now = new Date(), launched: Launched = menuLaunched): Promise<ApprovalResult<{ number: number }>> {
   const { versionId, revision, currentId } = (body ?? {}) as Record<string, unknown>;
   if (!id(versionId) || !Number.isInteger(revision) || !id(currentId)) return fail("bad_request");
+  let preLaunchVp = false;
   const r = await prisma.$transaction(async (tx): Promise<ApprovalResult<{ number: number }>> => {
     await lockCurrent(tx);
     const row = await tx.phoneMenuVersion.findFirst({ where: { id: versionId, status: "submitted" }, select: { number: true, revision: true, definition: true, createdById: true, editedById: true, submittedById: true, status: true } });
     if (!row) return fail("not_found");
-    const may = mayDecide(actor, row);
+    const preLaunch = !(await launched(tx));
+    const may = mayDecide(actor, row, { preLaunch });
     if (may !== "ok") return fail(may);
+    preLaunchVp = underException(actor, preLaunch);
     if (row.revision !== revision) return fail("revision_changed");
     const current = await currentMenu(tx);
     if (!current || current.id !== currentId) return fail("current_changed");
@@ -148,15 +150,16 @@ export async function approveDraft(actor: DecidingActor, body: unknown, now = ne
       data: { status: "approved", approvedById: actor.id, approvedAt: at, replacedId: current.id },
     });
     if (done.count !== 1) return fail("revision_changed");
-    await tx.auditLog.create({ data: record(actor.id, AuditAction.PHONE_MENU_APPROVED, versionId, "Phone menu approved", { revision: row.revision, replacedId: current.id }) });
+    const details = preLaunchVp ? "Phone menu approved by the Vice President before launch" : "Phone menu approved";
+    await tx.auditLog.create({ data: record(actor.id, AuditAction.PHONE_MENU_APPROVED, versionId, details, { revision: row.revision, replacedId: current.id, ...(preLaunchVp ? { exception: VP_PRE_LAUNCH } : {}) }) });
     return { ok: true, number: row.number };
   }, { timeout: 15_000 });
-  if (r.ok) inBackground("phone-menu-approve-notice", () => notifyMenuDecision({ kind: "approved", actorName: actor.name, number: r.number }));
+  if (r.ok) inBackground("phone-menu-approve-notice", () => notifyMenuDecision({ kind: "approved", actorName: actor.name, number: r.number, preLaunchVp }));
   return r;
 }
 
 /** Body: { versionId, revision, reason? }. */
-export async function rejectDraft(actor: DecidingActor, body: unknown, now = new Date()): Promise<ApprovalResult<{ number: number }>> {
+export async function rejectDraft(actor: DecidingActor, body: unknown, now = new Date(), launched: Launched = menuLaunched): Promise<ApprovalResult<{ number: number }>> {
   const { versionId, revision, reason } = (body ?? {}) as Record<string, unknown>;
   if (!id(versionId) || !Number.isInteger(revision) || (reason !== undefined && reason !== null && typeof reason !== "string")) return fail("bad_request");
   const why = typeof reason === "string" ? reason.normalize("NFC").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").replace(/\s+/g, " ").trim() : "";
@@ -165,7 +168,7 @@ export async function rejectDraft(actor: DecidingActor, body: unknown, now = new
     await lockCurrent(tx);
     const row = await tx.phoneMenuVersion.findFirst({ where: { id: versionId, status: "submitted" }, select: { number: true, revision: true, createdById: true, editedById: true, submittedById: true, status: true } });
     if (!row) return fail("not_found");
-    const may = mayDecide(actor, row);
+    const may = mayDecide(actor, row, { preLaunch: !(await launched(tx)) });
     if (may !== "ok") return fail(may);
     if (row.revision !== revision) return fail("revision_changed");
     const done = await tx.phoneMenuVersion.updateMany({
