@@ -5,15 +5,16 @@
  *   phone line     ownPhoneAnswered: the board member picked up; ask for 1. ownPhoneAccepted: check again and dial
  *   both           familyLeg and dialEnded record what happened; ownLegEnded closes a "Ring my phone" call
  *
- * A signed request proves it came from the provider, not that the call is still allowed: consent, merge, permission and
- * the switch are read again before anything is dialed. The board member's number never appears here or in the TwiML.
+ * A signed request proves it came from the provider, not that the call is still allowed: consent, merge, permission, the
+ * pledge, the event and the switch are read again before anything is dialed. The board member's number never appears here or in the TwiML.
  */
 import { prisma } from "@/lib/db";
 import type { PhoneCall } from "@prisma/client";
 import { phoneDialerOn } from "@/lib/phone/system";
 import { prompt, prompts } from "@/lib/phone/prompts";
 import type { VoiceTwiml } from "@/lib/twilio/twiml";
-import { loadActor } from "./actor";
+import { hasCurrentPledge, isOfficer, loadActor } from "./actor";
+import { mayDialEvent } from "./caller-list";
 import { callbackNumber } from "./callback";
 import { resolveTarget } from "./target";
 import { MAX_DIAL_SECONDS, RING_FAMILY_SECONDS, START_TTL_MS, canDialFor, finalStatus, twilioIdentity, type DialPurpose, type DialStatus } from "./rules";
@@ -42,7 +43,9 @@ async function stillAllowed(row: PhoneCall, deps: WebhookDeps): Promise<string |
   // a callback is allowed by its assignment (and the person still being eligible), read fresh, never by a permission
   if (row.purpose === "callback") return row.voicemailId ? callbackNumber(row.userId, row.voicemailId) : null;
   const actor = await loadActor(row.userId);
-  if (!actor || !canDialFor(actor.can, row.purpose as DialPurpose)) return null;
+  if (!actor || !canDialFor(actor.can, isOfficer(actor), row.purpose as DialPurpose)) return null;
+  if (!(await hasCurrentPledge(actor.id))) return null;
+  if (row.purpose !== "verification" && !(row.eventId && (await mayDialEvent(actor.can, row.eventId, deps.now)))) return null;
   if (!row.householdId) return null; // only a callback has none, and it is never allowed here (canDialFor)
   const target = await resolveTarget(row.householdId, row.memberId);
   return target.ok ? target.number : null;

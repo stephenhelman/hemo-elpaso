@@ -3,7 +3,7 @@ import { getAdminWithPermissions } from "@/lib/permissions";
 import { getBoardLocale } from "@/lib/board/locale";
 import { prisma } from "@/lib/db";
 import { PERMISSION_CATALOG, ROLE_KEYS } from "@/lib/permission-catalog";
-import { DIALER_ASSIGNEE_NOTE, LOCK_TEXT, cellLock } from "@/lib/permission-rules";
+import { DIALER_ASSIGNEE_NOTE, DIALER_ROLES_NOTE, LOCK_TEXT, cellLock } from "@/lib/permission-rules";
 import { readMatrixFresh } from "@/lib/permission-matrix";
 import PermissionsClient from "./PermissionsClient";
 import type { Lang } from "@/types";
@@ -23,7 +23,7 @@ export default async function PermissionsPage() {
   // Does anyone currently hold President or Vice President? (Warning only; the saved-matrix rule is separate.)
   const officersAssigned = await prisma.boardRole.count({ where: { active: true, role: { in: ["PRESIDENT", "VICE_PRESIDENT"] } } });
 
-  const perms = PERMISSION_CATALOG.map((p) => ({ key: p.key, label: p.label[locale], category: p.category, phi: p.phi, ...(p.key === "canUseDialer" ? { note: DIALER_ASSIGNEE_NOTE[locale] } : {}) }));
+  const perms = PERMISSION_CATALOG.map((p) => ({ key: p.key, label: p.label[locale], category: p.category, phi: p.phi, ...(p.key === "canUseDialer" ? { note: `${DIALER_ROLES_NOTE[locale]} ${DIALER_ASSIGNEE_NOTE[locale]}` } : {}) }));
   const locks: Record<string, { value: boolean; text: string }> = {};
   for (const r of ROLE_KEYS) for (const p of PERMISSION_CATALOG) {
     const l = cellLock(r, p.key);

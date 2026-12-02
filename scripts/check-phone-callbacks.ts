@@ -82,7 +82,7 @@ async function person(first: string, o: { role?: "EVENTS_COORDINATOR" | "SECRETA
   });
   patients.push(p.id);
   if (o.en || o.es) await prisma.phoneMember.create({ data: { patientId: p.id, speaksEn: !!o.en, speaksEs: !!o.es } });
-  if (o.pledge !== false && role) await prisma.confidentialityPledge.create({ data: { patientId: p.id, version: PLEDGE_VERSION, language: "en", signedName: first } });
+  if (o.pledge !== false && role) await prisma.confidentialityPledge.create({ data: { patientId: p.id, version: PLEDGE_VERSION, language: "en", signedName: first, personName: tag } });
   return p.id;
 }
 
@@ -123,7 +123,7 @@ before(async () => {
   await setFlag("phone_system", true);
   routingBefore = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
   president = await person("Pres", { role: "PRESIDENT", en: true, es: true });
-  coordinator = await person("Coord", { en: true });                       // can never hold canUseDialer
+  coordinator = await person("Coord", { en: true });                       // holds no dialer permission
   spanish = await person("Spanish", { role: "SECRETARY", es: true });
   bilingual = await person("Both", { en: true, es: true });
   unpledged = await person("NoPledge", { en: true, pledge: false });
@@ -142,6 +142,8 @@ after(async () => {
   await prisma.appSetting.deleteMany({ where: { key: { startsWith: "ratelimit." }, OR: patients.map((p) => ({ key: { endsWith: p } })) } });
   await prisma.phoneVoicemail.deleteMany({ where: { id: { in: voicemails } } });
   await prisma.emailLog.deleteMany({ where: { sentAt: { gte: startedAt }, templateType: "CALLBACK_NOTICE" } });
+  // pledges outlive their record: removed by hand (found by the tag when the record is already gone)
+  await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -183,7 +185,7 @@ test("rules: who may be asked, what ends it, what the buttons are", () => {
   assert.deepEqual([...CALLBACK_DONE_OUTCOMES], ["REACHED", "WRONG_NUMBER"]);
   assert.deepEqual([...outcomesFor("callback")], [...CALLBACK_OUTCOMES]);
   assert.ok(DIAL_PURPOSES.includes("callback"));
-  assert.equal(canDialFor(() => true, "callback"), false, "no permission, held or not, allows a callback: only the assignment does");
+  assert.equal(canDialFor(() => true, true, "callback"), false, "no permission, held or not, allows a callback: only the assignment does");
 });
 
 // ───────────────────────── assigning ─────────────────────────
@@ -211,7 +213,7 @@ test("assigning: every refusal, then success with the notice and an audit row of
   assert.equal((await vm(A)).callbackAssigneeId, null, "nothing was written by a refusal");
 
   clearEmailOutbox();
-  assert.equal(errorOf(await assignCallback(A, coordinator, president)), "ok", "someone who can NEVER hold canUseDialer");
+  assert.equal(errorOf(await assignCallback(A, coordinator, president)), "ok", "someone without the dialer permission");
   const row = await vm(A);
   assert.deepEqual([row.callbackAssigneeId, row.callbackAssignedById, row.callbackDoneAt], [coordinator, president, null]);
   assert.ok(row.callbackAssignedAt && row.callbackNoticeSentAt, "the notice went out");

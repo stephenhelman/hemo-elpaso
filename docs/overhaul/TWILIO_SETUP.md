@@ -135,12 +135,13 @@ than the backup are deleted after a day).
 
 | What | How |
 | --- | --- |
-| Where | Admin → Events → Invitations → Call list; Admin → Registration review (list and household view) |
-| Who | `canUseDialer`: President and Vice President by default; admin@ may give it to the Secretary and Treasurer (Settings → Permissions). Nobody else can hold it |
+| Where | Admin → Call list (event calls, no numbers shown); Admin → Events → Invitations → Call list (President and Vice President); Admin → Registration review (list and household view, officers) |
+| Who | `canUseDialer`: President, Vice President and Member at Large by default; admin@ may give it to any board role (Settings → Permissions), never to itself. Each caller signs the current confidentiality pledge first. Verification calls: officers with review access only |
+| Which events | Without `canManageEvents`: published, not ended, and not aimed at a condition, severity or inhibitors |
 | Call from this device | The browser (microphone and speaker). Mute, keypad for phone menus, hang up |
 | Ring my phone | Offered only to someone with a verified duty number (Settings → Phone). Twilio rings that number from HOEP's, they press 1, then the family is dialed. Hang up on the phone |
 | Caller ID | HOEP's number on every leg. The family never sees the board member's number |
-| Checked on the server, at the start and again before dialing | Permission, the "Board calls from the website" switch, current contact consent (yes), not merged, a US number stored as `+1` and ten digits |
+| Checked on the server, at the start and again before dialing | Permission, the current confidentiality pledge, the event, the "Board calls from the website" switch, current contact consent (yes), not merged, a US number stored as `+1` and ten digits |
 | Calling hours | A warning outside 9 a.m. to 8 p.m. Mountain Time. It does not block |
 | Recording | None, ever |
 | Stored | `phone_calls`: ids, purpose, times, length, how it ended, the result. No numbers. Deleted after 1 year (daily job), as is every call list entry, hand-logged ones too. Twilio's own records are deleted after 1 year by the same job |

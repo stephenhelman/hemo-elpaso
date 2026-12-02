@@ -14,24 +14,33 @@
  *     canApprovePhoneMenu is held by the President and nobody else.
  *     NAMED EXCEPTION (pre-launch, lib/phone/menu/launch.ts): until the New phone menu switch is first turned on, the
  *     Vice President may approve or reject a menu without holding it.
- *  6. canUseDialer can be held by the President, Vice President, Secretary and Treasurer only.
+ *  6. canUseDialer can be given to any board role (never to admin, rule 1). By default: President, Vice President and
+ *     Member at Large. Holding it is not enough to dial (lib/dialer): the current confidentiality pledge is also needed,
+ *     verification calls are for officers with review access, and without canManageEvents only events that are open to
+ *     everyone can be called about, from a list with no phone numbers.
  *     NAMED EXCEPTION (callbacks, lib/dialer/callback.ts): a board member the President or Vice President asked to return
  *     a voicemail's call may dial THAT number, through the dialer, without holding canUseDialer. It is the assignment that
  *     allows it (and only while they are eligible), never this permission, which stays as locked as above. It is not a cell
  *     in this matrix and cannot be granted here; the permissions page says so (DIALER_ASSIGNEE_NOTE).
  */
 import {
-  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, LIMITED_PERMISSIONS, OFFICERS_ONLY_PERMISSIONS, PERMISSION_CATALOG, PERMISSION_KEYS, PHI_ROLES, PRESIDENT_ONLY_PERMISSIONS, ROLE_KEYS, permissionDef,
+  ADMIN_ONLY_PERMISSIONS, DEFAULT_MATRIX, OFFICERS_ONLY_PERMISSIONS, PERMISSION_CATALOG, PERMISSION_KEYS, PHI_ROLES, PRESIDENT_ONLY_PERMISSIONS, ROLE_KEYS, permissionDef,
   type Matrix, type Permission, type RoleKey,
 } from "./permission-catalog";
 
-/** Shown on the permissions page beside canUseDialer: the one way to dial without it. */
+/** Shown on the permissions page beside canUseDialer, before the callback note. */
+export const DIALER_ROLES_NOTE: { en: string; es: string } = {
+  en: "Board members who aren’t officers can call only from the event call list, after signing the pledge.",
+  es: "Los miembros de la junta que no son directivos solo pueden llamar desde la lista de llamadas de eventos, después de firmar el compromiso.",
+};
+
+/** Shown after it: the one way to dial without the permission. */
 export const DIALER_ASSIGNEE_NOTE: { en: string; es: string } = {
   en: "Callback assignees can dial only the callbacks assigned to them.",
   es: "Quienes reciben una devolución de llamada solo pueden marcar las que se les asignan.",
 };
 
-export type LockReason = "admin_no_data" | "phi_policy" | "admin_only" | "officers_only" | "president_only" | "four_officers";
+export type LockReason = "admin_no_data" | "phi_policy" | "admin_only" | "officers_only" | "president_only";
 export type Lock = { reason: LockReason; value: boolean };
 
 export const LOCK_TEXT: Record<LockReason, { en: string; es: string }> = {
@@ -40,7 +49,6 @@ export const LOCK_TEXT: Record<LockReason, { en: string; es: string }> = {
   admin_only: { en: "Settings permission: held by the admin account only.", es: "Permiso de configuración: solo lo tiene la cuenta de administración." },
   officers_only: { en: "Held by the President and Vice President only.", es: "Solo lo tienen la presidencia y la vicepresidencia." },
   president_only: { en: "Held by the President only.", es: "Solo lo tiene la presidencia." },
-  four_officers: { en: "Only the President, Vice President, Secretary and Treasurer can hold this.", es: "Solo pueden tenerlo la presidencia, la vicepresidencia, la secretaría y la tesorería." },
 };
 
 /** null = editable. Otherwise the cell is fixed at `value`. */
@@ -54,8 +62,6 @@ export function cellLock(role: RoleKey, perm: Permission): Lock | null {
   if (ADMIN_ONLY_PERMISSIONS.includes(perm)) return { reason: "admin_only", value: false };
   if (PRESIDENT_ONLY_PERMISSIONS.includes(perm)) return { reason: "president_only", value: role === "PRESIDENT" };
   if (OFFICERS_ONLY_PERMISSIONS.includes(perm)) return { reason: "officers_only", value: PHI_ROLES.includes(role) };
-  const allowed = LIMITED_PERMISSIONS[perm];
-  if (allowed && !allowed.includes(role)) return { reason: "four_officers", value: false };
   // phi: only President / VP may hold it (their cells stay editable, subject to rule 4).
   if (def.phi && !PHI_ROLES.includes(role)) return { reason: "phi_policy", value: false };
   return null;

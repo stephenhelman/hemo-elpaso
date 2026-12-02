@@ -20,6 +20,7 @@ import {
   Voicemail,
   Smartphone,
   PhoneCall,
+  Phone,
 } from "lucide-react";
 import { TERMS } from "@/translation/terms";
 
@@ -54,6 +55,12 @@ export const adminNavItemsTranslation = [
     en: "Events",
     es: "Eventos",
     icon: Calendar,
+  },
+  {
+    href: "/admin/call-list",
+    en: "Call list",
+    es: "Lista de llamadas",
+    icon: Phone,
   },
   {
     href: "/admin/attendance",
@@ -136,6 +143,7 @@ export const ADMIN_NAV_PERMISSIONS: Record<string, string | string[]> = {
   // Settings holds the admin pages (settings, toggles, permissions, routing, board) and the officers' email templates.
   "/admin/settings": ["canManageSettings", "canManageEmailTemplates", "canManageEmailRouting", "canAssignBoardRoles", "canManagePhoneRouting", "canSwapPhoneDuty"],
   "/admin/attendance": "canViewEventStats",
+  "/admin/call-list": "canUseDialer",
   "/admin/patients": "canManageUsers",
   "/admin/review": ["canManageUsers", "canReviewRegistrations"],
   "/admin/identities": "canManageUsers",

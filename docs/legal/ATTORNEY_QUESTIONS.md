@@ -76,3 +76,7 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
 38. **Early deletion of provider records.** Our provider keeps call records with callers' numbers for 1 year. If a caller
     asks for earlier deletion we delete them by number. A message left with a hidden number may not be matched. Is that
     acceptable, and what must we tell the caller?
+39. **Event calls by board members who aren't officers.** A pledged board member (for example a Member at Large) may call
+    families about an event that isn't aimed at any diagnosis. They see each family's name, language, household size, the
+    event and the last call's result, never a phone number or health information. May non-officers see names and household
+    size for this purpose? Does being listed (a family known to a bleeding-disorder organization) need anything more?

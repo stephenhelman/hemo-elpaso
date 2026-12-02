@@ -53,7 +53,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number, including to return a message you left. We keep who called, when and the result, such as reached or left a message.",
+        text: "**Calls from our board.** {STATUS:phone_dialer} Board members may call you from our website using HOEP’s number, including to return a message you left. Everyone who calls this way first signs a confidentiality pledge. Board members other than the President, Vice President, Secretary and Treasurer call only about events: they see your name, your language, the number of people in your household, the event and how the last call went, not your phone number or health information. Only the President or Vice President call about events meant for people with a particular diagnosis. We keep who called, when and the result, such as reached or left a message.",
       },
       {
         t: "p",
@@ -152,6 +152,10 @@ export const privacy: LegalDoc = {
       {
         t: "p",
         text: "Only HOEP board members who need it for their role, with access limited by role. Health information, including diagnosis letters, is visible only to the President and Vice President. Other board members may see your contact details and household members to confirm your registration; they never see health information. Board members sign in with secure accounts, and every access to family records is logged. The account that manages website settings cannot see family information.",
+      },
+      {
+        t: "p",
+        text: "{STATUS:phone_dialer} Board members who call you about an event see your name, your language, the number of people in your household and the event.",
       },
       { t: "p", text: "We use these service providers. They process information only to provide their service to HOEP:" },
       {
@@ -273,7 +277,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP, también para devolver un mensaje que usted dejó. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.",
+        text: "**Llamadas de nuestra junta.** {STATUS:phone_dialer} Los miembros de la junta pueden llamarle desde nuestro sitio web usando el número de HOEP, también para devolver un mensaje que usted dejó. Quienes llaman así firman antes un compromiso de confidencialidad. Los miembros de la junta que no ocupan la presidencia, la vicepresidencia, la secretaría ni la tesorería solo llaman sobre eventos: ven su nombre, su idioma, el número de personas en su hogar, el evento y cómo terminó la última llamada, pero no su número de teléfono ni información de salud. Solo la presidencia o la vicepresidencia llaman sobre eventos dirigidos a personas con un diagnóstico en particular. Anotamos quién llamó, cuándo y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje.",
       },
       {
         t: "p",
@@ -372,6 +376,10 @@ export const privacy: LegalDoc = {
       {
         t: "p",
         text: "Solo los miembros de la junta de HOEP que la necesitan para su cargo, con acceso limitado según el cargo. La información de salud, incluidas las cartas de diagnóstico, solo la ven la presidencia y la vicepresidencia. Otros miembros de la junta pueden ver sus datos de contacto y a las personas de su hogar para confirmar su registro; nunca ven información de salud. Los miembros de la junta inician sesión con cuentas seguras, y cada acceso a los registros de las familias queda anotado. La cuenta que administra la configuración del sitio no puede ver información de las familias.",
+      },
+      {
+        t: "p",
+        text: "{STATUS:phone_dialer} Los miembros de la junta que le llaman sobre un evento ven su nombre, su idioma, el número de personas en su hogar y el evento.",
       },
       { t: "p", text: "Usamos estos proveedores de servicios. Ellos procesan la información únicamente para prestar su servicio a HOEP:" },
       {

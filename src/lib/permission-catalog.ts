@@ -83,12 +83,10 @@ export const OFFICERS_ONLY_PERMISSIONS: readonly Permission[] = ["canSwapPhoneDu
 export const PRESIDENT_ONLY_PERMISSIONS: readonly Permission[] = ["canApprovePhoneMenu"];
 
 /**
- * Off by default for some of these roles, but no other role may ever hold them. Families get calls only from the
- * four officers: President and Vice President by default, Secretary and Treasurer (reviewer tier) when assigned.
+ * The four officers. Only they make registration review (verification) calls: the dialer asks this as well as for review
+ * access (lib/dialer/rules.ts canDialFor). Every other board member with canUseDialer calls about events only.
  */
-export const LIMITED_PERMISSIONS: Partial<Record<Permission, readonly RoleKey[]>> = {
-  canUseDialer: ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"],
-};
+export const OFFICER_ROLES: readonly BoardRoleKey[] = ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"];
 
 /**
  * Code defaults. The role_permissions table is seeded from these, and they are the fallback whenever the table is
@@ -123,7 +121,7 @@ export const ROLE_PERMISSIONS: Record<BoardRoleKey, Permission[]> = {
   YOUTH_COORDINATOR: ["canViewAdminDashboard"],
   VOLUNTEER_COORDINATOR: ["canViewAdminDashboard", "canManageVolunteers"],
   FUNDRAISING_COORDINATOR: ["canViewAdminDashboard"],
-  BOARD_MEMBER_AT_LARGE: ["canViewAdminDashboard"],
+  BOARD_MEMBER_AT_LARGE: ["canViewAdminDashboard", "canUseDialer"],
 };
 
 /** The settings-only admin account. Never a data permission. */

@@ -1191,6 +1191,7 @@ enum AuditAction {
   VOICEMAIL_CALLER_VIEWED
   PHONE_DIALER_CALL
   PHONE_DIALER_OUTCOME
+  CALL_LIST_VIEWED // the number-free event call list was shown (event id and row count only)
 
   // Board members' own phone settings and the confidentiality pledge (ids and field names only)
   PHONE_MEMBER_CHANGED

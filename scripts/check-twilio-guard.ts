@@ -187,13 +187,15 @@ test("the dialer's admin routes check canUseDialer first; the switch comes befor
   const part = (name: string, until: string) => service.slice(service.indexOf(`function ${name}`), service.indexOf(`function ${until}`));
   const token = part("issueToken", "startCall"), starting = part("startCall", "callSummary");
   const order = (s: string, ...words: string[]) => words.map((w) => { const i = s.indexOf(w); assert.ok(i >= 0, w); return i; }).every((v, i, a) => i === 0 || a[i - 1] < v);
-  assert.ok(order(token, 'can("canUseDialer")', "switchOn", "voiceAccessToken("), "permission, switch, then token");
-  assert.ok(order(starting, "canDialFor(", "switchOn", "resolveTarget(", "placeCall("), "permission, switch, family, then call");
+  assert.ok(order(token, 'can("canUseDialer")', "switchOn", "hasCurrentPledge(", "voiceAccessToken("), "permission, switch, pledge, then token");
+  assert.ok(order(starting, "canDialFor(", "switchOn", "hasCurrentPledge(", "mayDialEvent(", "resolveTarget(", "placeCall("), "permission, switch, pledge, event, family, then call");
   // NAMED EXCEPTION: a callback assignee's token (lib/dialer/callback.ts issueCallbackToken) is issued from an assignment, not
   // canUseDialer. Nowhere else may issue one.
   assert.equal(offenders(walk("src"), /voiceAccessToken/, ["src/lib/twilio/client.ts", "src/lib/dialer/service.ts", "src/lib/dialer/callback.ts"]).length, 0);
   const hooks = code("src/lib/dialer/webhooks.ts");
   assert.ok(/phoneDialerOn/.test(hooks) && /canDialFor/.test(hooks) && /resolveTarget/.test(hooks), "checked again before dialing");
+  const again = hooks.slice(hooks.indexOf("function stillAllowed"), hooks.indexOf("function dial("));
+  assert.ok(order(again, "phoneDialerOn", "canDialFor(", "hasCurrentPledge(", "mayDialEvent(", "resolveTarget("), "all of it again just before dialing");
   assert.deepEqual(offenders(walk("src"), /\.familyDial\(/, ["src/lib/dialer/webhooks.ts"]), []);
 });
 

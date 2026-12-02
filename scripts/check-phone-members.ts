@@ -19,7 +19,7 @@ import { after, before, test } from "node:test";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/db";
 import { emailDomain } from "../src/lib/site";
-import { PLEDGE_TEXT, PLEDGE_VERSION } from "../src/content/legal/pledge";
+import { PLEDGE_TEXT, PLEDGE_TEXT_VERSIONS, PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
 import { assignBoardRole } from "../src/lib/board/assign";
 import { backgroundSettled } from "../src/lib/background";
@@ -185,12 +185,27 @@ test("both languages have every line of the page and of the pledge", () => {
   assert.equal(PLEDGE_TEXT.es.promises.length, PLEDGE_TEXT.en.promises.length);
 });
 
-test("the pledge text can't change under the same version", () => {
-  const hash = createHash("sha256").update(JSON.stringify(PLEDGE_TEXT)).digest("hex").slice(0, 16);
-  // changed the wording? raise PLEDGE_VERSION (everyone signs again), then record the new pair here
+test("the pledge text can't change under the same version, and an older version's text is kept as it was read", () => {
+  // changed the wording? add a NEW version (everyone signs again) and record its hash here; never edit one listed
   // version 1 gained the retention sentence before anyone in production had signed it
-  const known: Record<string, string> = { "1": "6eefbf453fa69f57" };
-  assert.equal(hash, known[PLEDGE_VERSION]);
+  const known: Record<string, string> = { "1": "6eefbf453fa69f57", "2": "1a2f236f8aab01a4" };
+  assert.deepEqual(Object.keys(PLEDGE_TEXT_VERSIONS), Object.keys(known));
+  for (const [version, want] of Object.entries(known)) {
+    assert.equal(createHash("sha256").update(JSON.stringify(PLEDGE_TEXT_VERSIONS[version])).digest("hex").slice(0, 16), want, `version ${version}`);
+  }
+  assert.equal(PLEDGE_VERSION, "2");
+  assert.equal(PLEDGE_TEXT, PLEDGE_TEXT_VERSIONS["2"]);
+  assert.match(PLEDGE_TEXT.en.intro, /^I may answer or make calls for/);
+  assert.match(PLEDGE_TEXT.en.promises[0], /from a call or a call list: who called or whom I called,/);
+  assert.match(PLEDGE_TEXT.es.intro, /^Es posible que yo conteste o haga llamadas para/);
+  assert.match(PLEDGE_TEXT.es.promises[0], /por una llamada o una lista de llamadas: quién llamó o a quién llamé,/);
+  // no promise speaks only of people who called in: the ones that follow cover the people called, too
+  assert.match(PLEDGE_TEXT.en.promises[1], /to help the person I spoke with\.$/);
+  assert.match(PLEDGE_TEXT.en.promises[2], /anyone’s details from a call or a call list/);
+  assert.match(PLEDGE_TEXT.en.promises[3], /^To take and make calls where/);
+  assert.match(PLEDGE_TEXT.es.promises[1], /ayudar a la persona con quien hablé\.$/);
+  assert.match(PLEDGE_TEXT.es.promises[2], /los datos de nadie que conozca por una llamada o una lista de llamadas\.$/);
+  assert.match(PLEDGE_TEXT.es.promises[3], /^Atender y hacer las llamadas donde/);
 });
 
 test("the pledge says it is kept permanently, in both languages and on the page", () => {
@@ -208,12 +223,22 @@ test("the pledge says it is kept permanently, in both languages and on the page"
 });
 
 test("the retention migration's text hashes are the hashes of version 1's text", () => {
-  // The migration is history and is never edited: from version 2 on it keeps version 1's hashes.
-  if (PLEDGE_VERSION !== "1") return;
+  // The migration is history and is never edited: it keeps version 1's hashes.
   const sql = readFileSync("prisma/migrations/20261205120000_pledge_retention/migration.sql", "utf8");
-  assert.equal(/WHEN 'en' THEN '([0-9a-f]{64})'/.exec(sql)?.[1], pledgeTextHash("en"));
-  assert.equal(/ELSE '([0-9a-f]{64})' END/.exec(sql)?.[1], pledgeTextHash("es"));
+  assert.equal(/WHEN 'en' THEN '([0-9a-f]{64})'/.exec(sql)?.[1], pledgeTextHash("en", "1"));
+  assert.equal(/ELSE '([0-9a-f]{64})' END/.exec(sql)?.[1], pledgeTextHash("es", "1"));
   assert.notEqual(pledgeTextHash("en"), pledgeTextHash("es"));
+  assert.notEqual(pledgeTextHash("en"), pledgeTextHash("en", "1"));
+});
+
+test("every check script that makes pledges removes them afterwards: they outlive their record", () => {
+  const makers = readdirSync("scripts").filter((f) => /^check-.*\.ts$/.test(f)).filter((f) => /confidentialityPledge\.create|signPledge\(|my-phone\/pledge"/.test(readFileSync(join("scripts", f), "utf8")));
+  assert.ok(makers.length >= 7, makers.join());
+  for (const f of makers) {
+    const src = readFileSync(join("scripts", f), "utf8");
+    const cleanup = src.slice(src.search(/^after\(/m));
+    assert.match(cleanup.slice(0, cleanup.indexOf("\n});")), /confidentialityPledge\.deleteMany\([^\n]*personName: \{ contains: tag \}/, f);
+  }
 });
 
 // ───────────────────────── own settings ─────────────────────────

@@ -5,7 +5,7 @@
  */
 import { createHash } from "crypto";
 import { AuditAction } from "@prisma/client";
-import { PLEDGE_TEXT, PLEDGE_VERSION } from "@/content/legal/pledge";
+import { PLEDGE_TEXT_VERSIONS, PLEDGE_VERSION } from "@/content/legal/pledge";
 import { auditData } from "@/lib/audit";
 import { prisma } from "@/lib/db";
 import { isOrgEmail, normalizeEmail } from "@/lib/identity/rules";
@@ -18,8 +18,9 @@ export type PledgeError = "not_agreed" | "bad_name" | "bad_input" | "stale" | "a
 const NAME_MAX = 100;
 const A_LETTER = new RegExp("\\p{L}", "u"); // any alphabet (built here: the compiler target predates the /u literal)
 
-/** Identifies the exact text read, in that language. */
-export const pledgeTextHash = (language: "en" | "es") => createHash("sha256").update(JSON.stringify(PLEDGE_TEXT[language])).digest("hex");
+/** Identifies the exact text read, in that language and version. */
+export const pledgeTextHash = (language: "en" | "es", version: string = PLEDGE_VERSION) =>
+  createHash("sha256").update(JSON.stringify(PLEDGE_TEXT_VERSIONS[version][language])).digest("hex");
 
 export function checkSignature(input: unknown): { ok: true; name: string; language: "en" | "es" } | { ok: false; error: PledgeError } {
   const { version, language, name, agreed } = (input ?? {}) as Record<string, unknown>;
