@@ -45,3 +45,20 @@ The app is being narrowed to a lean core (see `docs/overhaul/RESTORE.md`). Snaps
 4. Stated diagnosis is protected health information: never put it in emails, URLs, QR payloads, logs, or client-side code that unauthenticated users can access.
 5. Auth0 login is for board members only. `/admin/*` and `/api/admin/*` are gated by `src/middleware.ts`; keep route-level `requirePermission()` checks as well.
 6. Claude Code never commits, merges, or pushes. It may create and switch branches, edit files, and run tsc/build/tests. When work is done, it provides one or more commit messages, each with the exact file paths it covers and the git add / git commit commands, plus the merge command (git checkout main && git merge --no-ff <branch>). Stephen runs them.
+
+## When to run checks
+
+Default for every branch: npx tsc --noEmit, npm run build, and only the check:\* scripts for the area you changed (name them in your report). Do NOT run check:all.
+
+Run the full check:all only when the branch changes a shared foundation:
+
+- prisma/schema.prisma or any migration
+- permissions (permission-catalog, permission-rules, permission-matrix) or auth, session or middleware
+- shared libraries used across features: email sending, background tasks (inBackground), db, the Twilio client or webhook wrapper, feature flags, translation infrastructure
+- legal content (privacy, terms, children, pledge) or check:legal itself
+- dependency upgrades (package.json versions, Next.js, React, Auth0, Sanity)
+- renaming or deleting an export that other features import
+
+After fixing a failure, rerun only the check that failed, plus tsc. Never rerun check:all just to confirm a small fix.
+
+Lint: compare against the baseline only when the branch changes source files; report the count.
