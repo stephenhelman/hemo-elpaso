@@ -101,6 +101,7 @@ enum EmailTemplateType {
   RSVP_WAITLISTED
   RSVP_REMINDER_VIRTUAL
   VOICEMAIL_NOTICE
+  CALLBACK_NOTICE
 }
 
 enum AgeTier {
@@ -1214,6 +1215,9 @@ enum AuditAction {
   PHONE_MENU_V2_ON
   PHONE_MENU_V2_OFF
   PHONE_MENU_BACKUPS_CHANGED
+  VOICEMAIL_CALLBACK_ASSIGNED
+  VOICEMAIL_CALLBACK_UNASSIGNED
+  VOICEMAIL_CALLBACK_DONE
 }
 
 model AuditLog {
@@ -1816,7 +1820,16 @@ model PhoneVoicemail {
   deletedReason   String? // retention | manual | no_message | orphaned
   deletedById     String?
   deleteAttempts  Int       @default(0)
+  // Phase 6 callbacks (lib/phone/callbacks.ts): the President or Vice President hands the return call to a board member.
+  // Ids and times only, cleared with the number when the voicemail is deleted. Plain strings (no FK), like handledById.
+  callbackAssigneeId   String? // patientId of the board member who may return this call
+  callbackAssignedById String?
+  callbackAssignedAt   DateTime?
+  callbackNoticeSentAt DateTime? // the "a callback is waiting" email
+  callbackDoneAt       DateTime? // an attempt came out reached or wrong number
+  callbackDoneOutcome  String? // REACHED | WRONG_NUMBER
 
+  @@index([callbackAssigneeId, status])
   @@index([callerHash, createdAt])
   @@index([status, createdAt])
   @@map("phone_voicemails")
@@ -1833,11 +1846,12 @@ model PhoneCall {
   mode            String // browser | phone ("Ring my phone")
   userId          String? // the board member who called
   user            Patient?         @relation("PhoneCallUser", fields: [userId], references: [id], onDelete: SetNull)
-  householdId     String
-  household       Patient          @relation("PhoneCallHousehold", fields: [householdId], references: [id], onDelete: Cascade)
+  householdId     String? // null for a callback (purpose "callback"): the CHECK in the migration keeps the two kinds apart
+  household       Patient?         @relation("PhoneCallHousehold", fields: [householdId], references: [id], onDelete: Cascade)
+  voicemailId     String? // callback attempts only; a plain id (no FK), the voicemail may be gone long before this row
   memberId        String? // an adult household member was called on their own number
   member          HouseholdMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
-  purpose         String // invitation | confirmation | verification
+  purpose         String // invitation | confirmation | verification | callback
   eventId         String? // invitation and confirmation only
   createdAt       DateTime         @default(now())
   startedAt       DateTime? // the provider started the call
@@ -1851,6 +1865,7 @@ model PhoneCall {
 
   @@index([householdId, createdAt])
   @@index([userId, createdAt])
+  @@index([voicemailId, createdAt])
   @@index([createdAt])
   @@map("phone_calls")
 }

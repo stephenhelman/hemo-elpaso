@@ -9,7 +9,7 @@ import { ChevronDown, Grid3x3, Mic, MicOff, Phone, PhoneOff } from "lucide-react
 import { formatEventTime } from "@/lib/datetime";
 import { outcomesFor, outsideCallingHours, type DialOutcome, type LineKind } from "@/lib/dialer/rules";
 import { RETRYABLE, currentParty, isLive, type DialerSession } from "@/lib/dialer/state";
-import { END_TEXT, OUTCOME_TEXT, PROBLEM_TEXT, PURPOSE_TEXT, dialerText } from "@/translation/dialer";
+import { CALLBACK_REFUSED, END_TEXT, PROBLEM_TEXT, PURPOSE_TEXT, dialerText, outcomeLabel } from "@/translation/dialer";
 
 export interface CallBarActions {
   call(kind: LineKind): void;
@@ -112,7 +112,7 @@ export default function CallBar({ session, locale, ownPhone, now, actions }: {
       <>
         {party.end && (
           <p aria-live="polite" role={party.end === "dropped" ? "alert" : undefined} className={`text-base font-semibold ${party.end === "dropped" || party.end === "refused" ? "text-red-700" : "text-neutral-900"}`}>
-            {END_TEXT[party.end][locale]}{party.durationSeconds ? ` · ${clock(party.durationSeconds)}` : ""}
+            {party.end === "refused" && party.target.purpose === "callback" ? CALLBACK_REFUSED[locale] : END_TEXT[party.end][locale]}{party.durationSeconds ? ` · ${clock(party.durationSeconds)}` : ""}
           </p>
         )}
         {problemText}
@@ -122,7 +122,7 @@ export default function CallBar({ session, locale, ownPhone, now, actions }: {
             <legend className="mb-1 text-sm font-semibold text-neutral-700">{t.howDidItGo}</legend>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
               {outcomesFor(party.target.purpose).map((o) => (
-                <button type="button" key={o} aria-pressed={result.value === o} className={result.value === o ? `${btn} bg-neutral-900 text-white` : plain} onClick={() => actions.selectResult(o)}>{OUTCOME_TEXT[o][locale]}</button>
+                <button type="button" key={o} aria-pressed={result.value === o} className={result.value === o ? `${btn} bg-neutral-900 text-white` : plain} onClick={() => actions.selectResult(o)}>{outcomeLabel(party.target.purpose, o, locale)}</button>
               ))}
             </div>
             {result.error && <p role="alert" className="text-sm text-red-700">{PROBLEM_TEXT[result.error][locale]}</p>}
@@ -132,7 +132,7 @@ export default function CallBar({ session, locale, ownPhone, now, actions }: {
             </div>
           </fieldset>
         )}
-        {result.state === "saved" && result.value && <p className="text-sm font-semibold text-green-700">{t.saved}: {OUTCOME_TEXT[result.value][locale]}</p>}
+        {result.state === "saved" && result.value && <p className="text-sm font-semibold text-green-700">{t.saved}: {outcomeLabel(party.target.purpose, result.value, locale)}</p>}
         {!ask && <button type="button" className={plain} onClick={actions.close}>{t.close}</button>}
       </>
     );

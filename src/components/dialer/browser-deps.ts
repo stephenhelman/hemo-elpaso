@@ -17,11 +17,13 @@ async function request<T>(url: string, body?: unknown, method = "POST"): Promise
   }
 }
 
+// A callback is allowed by its assignment, so it has its own routes (never the permission-based dialer's).
+const base = (purpose?: string) => (purpose === "callback" ? "/api/admin/callbacks" : "/api/admin/dialer");
 const api: DialerApi = {
-  start: (body) => request("/api/admin/dialer/calls", body),
-  token: () => request("/api/admin/dialer/token"),
-  summary: (callId) => request(`/api/admin/dialer/calls/${encodeURIComponent(callId)}`, undefined, "GET"),
-  outcome: (body) => request("/api/admin/dialer/outcome", body),
+  start: (body) => request(body.purpose === "callback" ? "/api/admin/callbacks/start" : "/api/admin/dialer/calls", body),
+  token: (purpose) => request(`${base(purpose)}/token`),
+  summary: (callId, purpose) => request(`${base(purpose)}/calls/${encodeURIComponent(callId)}`, undefined, "GET"),
+  outcome: ({ purpose, ...body }) => request(`${base(purpose)}/outcome`, body),
 };
 
 /** Shows the permission prompt. The stream is released at once: the call opens its own. */

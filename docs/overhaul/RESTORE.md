@@ -119,3 +119,16 @@ Dirs are relative to `src/`. "Merge SHA" is filled in as each cut lands.
 | `feat/sanity-about` | `/about` renders from Sanity (blocks `textWithAside`, `cardGrid`, `featuredPerson`; dictionary fallback via `src/sanity/aboutSource.ts`, also what the seed writes). `pick()` now fills `{years}`/`{decades}`/`{decadeYears}`. `/api/people-photo/[id]` serves person photos from the private dataset. New fields: `pageHero.width`, `sectionHeader.subWidth`. Old `components/about/*` kept, no longer rendered. | Revert the merge: `/about` returns to the dictionary-rendered page. Sanity documents stay in Sanity. |
 | `feat/sanity-resources` | `/resources` renders from Sanity (`resource` documents + `resourceList` block; dictionary fallback via `src/sanity/resourcesSource.ts`, which is also what the seed writes). `sanity/fetch.ts` retries a null result once uncached. Seed is now create-if-missing (`--overwrite` to reset). Old `components/resources/*` kept, no longer rendered. | Revert the merge: `/resources` returns to the dictionary-rendered page. Sanity documents stay in Sanity. |
 | `feat/sanity-scholarships` | `/scholarships` renders from Sanity (hero, scholarship card, people, CTA) with the dictionary copy as fallback; page SEO from Sanity. | Revert the merge: the page returns to the dictionary-rendered version. |
+
+## Phase 6 (callbacks, `feat/phone-callbacks`)
+
+Migrations `20261212120000_phone_callbacks` and `20261212120100_phone_callbacks_checks` are additive except TWO loosenings: (1) `phone_calls.householdId` no longer requires a
+value (plus a `CHECK`, `phone_calls_target_check`, that keeps callback rows and household rows apart); (2) the dialer's three CHECKs on `phone_calls` (purpose, event, result) now also allow the purpose "callback". New columns on
+`phone_voicemails` (`callback*`) and `phone_calls.voicemailId` stay dormant if the feature is reverted.
+
+**Before restoring `NOT NULL` on `phone_calls.householdId` (or restoring the archive), delete the callback rows first:**
+`DELETE FROM phone_calls WHERE purpose = 'callback';` They are at most 1 year old and hold no caller data. Then drop
+`phone_calls_target_check`, and put back the three older CHECKs on `phone_calls` that migration `20261212120100_phone_callbacks_checks`
+widened (`phone_calls_purpose_check`: the first three purposes; `phone_calls_event_check`: `("purpose" = 'verification') = ("eventId" IS NULL)`;
+`phone_calls_outcome_check`: as in `20261203120000_phone_dialer`). To undo the feature itself: `git revert -m 1 <merge>` of `feat/phone-callbacks`; assignments simply
+stop being usable (the columns are ignored).
