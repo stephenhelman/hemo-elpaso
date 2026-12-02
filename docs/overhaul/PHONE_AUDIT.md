@@ -222,7 +222,7 @@ menus never run side by side.
 | Duty swaps | Instant, outside menu versions. **Section 10:** an option targets a duty line; who answers it, and its hours, are both outside versions |
 | Version 1 | Option 1 Events (English duty from today's "events", Spanish duty from today's "spanish"); option 2 Speak with an officer. ~~A person confirms hours and language tags~~ **Superseded:** approved by the migration with no person; that confirmation moved to `CUTOVER.md` (phase 4) |
 | Approval | Draft, test call, submit, approve. Nobody approves their own. ~~What admin@ or the Vice President drafted needs the President~~ **Superseded (section 10):** only admin@ drafts, only the President approves, and a President who is also Vice President is refused |
-| Rollback, "everything to voicemail" | One step, President or Vice President. The closed message is bilingual with a required end date |
+| Rollback, "everything to voicemail" | Rollback: one step, President or Vice President. ~~"Everything to voicemail": President or Vice President~~ **Superseded (phase 4, below):** the closed switch may also be set and cleared by admin@, with no approval |
 | Callbacks | "Call back" through the dialer (US numbers only, number never shown); President and Vice President may assign one to a board member, who sees only option, language and a Call button. Foreign and hidden numbers: by hand with "Show number" |
 | Accounts | One Workspace account and one board record per person; role addresses are aliases. Changing a record's org email clears its phone eligibility |
 | Officers | Emailed on ~~every menu change and approval,~~ swaps, pledges and cleared eligibility. A member's own switch and hours only when they leave a live side with nobody. **Superseded for menu versions (section 10):** submit emails the President; approve, reject and rollback email all four officers; saving a draft emails nobody |
@@ -318,6 +318,20 @@ These override anything above that says otherwise.
 | Voicemail option | Heard right away |
 | Test call | A ring option that would go to voicemail (closed or nobody), and every voicemail option with its own text, reads it, the notices, then "A test records nothing." Records nothing. Without the field, as before |
 | Phase 4 | **The runtime must read `noAnswer`**: in the call flow where a ring option falls to voicemail (no answer, closed hours, nobody on duty) and where a voicemail option answers, play `menuScript(...)`'s `unanswered` or `says` instead of the shared greeting. Voicemail rows are still tagged `option id` and language |
+
+### Phase 4, part A as built (`feat/phone-menu-runtime`): voicemail tags and the closed switch
+
+| Topic | What it does |
+| --- | --- |
+| Voicemail tag | `offerVoicemail` and the recording callback take `{ mailbox, language, menuVersionId? }`. Today's menu writes what it always did (`events` / `en`, `spanish` / `es`, `officer` / `en+es`, no version). The new column `phone_voicemails.menuVersionId` is the only schema change (additive migration `20261209120000_phone_voicemail_menu_version`, which also adds the audit actions `PHONE_CLOSED_SET` and `PHONE_CLOSED_CLEARED`) |
+| List labels | A row with a version is labelled from that version (`label` of its option, each language); a row without one keeps today's label (`2 · Spanish`); a version or option that can't be read shows the raw id; `closed` is a constant ("Closed (all calls)"). A chip shows the caller's language. Retention is untouched: it never reads the mailbox or version |
+| Closed switch | `app_settings` row `phone.closed` = `{ endDate, until, setById, setAt }`. End date: tomorrow to today + 14 (El Paso calendar). `until` is midnight after the end date. Decided when the call arrives (`lib/phone/closed.ts` `closedNow`): no cron, nothing runs at the end date |
+| Not closed | No row, an expired row, a row that can't be read (including one with a far end date or an `until` that doesn't match), or a database that can't be read in 3 seconds. A damaged row is logged and shown as a warning on Settings → Phone |
+| Who | `requireAnyPermission(["canManagePhoneRouting", "canSwapPhoneDuty"])`: admin@, the President and the Vice President. No approval. **Explicit exception** to "numbers and hours are admin@ only": the route is `/api/admin/settings/phone-closed`, outside `phone-routing`, and `check:phone-routing` checks its guards and its holders |
+| Notices, audit | Set (and a change of date) and clear email all four officers, in the background. Clearing an expired or damaged row emails nobody. Audit entries hold ids and dates only |
+| A closed call | Opening in English, then Spanish (greeting and 9 1 1 each); `closed_notice` in English, then Spanish; `voicemail_notices` in English, then Spanish; the beep. Filed as mailbox `closed`, language `en+es`, no version. The daily voicemail limits apply. The entry route is the only existing route that changed |
+| `phone_system` | Off still wins: calls go to the fallback number and no message is taken, closed or not |
+| Reserved id | `closed` joins `spanish` in `RESERVED_IDS`. No stored version or draft uses it (version ids are `events`, `officer` and generated `o_` ids) |
 
 ### Duty and hours storage
 

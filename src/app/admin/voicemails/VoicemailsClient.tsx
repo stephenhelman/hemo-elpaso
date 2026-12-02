@@ -18,6 +18,7 @@ const T = {
     unprotected: "Warning: recordings can be fetched without signing in. Turn on “Enforce HTTP Auth on Media URLs” in the Twilio console (Voice settings).",
     overdue: "Some messages are past 30 days and could not be deleted. Delete them here, or ask for help if that fails.",
     caller: "Caller", hidden: "Number not available", showNumber: "Show number", length: "{n} seconds", unknownLength: "Length unknown",
+    languages: { en: "English caller", es: "Spanish caller", "en+es": "English and Spanish" } as Record<string, string>,
     new: "New", heard: "Played", handled: "Handled by {who}", handledPlain: "Handled",
     play: "Play", playFailed: "The message could not be played.", markHandled: "Mark handled", markOpen: "Not handled", remove: "Delete",
     confirmRemove: "Delete this message for good?", removed: "Message deleted.",
@@ -35,6 +36,7 @@ const T = {
     unprotected: "Advertencia: las grabaciones se pueden obtener sin iniciar sesión. Active “Enforce HTTP Auth on Media URLs” en la consola de Twilio (configuración de voz).",
     overdue: "Algunos mensajes pasaron de 30 días y no se pudieron eliminar. Elimínelos aquí o pida ayuda si falla.",
     caller: "Quien llamó", hidden: "Número no disponible", showNumber: "Mostrar número", length: "{n} segundos", unknownLength: "Duración desconocida",
+    languages: { en: "Quien llamó en inglés", es: "Quien llamó en español", "en+es": "Inglés y español" } as Record<string, string>,
     new: "Nuevo", heard: "Escuchado", handled: "Atendido por {who}", handledPlain: "Atendido",
     play: "Escuchar", playFailed: "No se pudo reproducir el mensaje.", markHandled: "Marcar como atendido", markOpen: "No atendido", remove: TERMS.Delete,
     confirmRemove: "¿Eliminar este mensaje definitivamente?", removed: "Mensaje eliminado.",
@@ -136,7 +138,7 @@ export default function VoicemailsClient({ view, locale }: { view: VoicemailView
               <div className="min-w-[14rem] flex-1">
                 <p className="font-semibold text-neutral-900">{formatInSiteZone(m.receivedAt, locale, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</p>
                 <p className="text-sm text-neutral-600">
-                  {m.mailbox[locale]} · {m.durationSeconds === null ? t.unknownLength : fill(t.length, { n: m.durationSeconds })}
+                  {m.mailbox[locale]} · <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-semibold text-neutral-700">{t.languages[m.language] ?? m.language}</span> · {m.durationSeconds === null ? t.unknownLength : fill(t.length, { n: m.durationSeconds })}
                 </p>
                 <p className="text-sm text-neutral-600">
                   {t.caller}: {numbers[m.id] ? <strong className="select-all text-neutral-900">{numbers[m.id]}</strong> : (m.caller ?? t.hidden)}

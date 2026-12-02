@@ -2386,3 +2386,56 @@ Each is one message, English then Spanish. Version numbers and names only: never
 | `translation/phoneMenuEdit.ts` | “{name}” ({side}): {problems} | “{name}” ({side}): {problems} |
 | `translation/phoneMenuEdit.ts` | Test the draft by phone first. | Primero pruebe el borrador por teléfono. |
 | `translation/phoneMenuEdit.ts` | This draft is the same as the current menu. | Este borrador es igual al menú actual. |
+
+## Phone menu runtime, part A: the closed switch, voicemail labels (new, 2026-12)
+
+Written in the usted form, like the rest of the phone line. For a Spanish speaker's review before the closed switch is used.
+
+### Spoken (`src/lib/phone/prompts.ts` `closedNoticeText`, played in `src/lib/phone/closed-call.ts`)
+
+The date is read as a calendar day in El Paso, for example “Friday, December 18” and “viernes, 18 de diciembre”. The opening
+(greeting and 9 1 1) and the voicemail notices around it are existing prompts.
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/prompts.ts` `closed_notice` | We are not taking calls through {date}. To leave a message, stay on the line. | No atenderemos llamadas hasta el {date}, inclusive. Para dejar un mensaje, permanezca en la línea. |
+
+### Settings → Phone: the closed card (`translation/phoneClosed.ts`; admin@, President and Vice President)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/phoneClosed.ts` | Close the phone line | Cerrar la línea telefónica |
+| `translation/phoneClosed.ts` | Send every call to voicemail until an end date. Callers hear that we are not taking calls, then can leave a message. It works whether or not the new menu is on, and it switches itself off after the end date. | Envía todas las llamadas a mensaje de voz hasta una fecha. Quien llama oye que no atendemos llamadas y puede dejar un mensaje. Funciona con el menú nuevo activado o no, y se desactiva sola después de la fecha final. |
+| `translation/phoneClosed.ts` | The phone line is open. | La línea telefónica está abierta. |
+| `translation/phoneClosed.ts` | Closed through {date}. Every call goes to voicemail. | Cerrada hasta el {date}, inclusive. Todas las llamadas pasan a mensaje de voz. |
+| `translation/phoneClosed.ts` | The last closing ended on {date}. The line is open. | El último cierre terminó el {date}. La línea está abierta. |
+| `translation/phoneClosed.ts` | The saved closing can’t be read, so the line is treated as open. Clear it, then set it again if you still need it. | No se puede leer el cierre guardado, así que la línea se trata como abierta. Bórrelo y vuelva a fijarlo si todavía lo necesita. |
+| `translation/phoneClosed.ts` | Last day closed | Último día cerrada |
+| `translation/phoneClosed.ts` | Tomorrow up to 14 days from today (El Paso time). The line opens again at midnight after that day. | Desde mañana hasta 14 días a partir de hoy (hora de El Paso). La línea vuelve a abrir a la medianoche siguiente. |
+| `translation/phoneClosed.ts` | Close until this date / Change the date / Reopen now | Cerrar hasta esta fecha / Cambiar la fecha / Abrir ahora |
+| `translation/phoneClosed.ts` | Send every call to voicemail through {date}? The four officers will be emailed. | ¿Enviar todas las llamadas a mensaje de voz hasta el {date}? Se avisará por correo a los cuatro directivos. |
+| `translation/phoneClosed.ts` | Reopen the phone line now? The four officers will be emailed. | ¿Abrir la línea telefónica ahora? Se avisará por correo a los cuatro directivos. |
+| `translation/phoneClosed.ts` | The phone line is closed. The officers were emailed. / Cleared. | La línea telefónica está cerrada. Se avisó a los directivos. / Borrado. |
+| `translation/phoneClosed.ts` | Choose a date. / Choose tomorrow or later. / Choose a date within 14 days. / Nothing to clear. | Elija una fecha. / Elija mañana o después. / Elija una fecha dentro de 14 días. / No hay nada que borrar. |
+
+### Officer notices (`lib/phone/closed.ts`, to all four officers, English then Spanish in one message)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/closed.ts` subject | Phone line closed through {date} / Phone line closed until {date} (changed) | Línea telefónica cerrada hasta el {date} / Línea telefónica cerrada hasta el {date} (cambió) |
+| `lib/phone/closed.ts` | {name} closed the phone line through {date}. Every call goes to voicemail until then. It reopens by itself after that day, or sooner if someone reopens it. | {name} cerró la línea telefónica hasta el {date}, inclusive. Todas las llamadas pasan a mensaje de voz hasta entonces. Se abre sola después de ese día, o antes si alguien la vuelve a abrir. |
+| `lib/phone/closed.ts` subject | Phone line reopened | La línea telefónica volvió a abrir |
+| `lib/phone/closed.ts` | {name} reopened the phone line. Calls ring the person on duty again. | {name} volvió a abrir la línea telefónica. Las llamadas vuelven a sonar a quien está de guardia. |
+
+### Admin → Voicemail list (`lib/phone/voicemail-label.ts`, `app/admin/voicemails/VoicemailsClient.tsx`)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `lib/phone/voicemail-label.ts` | Closed (all calls) | Cerrado (todas las llamadas) |
+| `app/admin/voicemails/VoicemailsClient.tsx` | English caller / Spanish caller / English and Spanish | Quien llamó en inglés / Quien llamó en español / Inglés y español |
+
+### Admin → My phone (`translation/myPhone.ts`)
+
+| File (under src/) | English | Spanish |
+| --- | --- | --- |
+| `translation/myPhone.ts` `numberHelp` | Used for “Ring my phone”. Duty calls ring the number assigned on Settings → Phone. | Se usa para “Llamar a mi teléfono”. Las llamadas de guardia suenan en el número asignado en Configuración → Teléfono. |

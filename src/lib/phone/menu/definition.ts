@@ -10,8 +10,11 @@ export const MAX_OPTIONS = 5;
 export const MENU_LANGS = ["en", "es"] as const;
 export type MenuLang = (typeof MENU_LANGS)[number];
 export const LIMITS = { label: 40, menuText: 120, screen: 60, message: 600, noAnswer: 300 } as const;
-/** Ids a new option may not take: "spanish" marks the voicemail of today's menu's Spanish line. */
-export const RESERVED_IDS: readonly string[] = ["spanish"];
+/**
+ * Ids a new option may not take: "spanish" marks the voicemail of today's menu's Spanish line, and "closed" marks the
+ * voicemail taken while the closed switch is on (../closed-rules.ts).
+ */
+export const RESERVED_IDS: readonly string[] = ["spanish", "closed"];
 
 export interface Pair { en: string; es: string }
 /** label: for screens and the voicemail list. menuText: read aloud, then ", press N." is added. */

@@ -125,6 +125,23 @@ test("every admin phone route checks permission first: numbers and hours are adm
   assert.match(readFileSync("src/app/api/admin/settings/phone-routing/duty/route.ts", "utf8"), /admin\.can\("canManagePhoneRouting"\) \? "manage" : "swap"/);
 });
 
+test("the closed switch is the one phone route open to both: admin@, the President and the Vice President, and nobody else", () => {
+  // the exception to the test above, on purpose: it is not under phone-routing/ and says so in both places
+  const route = readFileSync("src/app/api/admin/settings/phone-closed/route.ts", "utf8");
+  const handlers = Array.from(route.matchAll(/export async function (GET|PUT|DELETE)/g));
+  assert.deepEqual(handlers.map((h) => h[1]), ["GET", "PUT", "DELETE"]);
+  for (const h of handlers) {
+    const guard = /requireAnyPermission\(\["canManagePhoneRouting", "canSwapPhoneDuty"\]\)/.exec(route.slice(h.index!));
+    assert.ok(guard && guard.index < 220, `${h[1]}: checked first`);
+  }
+  const can = (role: string, boardRoles: string[]) => {
+    const perms = resolvePermissions(role, boardRoles as never, DEFAULT_MATRIX);
+    return perms.has("canManagePhoneRouting") || perms.has("canSwapPhoneDuty");
+  };
+  assert.deepEqual([can("admin", []), can("board", ["PRESIDENT"]), can("board", ["VICE_PRESIDENT"])], [true, true, true]);
+  for (const r of ["SECRETARY", "TREASURER", "EVENTS_COORDINATOR", "BOARD_MEMBER_AT_LARGE"]) assert.equal(can("board", [r]), false, r);
+});
+
 // ───────────────────────── rules ─────────────────────────
 test("duty numbers: US phones only, never HOEP's own", () => {
   assert.deepEqual(checkDutyNumber("(915) 555-0141", HOEP), { ok: true, number: ONE });

@@ -10,7 +10,7 @@
  */
 import "./_load-env";
 import assert from "node:assert/strict";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -30,8 +30,10 @@ import { audioResponse, parseRange } from "../src/lib/phone/audio-range";
 import { voicemailPrompt } from "../src/lib/phone/ivr";
 import { VOICEMAIL_DAILY_LIMIT, VOICEMAIL_MAX_SECONDS, VOICEMAIL_RETENTION_DAYS, VOICEMAIL_TOTAL_DAILY_LIMIT, VOICEMAIL_UNKNOWN_DAILY_LIMIT } from "../src/lib/phone/definitions";
 import {
-  MEDIA_OPEN_KEY, deleteVoicemail, expiryCutoff, offerVoicemail, recordingReported, runVoicemailRetention, sendVoicemailNotice, type VoicemailDeps,
+  MEDIA_OPEN_KEY, deleteVoicemail, expiryCutoff, fixedTag, isVoicemailTag, offerVoicemail, recordingReported, runVoicemailRetention, sendVoicemailNotice, type VoicemailDeps,
 } from "../src/lib/phone/voicemail";
+import { VERSION_ONE_ID } from "../src/lib/phone/menu/version-one";
+import { CLOSED_LABEL, voicemailLabel } from "../src/lib/phone/voicemail-label";
 import { findByCaller, playVoicemail, revealCaller, setHandled, voicemailView } from "../src/lib/phone/voicemail-board";
 import { POST as voicemailRoute } from "../src/app/api/twilio/voice/voicemail/route";
 import { POST as doneRoute } from "../src/app/api/twilio/voice/voicemail/done/route";
@@ -80,9 +82,9 @@ const wipe = () => prisma.phoneVoicemail.deleteMany({ where: { callSid: { in: ca
 /** A message that arrived: offered, recorded at the provider, reported. */
 async function leaveMessage(p: ReturnType<typeof provider>, from = CALLER, now = new Date()) {
   const callSid = newCall();
-  assert.equal(await offerVoicemail({ callSid, from, option: "officer" }, now), true);
+  assert.equal(await offerVoicemail({ callSid, from, tag: fixedTag("officer") }, now), true);
   const rec = p.add(callSid, { createdAt: now });
-  assert.equal(await recordingReported({ callSid, recordingSid: rec.sid, status: "completed", durationSeconds: 20, option: "officer" }, p.deps, now), "stored");
+  assert.equal(await recordingReported({ callSid, recordingSid: rec.sid, status: "completed", durationSeconds: 20, tag: fixedTag("officer") }, p.deps, now), "stored");
   return { callSid, rec, id: (await rowOf(callSid)).id };
 }
 async function boardMember(first: string) {
@@ -184,41 +186,41 @@ test("recording: 120 seconds at most, no transcription, status reported; capture
 test("offering: a row with no readable number, once per call, within each caller's daily limit", async () => {
   await wipe();
   const first = newCall();
-  assert.equal(await offerVoicemail({ callSid: first, from: CALLER, option: "officer" }), true);
-  assert.equal(await offerVoicemail({ callSid: first, from: CALLER, option: "officer" }), true, "the same request again");
+  assert.equal(await offerVoicemail({ callSid: first, from: CALLER, tag: fixedTag("officer") }), true);
+  assert.equal(await offerVoicemail({ callSid: first, from: CALLER, tag: fixedTag("officer") }), true, "the same request again");
   const r = await rowOf(first);
   assert.deepEqual([r.status, r.mailbox, r.language, r.recordingSid], ["pending", "officer", "en+es", null]);
   assert.ok(!hasNumbers.test(JSON.stringify(r)) && decryptCaller(r.callerEnc) === CALLER);
 
-  for (let i = 1; i < VOICEMAIL_DAILY_LIMIT; i++) assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, option: "events" }), true, `message ${i + 1}`);
-  assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, option: "events" }), false, "over the limit");
-  assert.equal(await offerVoicemail({ callSid: newCall(), from: OTHER, option: "events" }), true, "somebody else is not affected");
-  assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, option: "events" }, new Date(Date.now() + DAY + 60_000)), true, "a day later");
+  for (let i = 1; i < VOICEMAIL_DAILY_LIMIT; i++) assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, tag: fixedTag("events") }), true, `message ${i + 1}`);
+  assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, tag: fixedTag("events") }), false, "over the limit");
+  assert.equal(await offerVoicemail({ callSid: newCall(), from: OTHER, tag: fixedTag("events") }), true, "somebody else is not affected");
+  assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, tag: fixedTag("events") }, new Date(Date.now() + DAY + 60_000)), true, "a day later");
 
   await wipe();
-  const parallel = await Promise.all(Array.from({ length: VOICEMAIL_DAILY_LIMIT + 3 }, () => offerVoicemail({ callSid: newCall(), from: CALLER, option: "events" })));
+  const parallel = await Promise.all(Array.from({ length: VOICEMAIL_DAILY_LIMIT + 3 }, () => offerVoicemail({ callSid: newCall(), from: CALLER, tag: fixedTag("events") })));
   assert.equal(parallel.filter(Boolean).length, VOICEMAIL_DAILY_LIMIT, "parallel calls can't pass the limit together");
 });
 
 test("offering: hidden numbers share one allowance; everybody together is capped; no key or a bad call id means no recording", async () => {
   await wipe();
-  for (let i = 0; i < VOICEMAIL_UNKNOWN_DAILY_LIMIT; i++) assert.equal(await offerVoicemail({ callSid: newCall(), from: i % 2 ? "anonymous" : "+266696687", option: "events" }), true);
+  for (let i = 0; i < VOICEMAIL_UNKNOWN_DAILY_LIMIT; i++) assert.equal(await offerVoicemail({ callSid: newCall(), from: i % 2 ? "anonymous" : "+266696687", tag: fixedTag("events") }), true);
   const sid = newCall();
-  assert.equal(await offerVoicemail({ callSid: sid, from: "+7378742833", option: "events" }), false);
+  assert.equal(await offerVoicemail({ callSid: sid, from: "+7378742833", tag: fixedTag("events") }), false);
   assert.equal(await row(sid), null);
 
   await wipe();
   const now = new Date();
   const filler = Array.from({ length: VOICEMAIL_TOTAL_DAILY_LIMIT }, () => ({ callSid: newCall(), mailbox: "events", language: "en", callerHash: randomBytes(32).toString("hex"), createdAt: now }));
   await prisma.phoneVoicemail.createMany({ data: filler });
-  assert.equal(await offerVoicemail({ callSid: newCall(), from: OTHER, option: "events" }), false, "total daily limit");
+  assert.equal(await offerVoicemail({ callSid: newCall(), from: OTHER, tag: fixedTag("events") }), false, "total daily limit");
 
   await wipe();
-  assert.equal(await offerVoicemail({ callSid: "nonsense", from: OTHER, option: "events" }), false);
+  assert.equal(await offerVoicemail({ callSid: "nonsense", from: OTHER, tag: fixedTag("events") }), false);
   delete process.env.PHONE_DATA_KEY;
   try {
     const none = newCall();
-    assert.equal(await offerVoicemail({ callSid: none, from: OTHER, option: "events" }), false);
+    assert.equal(await offerVoicemail({ callSid: none, from: OTHER, tag: fixedTag("events") }), false);
     assert.equal(await row(none), null, "nothing is stored unprotected");
   } finally { process.env.PHONE_DATA_KEY = KEY; }
 });
@@ -228,7 +230,7 @@ test("a message: ready once, audited, and the President and Vice President get '
   await wipe(); clearEmailOutbox();
   const p = provider();
   const m = await leaveMessage(p);
-  assert.equal(await recordingReported({ callSid: m.callSid, recordingSid: m.rec.sid, status: "completed", durationSeconds: 20, option: "officer" }, p.deps), "duplicate");
+  assert.equal(await recordingReported({ callSid: m.callSid, recordingSid: m.rec.sid, status: "completed", durationSeconds: 20, tag: fixedTag("officer") }, p.deps), "duplicate");
   const r = await rowOf(m.callSid);
   assert.ok(r.status === "ready" && r.recordingSid === m.rec.sid && r.durationSeconds === 20 && r.receivedAt && r.noticeSentAt);
 
@@ -247,27 +249,27 @@ test("a hang-up or silence is not kept: deleted at the provider, no number left,
   await wipe(); clearEmailOutbox();
   const p = provider();
   const short = newCall();
-  await offerVoicemail({ callSid: short, from: CALLER, option: "events" });
+  await offerVoicemail({ callSid: short, from: CALLER, tag: fixedTag("events") });
   const rec = p.add(short, { durationSeconds: 1 });
-  assert.equal(await recordingReported({ callSid: short, recordingSid: rec.sid, status: "completed", durationSeconds: 1, option: "events" }, p.deps), "no_message");
+  assert.equal(await recordingReported({ callSid: short, recordingSid: rec.sid, status: "completed", durationSeconds: 1, tag: fixedTag("events") }, p.deps), "no_message");
   let r = await rowOf(short);
   assert.deepEqual([r.status, r.deletedReason, r.callerEnc], ["deleted", "no_message", null]);
   assert.ok(r.callerHash, "still counts towards today's limit");
   assert.equal(p.held.size, 0);
 
   const absent = newCall();
-  await offerVoicemail({ callSid: absent, from: CALLER, option: "events" });
-  assert.equal(await recordingReported({ callSid: absent, recordingSid: sidOf("RE"), status: "absent", durationSeconds: null, option: "events" }, p.deps), "no_message");
+  await offerVoicemail({ callSid: absent, from: CALLER, tag: fixedTag("events") });
+  assert.equal(await recordingReported({ callSid: absent, recordingSid: sidOf("RE"), status: "absent", durationSeconds: null, tag: fixedTag("events") }, p.deps), "no_message");
   r = await rowOf(absent);
   assert.equal(r.status, "deleted");
   assert.equal(emailOutbox().length, 0);
 
   for (const bad of [{ status: "in-progress" }, { callSid: "x" }, { recordingSid: "../Accounts" }]) {
-    assert.equal(await recordingReported({ callSid: absent, recordingSid: sidOf("RE"), status: "completed", durationSeconds: 9, option: "events", ...bad }, p.deps), "ignored", JSON.stringify(bad));
+    assert.equal(await recordingReported({ callSid: absent, recordingSid: sidOf("RE"), status: "completed", durationSeconds: 9, tag: fixedTag("events"), ...bad }, p.deps), "ignored", JSON.stringify(bad));
   }
   // a message whose row was lost is still kept, without a caller
   const lost = newCall();
-  assert.equal(await recordingReported({ callSid: lost, recordingSid: p.add(lost).sid, status: "completed", durationSeconds: 9, option: "spanish" }, p.deps), "stored");
+  assert.equal(await recordingReported({ callSid: lost, recordingSid: p.add(lost).sid, status: "completed", durationSeconds: 9, tag: fixedTag("spanish") }, p.deps), "stored");
   assert.deepEqual([(await rowOf(lost)).mailbox, (await rowOf(lost)).callerEnc], ["spanish", null]);
 });
 
@@ -469,10 +471,10 @@ test("the daily job: takes in a lost recording, sweeps orphans, empties dead row
   const now = new Date(), twoDaysAgo = new Date(now.getTime() - 2 * DAY);
 
   const lost = newCall(); // offered, recorded, but the callback never came
-  await offerVoicemail({ callSid: lost, from: CALLER, option: "events" }, now);
+  await offerVoicemail({ callSid: lost, from: CALLER, tag: fixedTag("events") }, now);
   const lostRec = p.add(lost, { createdAt: now });
   const nothing = newCall(); // offered long ago, never recorded
-  await offerVoicemail({ callSid: nothing, from: OTHER, option: "events" }, twoDaysAgo);
+  await offerVoicemail({ callSid: nothing, from: OTHER, tag: fixedTag("events") }, twoDaysAgo);
   const orphan = p.add(newCall(), { createdAt: twoDaysAgo });
   const freshOrphan = p.add(newCall(), { createdAt: now });
   const busy = p.add(newCall(), { createdAt: twoDaysAgo, status: "processing" }); // can't be deleted yet
@@ -498,7 +500,7 @@ test("the daily job: a failed listing marks nothing; test mode asks the provider
   const p = provider();
   const now = new Date();
   const pending = newCall();
-  await offerVoicemail({ callSid: pending, from: CALLER, option: "events" }, new Date(now.getTime() - 2 * DAY));
+  await offerVoicemail({ callSid: pending, from: CALLER, tag: fixedTag("events") }, new Date(now.getTime() - 2 * DAY));
   p.state.failList = true;
   assert.equal((await runVoicemailRetention(now, p.deps)).failed, 1);
   assert.equal((await rowOf(pending)).status, "pending", "we can't know there is no recording");
@@ -541,6 +543,74 @@ test("audio reachable without signing in raises a warning, which clears once it 
   p.state.open = false;
   await runVoicemailRetention(new Date(), p.deps);
   assert.equal((await voicemailView()).audioUnprotected, false);
+});
+
+// ───────────────────────── tags and list labels (phase 4) ─────────────────────────
+test("today's menu writes exactly the values it always did: the option, its languages, no version", async () => {
+  assert.deepEqual(["events", "spanish", "officer"].map((o) => fixedTag(o as "events")), [
+    { mailbox: "events", language: "en", menuVersionId: null },
+    { mailbox: "spanish", language: "es", menuVersionId: null },
+    { mailbox: "officer", language: "en+es", menuVersionId: null },
+  ]);
+  const callSid = newCall();
+  assert.equal(await offerVoicemail({ callSid, from: CALLER, tag: fixedTag("spanish") }), true);
+  const r = await rowOf(callSid);
+  assert.deepEqual([r.mailbox, r.language, r.menuVersionId], ["spanish", "es", null]);
+});
+
+test("a tag carries a mailbox, a language and optionally the menu version; anything else is refused", async () => {
+  const good = { mailbox: "o_ab12cd34", language: "es", menuVersionId: VERSION_ONE_ID };
+  assert.ok(isVoicemailTag(good) && isVoicemailTag({ mailbox: "closed", language: "en+es" }));
+  for (const bad of [{ ...good, mailbox: "" }, { ...good, mailbox: "Events" }, { ...good, mailbox: "a".repeat(25) }, { ...good, language: "fr" }, { ...good, menuVersionId: "x" }]) {
+    assert.equal(isVoicemailTag(bad), false, JSON.stringify(bad));
+    assert.equal(await offerVoicemail({ callSid: newCall(), from: CALLER, tag: bad }), false);
+  }
+  const callSid = newCall();
+  assert.equal(await offerVoicemail({ callSid, from: CALLER, tag: good }), true);
+  const r = await rowOf(callSid);
+  assert.deepEqual([r.mailbox, r.language, r.menuVersionId], ["o_ab12cd34", "es", VERSION_ONE_ID]);
+});
+
+test("a recording whose row is missing is kept under the tag it was sent with", async () => {
+  const p = provider();
+  const callSid = newCall();
+  const rec = p.add(callSid);
+  const tag = { mailbox: "closed", language: "en+es" };
+  assert.equal(await recordingReported({ callSid, recordingSid: rec.sid, status: "completed", durationSeconds: 20, tag }, p.deps), "stored");
+  const r = await rowOf(callSid);
+  assert.deepEqual([r.mailbox, r.language, r.menuVersionId], ["closed", "en+es", null]);
+  const none = newCall();
+  assert.equal(await recordingReported({ callSid: none, recordingSid: p.add(none).sid, status: "completed", durationSeconds: 20, tag: null }, p.deps), "ignored");
+});
+
+test("list labels: the version the call used, today's labels for old rows, the raw id when unreadable, a constant for closed", async () => {
+  const one = await prisma.phoneMenuVersion.findUnique({ where: { id: VERSION_ONE_ID } });
+  assert.ok(one, "version 1 exists");
+  const p = provider();
+  const made: Record<string, string> = {};
+  for (const [name, tag] of Object.entries({
+    old: fixedTag("spanish"),
+    versioned: { mailbox: "events", language: "es", menuVersionId: VERSION_ONE_ID },
+    unreadable: { mailbox: "o_zz99zz99", language: "en", menuVersionId: randomUUID() },
+    closed: { mailbox: "closed", language: "en+es" },
+  })) {
+    const callSid = newCall();
+    assert.equal(await offerVoicemail({ callSid, from: `+1915555${String(1000 + Object.keys(made).length).padStart(4, "0")}`, tag }), true);
+    assert.equal(await recordingReported({ callSid, recordingSid: p.add(callSid).sid, status: "completed", durationSeconds: 20, tag }, p.deps), "stored");
+    made[name] = (await rowOf(callSid)).id;
+  }
+  const items = new Map((await voicemailView()).items.map((i) => [i.id, i]));
+  assert.deepEqual(items.get(made.old)!.mailbox, { en: "2 · Spanish", es: "2 · Español" }, "an old row keeps its label");
+  assert.deepEqual(items.get(made.versioned)!.mailbox, { en: "Events", es: "Eventos" }, "labels come from the version");
+  assert.equal(items.get(made.versioned)!.language, "es");
+  assert.deepEqual(items.get(made.unreadable)!.mailbox, { en: "o_zz99zz99", es: "o_zz99zz99" });
+  assert.deepEqual(items.get(made.closed)!.mailbox, CLOSED_LABEL);
+  assert.equal(items.get(made.closed)!.language, "en+es");
+});
+
+test("labels never depend on an option's position: a version missing the option shows the id", () => {
+  assert.deepEqual(voicemailLabel({ mailbox: "gone", menuVersionId: VERSION_ONE_ID }, { schema: 1, options: [] }), { en: "gone", es: "gone" });
+  assert.deepEqual(voicemailLabel({ mailbox: "events", menuVersionId: VERSION_ONE_ID }, null), { en: "events", es: "events" });
 });
 
 test("no audit row about voicemail holds a number", async () => {

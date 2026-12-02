@@ -1,5 +1,5 @@
 import { twilioWebhook } from "@/lib/twilio/webhook";
-import { recordingReported } from "@/lib/phone/voicemail";
+import { fixedTag, recordingReported } from "@/lib/phone/voicemail";
 import { isOptionKey } from "@/lib/phone/definitions";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export const POST = twilioWebhook(async ({ params, query, twiml }) => {
     recordingSid: params.RecordingSid || null,
     status: params.RecordingStatus,
     durationSeconds: params.RecordingDuration && Number.isInteger(duration) && duration >= 0 ? duration : null,
-    option: isOptionKey(o) ? o : null,
+    tag: isOptionKey(o) ? fixedTag(o) : null,
   });
   return twiml();
 });
