@@ -38,7 +38,13 @@ These go beyond the audit's draft, so that the policy says what the code does:
   the website and every call list entry, hand-logged too). The row carries no feature status: it always applies,
   because calls can be logged by hand while both phone switches are off.
 - **Several board members in turn, and the pledge:** the paragraph describes the phone menu as being built. Switch the
-  "Phone line" toggle on only when ringing in turn and the pledge requirement are both live. The pledge sentence covers
+  "Phone line" toggle on only when ringing in turn and the pledge requirement are both live. **Backfill
+  (`feat/phone-backfill`) makes "may ring several board members in turn; the first to accept it answers" true for the new
+  menu:** the person on duty, then up to three backups one at a time, and only a leg whose person presses 1 answers. Every
+  backup must have signed the current pledge to be rung, so the pledge sentence holds for them. The published text needs no
+  change. The new menu also keeps, for each call that rang someone, a call id, a count and the time, and for a day the
+  caller's keyed hash (to limit repeat ringing); the row goes after a year with the other call records, so it falls inside
+  "Call records: 1 year". If the board reads it otherwise, shorten `VOICEMAIL_RECORD_DAYS` use in `ring-limits.ts`. The pledge sentence covers
   everyone who answers, including whoever holds the fallback number: the board makes sure that person has signed.
 - **Signed pledges:** kept permanently, with the member's name, HOEP email, pledge version and dates, even after they
   leave the board or ask for their record to be deleted. The row carries no feature status: the pledge can be signed

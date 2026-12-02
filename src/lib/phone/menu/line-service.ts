@@ -16,10 +16,11 @@ import { changeEntry, lineInput, type EntryChange } from "./duty";
 import { MENU_DUTY_KEY, MENU_HOURS_KEY, lineSettings, type LineSettings, type LineSources } from "./lines";
 import { notifyMenuDuty, notifyMenuHours, type Who } from "./notify";
 import { ownerFacts } from "./owners";
-import { currentMenu, readLineSources } from "./store";
+import { readBackups } from "./backups";
+import { currentMenu, lockLineRows, readLineSources } from "./store";
 import { checkAssignment } from "./targets";
 
-export type LineError = "bad_request" | "unknown_option" | "unknown_number" | "language" | "bad_hours" | "damaged" | "no_change";
+export type LineError = "in_backups" | "bad_request" | "unknown_option" | "unknown_number" | "language" | "bad_hours" | "damaged" | "no_change";
 export type LineResult = { ok: true } | { ok: false; error: LineError };
 const fail = (error: LineError) => ({ ok: false, error }) as const;
 
@@ -51,8 +52,11 @@ async function change(
 ): Promise<({ ok: true } & Saved) | { ok: false; error: LineError }> {
   const key = kind === "duty" ? MENU_DUTY_KEY : MENU_HOURS_KEY;
   return prisma.$transaction(async (tx) => {
-    await tx.appSetting.createMany({ data: [{ key, value: {} }], skipDuplicates: true });
-    await tx.$queryRaw`SELECT "key" FROM app_settings WHERE "key" = ${key} FOR UPDATE`;
+    if (kind === "duty") await lockLineRows(tx, "both"); // backups first, then duty: the same order as saving backups (./backup-service.ts)
+    else {
+      await tx.appSetting.createMany({ data: [{ key, value: {} }], skipDuplicates: true });
+      await tx.$queryRaw`SELECT "key" FROM app_settings WHERE "key" = ${key} FOR UPDATE`;
+    }
     const option = (await ringOptions(tx)).get(optionId);
     if (!option) return fail("unknown_option");
     const sources = await readLineSources(tx);
@@ -88,6 +92,9 @@ export async function setLineDuty(actor: Actor, body: unknown): Promise<LineResu
       const { ownerOf } = await ownerFacts(routing.numbers.map((n) => n.ownerId), tx);
       const checked = checkAssignment(value as string, routing, ownerOf, language, hoepNumber());
       if (checked !== "ok") return checked;
+      // the person on duty for a line and language cannot also be one of its backups
+      const owner = routing.numbers.find((n) => n.id === value)?.ownerId;
+      if (owner && readBackups(sources.backups, optionId, language).ids.includes(owner)) return "in_backups";
     }
     return { clear: false, value };
   });

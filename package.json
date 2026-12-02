@@ -69,6 +69,7 @@
     "check:phone-members": "tsx scripts/db-guard.ts && tsx --test scripts/check-phone-members.ts",
     "check:phone-closed": "tsx scripts/db-guard.ts && tsx --test scripts/check-phone-closed.ts",
     "check:phone-v2": "tsx scripts/db-guard.ts && tsx --test scripts/check-phone-v2.ts",
+    "check:phone-backfill": "tsx scripts/db-guard.ts && tsx --test scripts/check-phone-backfill.ts",
     "check:phone-fixed": "tsx --test scripts/check-phone-fixed.ts",
     "check:phone-menu":"tsx scripts/db-guard.ts && tsx --test scripts/check-phone-menu.ts",
     "check:flyer-upload": "tsx scripts/db-guard.ts && tsx --test scripts/check-flyer-upload.ts",

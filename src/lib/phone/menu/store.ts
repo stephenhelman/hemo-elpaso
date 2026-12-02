@@ -3,6 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ROUTING_KEY } from "../store";
 import { checkMenu, type MenuDefinition } from "./definition";
+import { MENU_BACKUPS_KEY } from "./backups";
 import { MENU_DUTY_KEY, MENU_HOURS_KEY, type LineSources } from "./lines";
 
 type Db = Prisma.TransactionClient | typeof prisma;
@@ -28,7 +29,19 @@ export async function currentMenu(db: Db = prisma): Promise<CurrentMenu | null> 
 }
 
 export async function readLineSources(db: Db = prisma): Promise<LineSources> {
-  const rows = await db.appSetting.findMany({ where: { key: { in: [ROUTING_KEY, MENU_DUTY_KEY, MENU_HOURS_KEY] } }, select: { key: true, value: true } });
+  const rows = await db.appSetting.findMany({ where: { key: { in: [ROUTING_KEY, MENU_DUTY_KEY, MENU_HOURS_KEY, MENU_BACKUPS_KEY] } }, select: { key: true, value: true } });
   const value = (key: string): unknown => rows.find((r) => r.key === key)?.value;
-  return { routing: value(ROUTING_KEY), duty: value(MENU_DUTY_KEY), hours: value(MENU_HOURS_KEY) };
+  return { routing: value(ROUTING_KEY), duty: value(MENU_DUTY_KEY), hours: value(MENU_HOURS_KEY), backups: value(MENU_BACKUPS_KEY) };
+}
+
+/**
+ * Make sure the backups row and the duty row exist and lock them, in that order and always that order: a change of duty and a
+ * change of backups each check the other's row, and this keeps them from passing each other's check. Inside a transaction.
+ */
+export async function lockLineRows(tx: Prisma.TransactionClient, which: "backups" | "both"): Promise<void> {
+  const keys = which === "both" ? [MENU_BACKUPS_KEY, MENU_DUTY_KEY] : [MENU_BACKUPS_KEY];
+  for (const key of keys) {
+    await tx.appSetting.createMany({ data: [{ key, value: {} }], skipDuplicates: true });
+    await tx.$queryRaw`SELECT "key" FROM app_settings WHERE "key" = ${key} FOR UPDATE`;
+  }
 }

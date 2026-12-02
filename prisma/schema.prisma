@@ -1213,6 +1213,7 @@ enum AuditAction {
   PHONE_CLOSED_CLEARED
   PHONE_MENU_V2_ON
   PHONE_MENU_V2_OFF
+  PHONE_MENU_BACKUPS_CHANGED
 }
 
 model AuditLog {
@@ -1927,4 +1928,30 @@ model PhoneMenuVersion {
 
   @@index([status, approvedAt])
   @@map("phone_menu_versions")
+}
+
+/// Phase 5 (backfill): which backup is rung first, per ring line and language. A counter only: no caller or member data.
+/// Advanced by one atomic upsert when a call enters tier 2 (lib/phone/v2/rotation.ts).
+model PhoneBackupRotation {
+  optionId  String
+  language  String
+  cursor    Int      @default(0)
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@id([optionId, language])
+  @@map("phone_backup_rotation")
+}
+
+/// Ring limits (lib/phone/ring-limits.ts): one row per call that rang someone on the new menu. callerHash is the same keyed
+/// hash as the voicemail limits and is cleared after a day (the window); the row goes after a year, like call records.
+/// Never a phone number.
+model PhoneRingAttempt {
+  callSid    String   @id
+  callerHash String?
+  legs       Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([callerHash, createdAt])
+  @@map("phone_ring_attempts")
 }

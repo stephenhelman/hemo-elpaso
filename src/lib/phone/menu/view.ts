@@ -5,7 +5,9 @@ import { maskNumber, resolveTwilioMode, type TwilioMode } from "@/lib/twilio/mod
 import { parseRouting, type Hours } from "../definitions";
 import { boardPeople } from "../store";
 import { readTestNumber } from "../test-number";
-import { readSettings } from "../members";
+import { memberFactsMany, readSettings } from "../members";
+import { ringGaps, ringNumber, type Gap } from "../eligibility";
+import { readBackups } from "./backups";
 import { MENU_LANGS, checkMenu, type MenuDefinition, type MenuLang, type MenuOption } from "./definition";
 import { ringTargets, rollbackTarget } from "./approval";
 import { diffMenus, type FieldChange } from "./diff";
@@ -141,6 +143,10 @@ export interface DutyChoice {
   speaksEn: boolean;
   speaksEs: boolean;
 }
+/** A board member who could be a backup. The number is the one they are rung on as a backup, masked. */
+export interface BackupChoice { id: string; name: string; speaksEn: boolean; speaksEs: boolean; masked: string | null }
+/** One listed backup, as the editor shows it. `gaps` are why they would not ring right now (warnings only). */
+export interface BackupItem { id: string; name: string; onBoard: boolean; speaks: boolean; masked: string | null; gaps: Gap[]; isDuty: boolean }
 export interface LineEdit {
   optionId: string;
   label: { en: string; es: string };
@@ -151,6 +157,7 @@ export interface LineEdit {
   inheritable: boolean;
   settings: LineSettings;
   gaps: TargetGap[];
+  backups: { items: BackupItem[]; damaged: boolean; dutyOwnerId: string | null };
 }
 export interface EditView {
   draft: {
@@ -168,6 +175,8 @@ export interface EditView {
   currentId: string | null;
   lines: LineEdit[];
   numbers: DutyChoice[];
+  /** Everyone on the board, for the backup lists. */
+  people: BackupChoice[];
   testNumber: { id: string; masked: string; verified: boolean; mine: boolean } | null;
   mode: TwilioMode;
   configured: boolean;
@@ -180,6 +189,15 @@ export async function menuEditView(actorId: string): Promise<EditView> {
   const routing = parseRouting(sources.routing);
   const { people, ownerOf } = await ownerFacts(routing.numbers.map((n) => n.ownerId));
   const hoep = hoepNumber();
+  const now = new Date();
+  const boardIds = new Set(people.map((p) => p.id));
+  const listed = Array.from(options.keys()).flatMap((id) => MENU_LANGS.flatMap((l) => readBackups(sources.backups, id, l).ids));
+  const members = await memberFactsMany([...people.map((p) => p.id), ...listed], routing, boardIds);
+  const ringMask = (id: string) => {
+    const m = members.get(id);
+    const n = m ? ringNumber(routing, id, m.ringNumberId, hoep) : null;
+    return n ? maskNumber(n.number) : null;
+  };
   const open = rows.find((r) => r.status === "draft" || r.status === "submitted");
   const checked = open ? checkMenu(open.definition, "draft") : null;
   let configured = true;
@@ -191,12 +209,22 @@ export async function menuEditView(actorId: string): Promise<EditView> {
     currentId: current?.id ?? null,
     lines: Array.from(options).flatMap(([optionId, o]) => MENU_LANGS.map((language) => {
       const settings = lineSettings(sources, optionId, language);
-      return { optionId, label: o.label, language, inCurrent: o.inCurrent, inDraft: o.inDraft, inheritable: !!inheritedFrom(optionId, language), settings, gaps: lineGaps(settings, routing, ownerOf, language, hoep) };
+      const stored = readBackups(sources.backups, optionId, language);
+      const dutyOwner = routing.numbers.find((n) => n.id === settings.numberId)?.ownerId ?? null;
+      const items: BackupItem[] = stored.ids.map((id) => {
+        const m = members.get(id);
+        return {
+          id, name: people.find((p) => p.id === id)?.name ?? "—", onBoard: boardIds.has(id), speaks: !!m && (language === "es" ? m.facts.speaksEs : m.facts.speaksEn),
+          masked: ringMask(id), gaps: m ? ringGaps(m.facts, now) : ["not_board"], isDuty: id === dutyOwner,
+        };
+      });
+      return { optionId, label: o.label, language, inCurrent: o.inCurrent, inDraft: o.inDraft, inheritable: !!inheritedFrom(optionId, language), settings, gaps: lineGaps(settings, routing, ownerOf, language, hoep), backups: { items, damaged: stored.damaged, dutyOwnerId: dutyOwner } };
     })),
     numbers: routing.numbers.filter((n) => n.number !== hoep).map((n) => {
       const owner = ownerOf(n.ownerId);
       return { id: n.id, owner: people.find((p) => p.id === n.ownerId)?.name ?? null, masked: maskNumber(n.number), verified: !!n.verifiedAt, ...owner };
     }),
+    people: people.map((p) => ({ id: p.id, name: p.name, speaksEn: !!members.get(p.id)?.facts.speaksEn, speaksEs: !!members.get(p.id)?.facts.speaksEs, masked: ringMask(p.id) })),
     testNumber: testNumber ? { id: testNumber.id, masked: maskNumber(testNumber.number), verified: !!testNumber.verifiedAt, mine: testNumber.ownerId === actorId } : null,
     mode: resolveTwilioMode(process.env),
     configured,

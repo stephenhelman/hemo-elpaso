@@ -86,6 +86,22 @@ phone menu switch**. Whatever is first wins.
   and a call already in progress finishes on the menu it started with. The four officers are emailed either way. It
   refuses to switch ON when there is no approved version the line can play.
 
+## Backups and ring limits (new phone menu)
+
+- **Backups** (Settings → Phone → Phone menu → Edit; admin@ only): up to 6 listed per ring line and language; a call rings
+  the person on duty, then up to 3 of them one at a time, then goes to voicemail. When someone leaves the board, loses
+  their pledge, or turns "available" off, they are skipped at once; remove them from the list when you see the warning.
+- **A family says the phone just goes to voicemail.** Look at Settings → Phone → preflight at that hour: which people
+  would ring, and why not. Also check the **ring limits** there: one caller who has already made 3 ringing calls in 24
+  hours goes straight to voicemail (hidden numbers share 10 a day; all callers 100 ring legs a day). The limit rolls: it
+  frees up by itself 24 hours after the call that used it. To change a limit, change the constant in
+  `src/lib/phone/ring-limits.ts` (a code change); there is no switch to turn it off.
+- **What is kept:** for each call that rang someone, a row with the call's id, a count and the time, and the caller's
+  KEYED HASH (never the number). The hash is cleared after a day; the row is deleted after a year, with the other call
+  records. We can't look a caller up by number from it after that day, so a request to delete "my calls" is answered from
+  the provider's call records and the voicemail page (above); the ring-limit row holds nothing to find them by.
+- **Rotation** is a counter per line and language (no personal data). Nothing to do.
+
 ## Board members who answer the phone line
 
 **One person, one account, one record.** Each board member has their own Google Workspace account and their own board

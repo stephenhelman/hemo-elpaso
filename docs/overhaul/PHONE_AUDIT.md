@@ -237,7 +237,7 @@ menus never run side by side.
 | `feat/phone-menu-test-call` | 3b: draft editing, duty and hours for the new menu, the admin test number, test call |
 | `feat/phone-menu-approval` | 3c: checks at submit, permissions, review, approve, reject, rollback, notices |
 | `feat/phone-menu-runtime` | The new call flow, voicemail tagging, closed switch, per-option duty swaps |
-| `feat/phone-backfill` | Tier 2 in turn, ring limits per caller and per day |
+| `feat/phone-backfill` | Tier 2 in turn, ring limits per caller and per day (built: "Phase 5 as built") |
 | `feat/phone-callbacks` | Callback assignment and dialing |
 | `feat/phone-policy` | Any remaining policy and runbook text, before the toggles go on |
 | `cut/phone-fixed-menu` | Remove the old menu; keep its stored row |
@@ -351,6 +351,23 @@ These override anything above that says otherwise.
 | Tree | `lib/phone/menu/tree.ts`: `parsePath`, `optionsAt`, `optionAt`, `findOption`. The call flow reads no `.options` itself (`check:phone-v2` reads the source). Flat today; nothing about submenus is built |
 | Preflight | `lib/phone/v2/preflight.ts`, shown on the Phone menu page (`#preflight`) and summarised on the Settings → Phone card: per ring line and language, would it ring now, and why not. "Structural" reasons (nobody at any hour) are separated from "timing" ones |
 | Not decided, unchanged | Q6 (the member's own ring number versus the line's assigned number): a ring line still rings its **assigned duty number**. Backups, ring limits and callbacks arrive with their own branches |
+
+### Phase 5 as built (`feat/phone-backfill`): backups and ring limits
+
+| Topic | What it does |
+| --- | --- |
+| Chain | The person on duty (tier 1, 20 s), then up to 3 backups one at a time (tier 2, 15 s each), then voicemail. Each leg is screened exactly as before (press 1, in the answerer's language); only `DialBridged` counts. Chained through `/v2/dial-result`, which carries the chain's state in `g` (tier, next position, backups rung, rotation start, start time, list fingerprint) signed under its own key domain `hoep.phone.menu-ring.v1` and tied to the call id, option and language. No `g`, or a changed or copied one, goes to voicemail (so a call that began before this deploy ends as it did) |
+| The wait | `BACKUP` in `menu/backups.ts`: budget 65 s from the first ring, screening included; a leg STARTS only when its own ring time, `min(15, left)` (less 3 s for the hold line when it is the first backup), is at least 8 s, and then rings that long; a leg that has begun (including its screening) is never cut. So the real wait can run past 65 s by one screening |
+| Hold line | `backup_hold`, once, when tier 2 begins (also when the duty person can't be rung and tier 2 is the first thing), never between backups, and not on a call a limit sent to voicemail |
+| Who is rung | Tier 1: the line's assigned duty number, if its owner passes `canRing`. An ineligible duty person goes straight to the backups. A line closed by its own hours, or with unreadable hours, rings nobody. Tier 2: listed people who pass the same `canRing` for the caller's language now, are not the duty owner, and have a ring number; each is rung on THEIR OWN chosen ring number (My phone), not on a number assigned to the line (Q6 stays open for duty). Ineligible ones are skipped and don't count toward the three |
+| Lists | `app_settings` `phone.menu_backups` = `{ [optionId]: { en?: ids, es?: ids } }`, patient ids, at most 6 listed. admin@ only (`canManagePhoneRouting`, `PUT /api/admin/settings/phone-menu/backups`); refused: more than 6, duplicates, not on the board, not tagged with that language, the duty owner, damaged row. Audit `PHONE_MENU_BACKUPS_CHANGED` (ids only); the four officers emailed (names, never numbers); a save that changes nothing sends nothing. Lock order everywhere: backups row, then duty row. A duty change that would put someone in their own line's backups is refused (`in_backups`); an inherited duty owner who is also listed is warned about in the editor and skipped at call time. A merge repoints lists (`repointBackups`) |
+| Rotation | `phone_backup_rotation(optionId, language, cursor)`; one atomic upsert when a call enters tier 2 and somebody can be rung; start = counter mod list length. A counter that can't be read starts the list from the top |
+| Ring limits | `phone_ring_attempts(callSid, callerHash, legs, createdAt)`, before the first leg: at most 3 calls that ring anyone per caller in 24 hours; hidden and unknown callers share one bucket of 10; 100 ring legs a day in all, counted leg by leg (the 101st is not dialled, backup legs included). A limited call skips ringing and goes to voicemail with no hold line. The hash is the voicemail limits' keyed hash (`PHONE_DATA_KEY`); it is cleared after 1 day (the window) and the row deleted after 1 year (`VOICEMAIL_RECORD_DAYS`), by the daily retention job. A limit that can't be read (database, no key) does NOT stop the call. Counts only on the preflight panel |
+| Records | A leg is a child call at the provider and is deleted with the other call records at 1 year. Nothing about legs, who was rung or who answered is stored by us. No new data about callers beyond the ring-limit row above |
+| Notices | Every phone-menu notice (duty, hours, backups, submit, approve, reject, rollback) ends with a line chosen from the New phone menu switch when the email is built: off, "the phone line still plays today's menu; this takes effect when the switch is turned on"; on, "the phone line plays the new menu: this applies from the next call". Unreadable switch: no line. Replaces the fixed "not on the phone line yet" |
+| Preflight | Each ring line lists its backups with "would ring now" or the reason (names, no numbers). A line is "needs fixing" only when its duty person never could ring and no backup ever could. Ring-limit counts are shown |
+| Cost | The provider bills answered legs only (an unanswered, ringing-out leg should be free: confirm on the console). Answered-and-declined legs are a minute each at the outbound rate in `TWILIO_SETUP.md`: at most 4 per call, so $0.056 worst case against $0.014 today |
+| Later | Ringing backups all at once (above) is still only a design |
 
 ### Duty and hours storage
 

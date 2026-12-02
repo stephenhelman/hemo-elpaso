@@ -3,9 +3,10 @@
 import { useState } from "react";
 import toast from "react-hot-toast";
 import type { BoardLang } from "@/lib/board/language";
-import type { DutyChoice, LineEdit } from "@/lib/phone/menu/view";
+import type { BackupChoice, DutyChoice, LineEdit } from "@/lib/phone/menu/view";
 import { phoneMenuEditText } from "@/translation/phoneMenuEdit";
 import { button, card, input, useMenuRequest } from "../useMenuRequest";
+import BackupPanel from "./BackupPanel";
 
 type Text = (typeof phoneMenuEditText)["en"]["lines"];
 
@@ -18,7 +19,7 @@ const hoursMode = (l: LineEdit) => {
   return hoursSource === "menu" ? (hours ? "custom" : "any") : hoursSource === "damaged" ? "" : "inherit";
 };
 
-function LineRow({ line, numbers, locale }: { line: LineEdit; numbers: DutyChoice[]; locale: BoardLang }) {
+function LineRow({ line, numbers, people, locale }: { line: LineEdit; numbers: DutyChoice[]; people: BackupChoice[]; locale: BoardLang }) {
   const all = phoneMenuEditText[locale];
   const t: Text = all.lines;
   const { busy, send } = useMenuRequest(locale);
@@ -84,11 +85,13 @@ function LineRow({ line, numbers, locale }: { line: LineEdit; numbers: DutyChoic
           {t.saveHours}
         </button>
       </div>
+
+      <BackupPanel key={`${line.language}:${line.backups.items.map((i) => i.id).join("|")}`} line={line} people={people} locale={locale} />
     </div>
   );
 }
 
-export default function LineSettingsPanel({ lines, numbers, locale }: { lines: LineEdit[]; numbers: DutyChoice[]; locale: BoardLang }) {
+export default function LineSettingsPanel({ lines, numbers, people, locale }: { lines: LineEdit[]; numbers: DutyChoice[]; people: BackupChoice[]; locale: BoardLang }) {
   const t: Text = phoneMenuEditText[locale].lines;
   const ids = Array.from(new Set(lines.map((l) => l.optionId)));
   return (
@@ -108,7 +111,7 @@ export default function LineSettingsPanel({ lines, numbers, locale }: { lines: L
               {!mine[0].inCurrent && <span className="ml-2 rounded-full bg-neutral-100 px-2 py-1 text-xs font-semibold text-neutral-600">{t.onlyDraft}</span>}
             </h4>
             {/* the key resets a row's choices when its saved setting changes */}
-            {mine.map((l) => <LineRow key={`${l.language}:${JSON.stringify(l.settings)}`} line={l} numbers={numbers} locale={locale} />)}
+            {mine.map((l) => <LineRow key={`${l.language}:${JSON.stringify(l.settings)}`} line={l} numbers={numbers} people={people} locale={locale} />)}
           </div>
         );
       })}

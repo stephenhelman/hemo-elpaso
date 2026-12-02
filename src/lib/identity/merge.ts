@@ -5,6 +5,7 @@ import { CONSENT_TEXT_VERSION } from "@/content/consent";
 import { recomputeHousehold } from "@/lib/households/sync";
 import { lapseSmsConsent } from "@/lib/consent/sms-lapse";
 import { announceCleared, markPledgesReturned, onOrgEmailChange, repointPhoneMember } from "@/lib/phone/members";
+import { repointBackups } from "@/lib/phone/menu/backup-merge";
 import { repointDutyOwner } from "@/lib/phone/store";
 import { emailDomain } from "@/lib/site";
 import { isRoleAddress } from "./role-addresses";
@@ -238,6 +239,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     tx.invitation.updateMany({ where: { removedByBoardUserId: dropId }, data: { removedByBoardUserId: keepId } }),
   ]);
   other.phoneDutyNumbers = await repointDutyOwner(tx, dropId, keepId);
+  other.phoneBackupLists = await repointBackups(tx, dropId, keepId);
   const phone = await repointPhoneMember(tx, dropId, keepId);
   other.phoneSettings = phone.settings;
   other.confidentialityPledges = phone.pledges;
