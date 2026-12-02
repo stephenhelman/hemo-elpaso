@@ -12,6 +12,7 @@ import { MENU_LANGS, checkMenu, type MenuDefinition, type MenuLang, type MenuOpt
 import { ringTargets, rollbackTarget } from "./approval";
 import { diffMenus, type FieldChange } from "./diff";
 import { mayDecide, type Decider } from "./rules";
+import { approvedPreLaunch, menuLaunched, type Launched } from "./launch";
 import { inheritedFrom, lineDestination, lineSettings, type LineProblem, type LineSettings, type LineSource } from "./lines";
 import { ringOptions } from "./line-service";
 import { ownerFacts } from "./owners";
@@ -44,9 +45,11 @@ export interface VersionSummary {
   restored: number | null;
   /** Why it was rejected. Only given to the settings account. */
   reason: string | null;
+  /** The Vice President approved it before launch. */
+  preLaunchVp: boolean;
 }
 export interface MenuPageView {
-  version: { id: string; number: number; origin: string; approvedAt: string; by: string | null; restored: number | null } | null;
+  version: { id: string; number: number; origin: string; approvedAt: string; by: string | null; restored: number | null; preLaunchVp: boolean } | null;
   /** A version exists but its definition can't be read. */
   damaged: boolean;
   opening: Spoken[];
@@ -87,6 +90,7 @@ export async function menuPageView(now = new Date(), who: { settings?: boolean; 
   const [current, sources, people, rows] = await Promise.all([currentMenu(), readLineSources(), boardPeople(), versions()]);
   const names = await namesOf(rows.flatMap((r) => [r.approvedById, r.rejectedById, r.discardedById, r.submittedById]));
   const numberOf = new Map(rows.map((r) => [r.id, r.number]));
+  const marked = await approvedPreLaunch(rows.filter((r) => r.status === "approved").map((r) => r.id));
   const byOf = (r: (typeof rows)[number]) => names.get((r.approvedById ?? r.rejectedById ?? r.discardedById) as string) ?? null;
   const target = who.rollback && current ? await rollbackTarget(current.id) : null;
   const restoredMenu = target ? rows.find((r) => r.id === target.id)?.definition : null;
@@ -112,7 +116,7 @@ export async function menuPageView(now = new Date(), who: { settings?: boolean; 
   const open = rows.find((r) => isOpen(r.status));
   return {
     version: current
-      ? { id: current.id, number: current.number, origin: current.origin, approvedAt: current.approvedAt.toISOString(), by: row ? byOf(row) : null, restored: row?.restoredFromId ? numberOf.get(row.restoredFromId) ?? null : null }
+      ? { id: current.id, number: current.number, origin: current.origin, approvedAt: current.approvedAt.toISOString(), by: row ? byOf(row) : null, restored: row?.restoredFromId ? numberOf.get(row.restoredFromId) ?? null : null, preLaunchVp: marked.has(current.id) }
       : null,
     rollback: current && target && restored?.ok ? { currentId: current.id, toNumber: target.number, nobody: (await ringTargets(restored.menu)).length > 0 } : null,
     damaged: !!current && !menu,
@@ -126,7 +130,7 @@ export async function menuPageView(now = new Date(), who: { settings?: boolean; 
     draft: open ? { id: open.id, number: open.number, status: open.status === "submitted" ? "submitted" : "draft", tested: open.testedRevision === open.revision, submittedBy: open.submittedById ? names.get(open.submittedById) ?? null : null } : null,
     history: rows.filter((r) => !isOpen(r.status)).map((r) => ({
       id: r.id, number: r.number, status: r.status, origin: r.origin, date: (r.approvedAt ?? r.discardedAt ?? r.rejectedAt ?? r.createdAt).toISOString(),
-      by: byOf(r), restored: r.restoredFromId ? numberOf.get(r.restoredFromId) ?? null : null, reason: who.settings && r.status === "rejected" ? r.rejectedReason : null,
+      by: byOf(r), restored: r.restoredFromId ? numberOf.get(r.restoredFromId) ?? null : null, reason: who.settings && r.status === "rejected" ? r.rejectedReason : null, preLaunchVp: marked.has(r.id),
     })),
   };
 }
@@ -232,7 +236,7 @@ export async function menuEditView(actorId: string): Promise<EditView> {
   };
 }
 
-// ── the President's review page ───────────────────────────────────────────────────────────────────────────────
+// ── the review page (the President; before launch also the Vice President) ───────────────────────────────────────────────────────────────────────────────
 
 export interface ReviewLine {
   language: MenuLang;
@@ -259,7 +263,9 @@ export interface ReviewOption {
 }
 export interface ReviewView {
   /** The version the draft would replace. Null: there is none, or it can't be read. */
-  current: { id: string; number: number } | null;
+  current: { id: string; number: number; preLaunchVp: boolean } | null;
+  /** The New phone menu switch has never been on: the Vice President may decide too. */
+  preLaunch: boolean;
   draft: {
     id: string;
     number: number;
@@ -283,10 +289,12 @@ export interface ReviewView {
   blocked: number;
 }
 
-export async function menuReviewView(who: Decider): Promise<ReviewView> {
-  const [current, sources, rows] = await Promise.all([currentMenu(), readLineSources(), versions()]);
+export async function menuReviewView(who: Decider, launched: Launched = menuLaunched): Promise<ReviewView> {
+  const [current, sources, rows, isLaunched] = await Promise.all([currentMenu(), readLineSources(), versions(), launched()]);
+  const preLaunch = !isLaunched;
+  const marked = current ? await approvedPreLaunch([current.id]) : new Set<string>();
   const open = rows.find((r) => r.status === "submitted");
-  const base: ReviewView = { current: current ? { id: current.id, number: current.number } : null, draft: null, summary: { added: 0, removed: 0, moved: 0, changed: 0 }, options: [], opening: openingScript(), sides: [], decide: "not_submitted", blocked: 0 };
+  const base: ReviewView = { current: current ? { id: current.id, number: current.number, preLaunchVp: marked.has(current.id) } : null, preLaunch, draft: null, summary: { added: 0, removed: 0, moved: 0, changed: 0 }, options: [], opening: openingScript(), sides: [], decide: "not_submitted", blocked: 0 };
   if (!open) return base;
   const names = await namesOf([open.submittedById, open.testedById, open.createdById]);
   const checked = checkMenu(open.definition, "complete");
@@ -298,7 +306,7 @@ export async function menuReviewView(who: Decider): Promise<ReviewView> {
     createdBy: open.createdById ? names.get(open.createdById) ?? null : null,
     definition: checked.ok ? checked.menu : null,
   };
-  const decide = mayDecide(who, { status: open.status, createdById: open.createdById, editedById: open.editedById, submittedById: open.submittedById });
+  const decide = mayDecide(who, { status: open.status, createdById: open.createdById, editedById: open.editedById, submittedById: open.submittedById }, { preLaunch });
   if (!checked.ok) return { ...base, draft, decide };
 
   const routing = parseRouting(sources.routing);

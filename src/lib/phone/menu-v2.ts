@@ -7,7 +7,8 @@
  *   menuV2View      the settings page: the state, who and when, and the preflight summary.
  *   setMenuV2       admin@ only (the route checks canManagePhoneRouting). Turning ON is refused unless a readable, valid
  *                   approved version exists; the preflight is run and handed back as warnings, and never blocks. The row and
- *                   its audit entry are written together; all four officers are emailed in the background.
+ *                   its audit entry are written together; all four officers are emailed in the background. The first ON also
+ *                   ends the Vice President's pre-launch approval (./menu/launch.ts).
  */
 import { AuditAction, type Prisma } from "@prisma/client";
 import { auditData } from "@/lib/audit";
@@ -16,6 +17,7 @@ import { prisma } from "@/lib/db";
 import { notifyOfficersOfAdminAction } from "@/lib/admin-notice";
 import { siteUrl } from "@/lib/site";
 import type { MenuDefinition } from "./menu/definition";
+import { lockCurrent } from "./menu/launch";
 import { currentMenu } from "./menu/store";
 import { MENU_V2_KEY, menuV2Row, readMenuV2, type MenuV2State } from "./menu-v2-rules";
 import { ringLimitCounts, type RingLimitCounts } from "./ring-limits";
@@ -96,6 +98,8 @@ export async function setMenuV2(actor: Actor, on: boolean, now = new Date()): Pr
   if (on && !current?.menu) return { ok: false, error: "no_valid_version" };
   const value = menuV2Row(on, actor.id, now) as unknown as Prisma.InputJsonValue;
   const changed = await prisma.$transaction(async (tx) => {
+    // the first switch-on ends the pre-launch approval exception: not while an approval is being decided
+    if (on) await lockCurrent(tx);
     const before = readMenuV2((await tx.appSetting.findUnique({ where: { key: MENU_V2_KEY }, select: { value: true } }))?.value);
     if (before.state === (on ? "on" : "off")) return false;
     await tx.appSetting.upsert({ where: { key: MENU_V2_KEY }, create: { key: MENU_V2_KEY, value, updatedBy: actor.id }, update: { value, updatedBy: actor.id } });

@@ -157,10 +157,17 @@ anyone hears.
 2. **Test** (admin@): **Call the test number**, choose a language, listen. Any save after that needs a new test.
 3. **Submit** (admin@): **Send to the President**. It is refused, with a list, if a ring option has nobody who can answer
    in either language. The President is emailed. Until the President decides, the draft can only be **taken back**.
-4. **Approve or reject** (the President): Settings → Phone → Phone menu → **Review**. Read what changes, in both
+4. **Approve or reject** (the President; **before launch** also the Vice President, see below): Settings → Phone → Phone menu → **Review**. Read what changes, in both
    languages, and who would answer. A President who is also Vice President cannot decide, and nobody decides a draft
    they wrote, edited or sent. All four officers are emailed. A rejected draft is final; admin@ sees the reason and can
    start a new draft from it.
+
+   **Before launch only:** until the New phone menu switch has been turned on for the first time, the Vice President may
+   also approve or reject (including a Vice President who is also President). admin@ still can't, and nobody decides a
+   draft they wrote, edited or sent with that same record. The menu and Review pages say so while it applies, and such an
+   approval is marked "Approved by the Vice President before launch" in the version history and the officer email. The
+   submit email still goes to the President only, so tell the Vice President yourself. **The first switch-on ends this
+   for good**, with nothing to turn off; switching the menu off again does not bring it back.
 5. **Go back** (the President or the Vice President, for emergencies): **Go back to the menu of version N** on the menu
    page. No approval. It makes a new version holding the earlier menu; doing it again goes one further back. If that menu
    has a ring line with nobody who can answer, the page warns first. All four officers are emailed.

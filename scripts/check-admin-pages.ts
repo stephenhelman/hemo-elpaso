@@ -29,6 +29,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { createHmac, randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { menuLaunched } from "../src/lib/phone/menu/launch";
 import { prisma } from "../src/lib/db";
 import { ROUTING_KEY, readRouting } from "../src/lib/phone/store";
 import { encryptCaller } from "../src/lib/phone/caller";
@@ -342,7 +343,7 @@ test("production build: the menu editing page is admin@'s alone: draft, test num
   }
 });
 
-test("production build: approving is the President's, going back the President's and Vice President's, review is the President's page", async () => {
+test("production build: approving is the President's (before launch also the Vice President's), going back the President's and Vice President's, review is the President's page", async () => {
   const email = `${tag}.reviewadmin@${domain}`;
   const account = await prisma.patient.create({ data: { email, role: "admin", familySize: 1, contactProfile: { create: { firstName: "Review", lastName: tag } } } });
   patients.push(account.id);
@@ -352,7 +353,23 @@ test("production build: approving is the President's, going back the President's
     fetch(`${BASE}/api/admin/settings/phone-menu/${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
   const setAside = await prisma.phoneMenuVersion.findMany({ where: { status: { in: ["draft", "submitted"] } }, select: { id: true, status: true } });
   for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: "discarded" } });
+  let switchedOn: string | null = null;
   try {
+    // before launch (only while this dev database's switch has never been on): the Vice President is let in too
+    const note = "Before launch, the President or Vice President can approve.";
+    if (!(await menuLaunched())) {
+      for (const path of ["approve", "reject"]) {
+        assert.equal((await send("POST", path, vicePresident, {})).status, 400, `Vice President ${path} before launch`);
+        assert.equal((await send("POST", path, adminCookie, {})).status, 403, `admin@ ${path} before launch`);
+      }
+      const html = await (await get("/admin/settings/phone/menu/review", vicePresident)).text();
+      assert.ok(html.includes("Review the new phone menu") && html.includes(note), "the Vice President's review page before launch");
+      assert.ok((await (await get("/admin/settings/phone/menu", president)).text()).includes(note));
+    }
+    // from here: launched. The entry is removed again below.
+    switchedOn = (await prisma.auditLog.create({ data: { action: "PHONE_MENU_V2_ON", resourceType: "PhoneMenuV2", patientId: account.id } })).id;
+    assert.ok(!(await (await get("/admin/settings/phone/menu", president)).text()).includes(note), "no note after launch");
+
     // who may even ask: a refusal is 403, anything else is the request being looked at (an empty body is a bad request)
     const rules: [string, string, [string, string][], [string, string][]][] = [
       ["POST", "submit", [["President", president], ["Vice President", vicePresident], ["Secretary", secretary]], [["admin@", adminCookie]]],
@@ -391,6 +408,7 @@ test("production build: approving is the President's, going back the President's
     const editing = await (await get("/admin/settings/phone/menu/edit", adminCookie)).text();
     assert.ok(editing.includes(`Version ${draft.number} is waiting for the President`) && editing.includes("Take it back"), "admin@ can only take it back");
   } finally {
+    if (switchedOn) await prisma.auditLog.delete({ where: { id: switchedOn } });
     await prisma.phoneMenuVersion.deleteMany({ where: { createdById: account.id } });
     for (const v of setAside) await prisma.phoneMenuVersion.update({ where: { id: v.id }, data: { status: v.status } });
   }

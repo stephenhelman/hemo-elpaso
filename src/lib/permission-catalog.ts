@@ -78,7 +78,8 @@ export const ADMIN_ONLY_PERMISSIONS: readonly Permission[] = [
 export const OFFICERS_ONLY_PERMISSIONS: readonly Permission[] = ["canSwapPhoneDuty", "canRollBackPhoneMenu"];
 
 /** Held by the President and by nobody else; not editable in the matrix. (Whether a particular President may decide a
- *  particular menu is a further rule: lib/phone/menu/rules.ts.) */
+ *  particular menu is a further rule: lib/phone/menu/rules.ts, which also holds the Vice President's pre-launch
+ *  exception. The exception is not a cell here and grants no permission.) */
 export const PRESIDENT_ONLY_PERMISSIONS: readonly Permission[] = ["canApprovePhoneMenu"];
 
 /**

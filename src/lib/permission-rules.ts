@@ -12,6 +12,8 @@
  *     out of family records.
  *  5. canSwapPhoneDuty and canRollBackPhoneMenu are held by the President and Vice President, both, and nobody else.
  *     canApprovePhoneMenu is held by the President and nobody else.
+ *     NAMED EXCEPTION (pre-launch, lib/phone/menu/launch.ts): until the New phone menu switch is first turned on, the
+ *     Vice President may approve or reject a menu without holding it.
  *  6. canUseDialer can be held by the President, Vice President, Secretary and Treasurer only.
  *     NAMED EXCEPTION (callbacks, lib/dialer/callback.ts): a board member the President or Vice President asked to return
  *     a voicemail's call may dial THAT number, through the dialer, without holding canUseDialer. It is the assignment that

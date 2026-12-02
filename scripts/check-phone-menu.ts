@@ -4,7 +4,7 @@
  * the stored phone settings are put back. Nothing rings and nothing is sent.)
  *  - the validator: shape, limits, characters a voice can't read, both languages, reserved fields refused
  *  - version 1: exactly what the migration inserts, and today's screening words and officer line
- *  - the spoken script, the difference between two versions, and who may approve
+ *  - the spoken script, the difference between two versions, and who may approve (before launch and after)
  *  - who answers a line and when: stored outside versions, inherited from today's menu, never "any time" by accident
  *  - the database refuses a second open draft, a self-approval and an untested submit
  *  - drafts: start, save (a new revision, no longer tested), discard (final); admin routes ask permission first
@@ -30,7 +30,9 @@ import { LIMITS, checkMenu, voicemailTag, type Issue, type MenuDefinition, type 
 import { VERSION_ONE_ID, versionOne } from "../src/lib/phone/menu/version-one";
 import { menuScript, openingScript } from "../src/lib/phone/menu/script";
 import { diffMenus } from "../src/lib/phone/menu/diff";
-import { mayDecide, previousOf, type Decider, type Lineage, type VersionFacts } from "../src/lib/phone/menu/rules";
+import { approvedPreLaunch, menuLaunched, VP_PRE_LAUNCH, type Launched } from "../src/lib/phone/menu/launch";
+import { MENU_V2_KEY, menuV2Row } from "../src/lib/phone/menu-v2-rules";
+import { mayDecide, mayReview, previousOf, underException, type Decider, type Lineage, type VersionFacts } from "../src/lib/phone/menu/rules";
 import { approveDraft, rejectDraft, rollBack, rollbackTarget, submitDraft, withdrawDraft, type DecidingActor } from "../src/lib/phone/menu/approval";
 import { menuReviewView } from "../src/lib/phone/menu/view";
 import { POST as submitRoute } from "../src/app/api/admin/settings/phone-menu/submit/route";
@@ -340,18 +342,39 @@ test("noAnswer: a test call reads it when the call would go to voicemail, and st
   for (const xml of [open, mail, plain, es, await play("1", "closed")]) assert.ok(!/<(Dial|Record|Number|Client|Sip|Conference|Message)\b/.test(xml) && !/recordingStatusCallback|callerId/.test(xml), xml);
 });
 
-test("approval: the President only, never their own draft, never a President who is also Vice President", () => {
+test("approval after launch: the President only, never their own draft, never a President who is also Vice President", () => {
   const who = (roles: string[], o: Partial<Decider> = {}): Decider => ({ id: "p", isSettingsAdmin: false, boardRoles: roles.map((role) => ({ role, active: true })), ...o });
   const v: VersionFacts = { status: "submitted", createdById: "admin", editedById: "admin", submittedById: "admin" };
-  assert.equal(mayDecide(who(["PRESIDENT"]), v), "ok");
-  assert.equal(mayDecide(who(["PRESIDENT", "SECRETARY"]), v), "ok");
-  for (const roles of [["VICE_PRESIDENT"], ["SECRETARY"], ["TREASURER"], []]) assert.equal(mayDecide(who(roles), v), "not_president", roles.join());
-  assert.equal(mayDecide(who(["PRESIDENT"], { isSettingsAdmin: true }), v), "not_president");
-  assert.equal(mayDecide(who([], { boardRoles: [{ role: "PRESIDENT", active: false }] }), v), "not_president");
-  assert.equal(mayDecide(who(["PRESIDENT", "VICE_PRESIDENT"]), v), "stands_behind_admin");
-  assert.equal(mayDecide(who([], { boardRoles: [{ role: "PRESIDENT", active: true }, { role: "VICE_PRESIDENT", active: false }] }), v), "ok", "a past role doesn't count");
-  for (const field of ["createdById", "editedById", "submittedById"] as const) assert.equal(mayDecide(who(["PRESIDENT"]), { ...v, [field]: "p" }), "own_draft", field);
-  for (const status of ["draft", "approved", "rejected", "discarded"]) assert.equal(mayDecide(who(["PRESIDENT"]), { ...v, status }), "not_submitted", status);
+  const live = { preLaunch: false };
+  assert.equal(mayDecide(who(["PRESIDENT"]), v, live), "ok");
+  assert.equal(mayDecide(who(["PRESIDENT", "SECRETARY"]), v, live), "ok");
+  for (const roles of [["VICE_PRESIDENT"], ["SECRETARY"], ["TREASURER"], []]) assert.equal(mayDecide(who(roles), v, live), "not_president", roles.join());
+  assert.equal(mayDecide(who(["PRESIDENT"], { isSettingsAdmin: true }), v, live), "not_president");
+  assert.equal(mayDecide(who([], { boardRoles: [{ role: "PRESIDENT", active: false }] }), v, live), "not_president");
+  assert.equal(mayDecide(who(["PRESIDENT", "VICE_PRESIDENT"]), v, live), "stands_behind_admin");
+  assert.equal(mayDecide(who([], { boardRoles: [{ role: "PRESIDENT", active: true }, { role: "VICE_PRESIDENT", active: false }] }), v, live), "ok", "a past role doesn't count");
+  for (const field of ["createdById", "editedById", "submittedById"] as const) assert.equal(mayDecide(who(["PRESIDENT"]), { ...v, [field]: "p" }, live), "own_draft", field);
+  for (const status of ["draft", "approved", "rejected", "discarded"]) assert.equal(mayDecide(who(["PRESIDENT"]), { ...v, status }, live), "not_submitted", status);
+});
+
+test("approval before launch: the Vice President too; never the settings account, never their own; the President as before", () => {
+  const who = (roles: string[], o: Partial<Decider> = {}): Decider => ({ id: "p", isSettingsAdmin: false, boardRoles: roles.map((role) => ({ role, active: true })), ...o });
+  const v: VersionFacts = { status: "submitted", createdById: "admin", editedById: "admin", submittedById: "admin" };
+  const pre = { preLaunch: true };
+  for (const roles of [["VICE_PRESIDENT"], ["PRESIDENT"], ["PRESIDENT", "VICE_PRESIDENT"]]) assert.equal(mayDecide(who(roles), v, pre), "ok", roles.join());
+  for (const roles of [["SECRETARY"], ["TREASURER"], []]) assert.equal(mayDecide(who(roles), v, pre), "not_president", roles.join());
+  for (const roles of [["VICE_PRESIDENT"], ["PRESIDENT"], []]) assert.equal(mayDecide(who(roles, { isSettingsAdmin: true }), v, pre), "not_president", `admin@ ${roles}`);
+  assert.equal(mayDecide(who([], { boardRoles: [{ role: "VICE_PRESIDENT", active: false }] }), v, pre), "not_president", "a past role doesn't count");
+  for (const roles of [["VICE_PRESIDENT"], ["PRESIDENT"]]) {
+    for (const field of ["createdById", "editedById", "submittedById"] as const) assert.equal(mayDecide(who(roles), { ...v, [field]: "p" }, pre), "own_draft", `${roles} ${field}`);
+    for (const status of ["draft", "approved", "rejected", "discarded"]) assert.equal(mayDecide(who(roles), { ...v, status }, pre), "not_submitted", status);
+  }
+  assert.deepEqual([underException(who(["VICE_PRESIDENT"]), true), underException(who(["PRESIDENT"]), true), underException(who(["VICE_PRESIDENT"]), false)], [true, false, false]);
+  // who is let in to the page and the routes
+  const person = (roles: string[], approves: boolean, o: Partial<Decider> = {}) => ({ ...who(roles, o), can: () => approves });
+  assert.ok(mayReview(person(["VICE_PRESIDENT"], false), true) && !mayReview(person(["VICE_PRESIDENT"], false), false));
+  assert.ok(mayReview(person(["PRESIDENT"], true), true) && mayReview(person(["PRESIDENT"], true), false));
+  assert.ok(!mayReview(person(["SECRETARY"], false), true) && !mayReview(person(["VICE_PRESIDENT"], false, { isSettingsAdmin: true }), true));
 });
 
 // ───────────────────────── lines: who answers, and when ─────────────────────────
@@ -1052,6 +1075,9 @@ const person = async (name: string, roles: BoardRoleType[]) => {
 };
 const decider = (id: string, name: string, roles: string[], isSettingsAdmin = false): DecidingActor => ({ id, name, isSettingsAdmin, boardRoles: roles.map((role) => ({ role, active: true })) });
 const president = () => decider(presidentId, "Pat President", ["PRESIDENT"]);
+/** Launch state handed to the services, so a test doesn't depend on whether the dev database's switch was ever on. */
+const afterLaunch: Launched = async () => true;
+const beforeLaunch: Launched = async () => false;
 const officersTo = ["president", "secretary", "treasurer", "vicepresident"].map((x) => `${x}@${emailDomain()}`).sort();
 /** Version 1 with one word changed, so it differs from the current menu. */
 const menuWith = (word: string): MenuDefinition => { const m = versionOne(); m.options[0].en.menuText = word; return m; };
@@ -1201,8 +1227,8 @@ test("decide: only the President, never one who wrote it, and not when what they
     ["a President who is also Vice President", decider(bothId, "Both Hats", ["PRESIDENT", "VICE_PRESIDENT"]), "stands_behind_admin"],
   ];
   for (const [who, person, want] of wrongPeople) {
-    assert.equal(errorCode(await approveDraft(person, ask)), want, who);
-    assert.equal(errorCode(await rejectDraft(person, { versionId: id, revision: row.revision })), want, `${who} (reject)`);
+    assert.equal(errorCode(await approveDraft(person, ask, new Date(), afterLaunch)), want, who);
+    assert.equal(errorCode(await rejectDraft(person, { versionId: id, revision: row.revision }, new Date(), afterLaunch)), want, `${who} (reject)`);
   }
   for (const field of ["createdById", "editedById", "submittedById"] as const) {
     const was = row[field];
@@ -1256,6 +1282,23 @@ test("approve: becomes the current menu, replaces the one the President saw, ema
   assert.equal(errorCode(await approveDraft(president(), approval(id, row, id))), "not_found", "decided drafts can't be decided again");
   assert.equal(errorCode(await createDraft(actor.id, id)), "ok", "a new draft can be started from an approved one");
   await openDrafts();
+});
+
+test("launched: a PHONE_MENU_V2_ON audit row or the switch's settings row, and nothing else", async () => {
+  const undo = new Error("rolled back");
+  await assert.rejects(prisma.$transaction(async (tx) => {
+    await tx.auditLog.deleteMany({ where: { action: "PHONE_MENU_V2_ON" } });
+    await tx.appSetting.deleteMany({ where: { key: MENU_V2_KEY } });
+    assert.equal(await menuLaunched(tx), false, "never switched on");
+    await tx.auditLog.create({ data: { action: "PHONE_MENU_V2_OFF", resourceType: "PhoneMenuV2" } });
+    assert.equal(await menuLaunched(tx), false, "an OFF entry alone is not a launch");
+    await tx.auditLog.create({ data: { action: "PHONE_MENU_V2_ON", resourceType: "PhoneMenuV2" } });
+    assert.equal(await menuLaunched(tx), true, "the audit entry");
+    await tx.auditLog.deleteMany({ where: { action: "PHONE_MENU_V2_ON" } });
+    await tx.appSetting.create({ data: { key: MENU_V2_KEY, value: menuV2Row(false, null, new Date()) as unknown as Prisma.InputJsonValue } });
+    assert.equal(await menuLaunched(tx), true, "the settings row, after the audit entry has been purged");
+    throw undo;
+  }, { timeout: 15_000 }), undo);
 });
 
 test("reject: final, the reason is kept for the settings account and is never emailed or audited", async () => {
@@ -1322,8 +1365,8 @@ test("review: what changes, the greeting for voicemail included, who would answe
   }
   assert.ok(view.sides[0].options[0].choice.text.startsWith("For events and the rest"));
   assert.equal((await menuReviewView(decider(actor.id, "x", ["PRESIDENT"], true))).decide, "not_president");
-  assert.equal((await menuReviewView(decider(vpId, "x", ["VICE_PRESIDENT"]))).decide, "not_president");
-  assert.equal((await menuReviewView(decider(bothId, "x", ["PRESIDENT", "VICE_PRESIDENT"]))).decide, "stands_behind_admin");
+  assert.equal((await menuReviewView(decider(vpId, "x", ["VICE_PRESIDENT"]), afterLaunch)).decide, "not_president");
+  assert.equal((await menuReviewView(decider(bothId, "x", ["PRESIDENT", "VICE_PRESIDENT"]), afterLaunch)).decide, "stands_behind_admin");
   assert.equal((await menuReviewView(decider(actor.id, "x", ["PRESIDENT"]))).decide, "own_draft");
   // a line with nobody is shown and counted, and approving it is refused
   await writeLine("duty", "events", "es", null);
@@ -1404,9 +1447,77 @@ test("rollback: the page offers it to the President and Vice President, and warn
   await openDrafts();
 });
 
+test("before launch the Vice President approves and rejects, and the approval is marked; after a switch-on they are refused", async () => {
+  await openDrafts();
+  await linesAllRing();
+  const vp = () => decider(vpId, "Vic Vp", ["VICE_PRESIDENT"]);
+  const admin = () => decider(actor.id, "Menu Admin", ["VICE_PRESIDENT"], true);
+  const before = await currentId();
+  const id = await testedDraft(menuWith("For events before launch"));
+  await send(id);
+  const row = await versionRow(id);
+  assert.equal((await menuReviewView(vp(), beforeLaunch)).decide, "ok");
+  assert.equal(errorCode(await approveDraft(admin(), approval(id, row, before), new Date(), beforeLaunch)), "not_president", "the settings account, before launch too");
+  await backgroundSettled();
+  clearEmailOutbox();
+  const r = await approveDraft(vp(), approval(id, row, before), new Date(), beforeLaunch);
+  assert.ok(r.ok, JSON.stringify(r));
+  await backgroundSettled();
+  assert.equal((await versionRow(id)).approvedById, vpId);
+  const [audit] = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_APPROVED" && a.resourceId === id);
+  assert.deepEqual(Object.keys(audit.changes as object).sort(), ["exception", "replacedId", "revision", "versionId"]);
+  assert.equal((audit.changes as { exception: string }).exception, VP_PRE_LAUNCH);
+  assert.ok(!JSON.stringify(audit.changes).includes("Vic Vp") && !String(audit.details).includes("Vic Vp"), "no names");
+  assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officersTo);
+  for (const m of emailOutbox()) assert.ok(m.html.includes("Approved by the Vice President before launch.") && m.html.includes("Aprobado por la vicepresidencia antes del lanzamiento."), m.to);
+  assert.deepEqual(Array.from(await approvedPreLaunch([id, before])), [id]);
+  const page = await menuPageView();
+  assert.deepEqual([page.version?.preLaunchVp, page.history.find((h) => h.id === id)?.preLaunchVp, page.history.find((h) => h.id === before)?.preLaunchVp], [true, true, false]);
+  assert.equal((await menuReviewView(president(), beforeLaunch)).current?.preLaunchVp, true);
+
+  // the President's approval before launch is an ordinary one
+  const second = await testedDraft(menuWith("For events by the President"));
+  await send(second);
+  await backgroundSettled();
+  clearEmailOutbox();
+  assert.ok((await approveDraft(president(), approval(second, await versionRow(second), id), new Date(), beforeLaunch)).ok);
+  await backgroundSettled();
+  assert.ok(emailOutbox().length > 0 && !emailOutbox().some((m) => m.html.includes("before launch")));
+  assert.equal((await approvedPreLaunch([second])).size, 0);
+
+  const third = await testedDraft(menuWith("For events to turn down"));
+  await send(third);
+  assert.ok((await rejectDraft(vp(), { versionId: third, revision: (await versionRow(third)).revision }, new Date(), beforeLaunch)).ok, "and may reject");
+
+  // a real switch-on entry, read by the services themselves
+  const fourth = await testedDraft(menuWith("For events after launch"));
+  await send(fourth);
+  const waiting = await versionRow(fourth), ask = approval(fourth, waiting, second);
+  const on = await prisma.auditLog.create({ data: { action: "PHONE_MENU_V2_ON", resourceType: "PhoneMenuV2", patientId: presidentId } });
+  try {
+    assert.equal(errorCode(await approveDraft(vp(), ask)), "not_president");
+    assert.equal(errorCode(await rejectDraft(vp(), { versionId: fourth, revision: waiting.revision })), "not_president");
+    const view = await menuReviewView(vp());
+    assert.deepEqual([view.preLaunch, view.decide], [false, "not_president"]);
+    assert.equal(errorCode(await approveDraft(admin(), ask)), "not_president");
+    assert.equal(errorCode(await approveDraft(president(), ask)), "ok", "the President, unchanged");
+  } finally {
+    await prisma.auditLog.delete({ where: { id: on.id } });
+  }
+  await openDrafts();
+});
+
 test("the approval routes ask for their own permission first", () => {
+  for (const file of ["approve/route.ts", "reject/route.ts"]) {
+    const src = readFileSync(`src/app/api/admin/settings/phone-menu/${file}`, "utf8");
+    const first = src.indexOf('await requireAnyPermission(["canApprovePhoneMenu", "canRollBackPhoneMenu"])'), then = src.indexOf("await refuseMenuDecision(admin)");
+    assert.ok(first > 0 && first < then && then < src.indexOf("req.json()"), file);
+    assert.ok(src.includes("if (refused) return refused;"), file);
+    assert.match(src, /export async function POST/, file);
+  }
+  assert.match(readFileSync("src/lib/phone/menu/decider.ts", "utf8"), /if \(mayReview\(admin, !\(await menuLaunched\(\)\)\)\) return null;/);
   const want: Record<string, string> = {
-    "approve/route.ts": "canApprovePhoneMenu", "reject/route.ts": "canApprovePhoneMenu", "rollback/route.ts": "canRollBackPhoneMenu",
+    "rollback/route.ts": "canRollBackPhoneMenu",
     "submit/route.ts": "canManagePhoneRouting", "withdraw/route.ts": "canManagePhoneRouting",
   };
   for (const [file, permission] of Object.entries(want)) {
@@ -1416,7 +1527,7 @@ test("the approval routes ask for their own permission first", () => {
     assert.match(src, /export async function POST/, file);
   }
   const review = readFileSync("src/app/admin/settings/phone/menu/review/page.tsx", "utf8");
-  const guard = review.indexOf('!admin.can("canApprovePhoneMenu")');
+  const guard = review.indexOf("!mayReview(admin, ");
   assert.ok(guard > 0 && guard < review.indexOf("menuReviewView(", guard));
   assert.equal(typeof submitRoute, "function");
 });

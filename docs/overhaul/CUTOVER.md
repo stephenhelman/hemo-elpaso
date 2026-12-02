@@ -141,7 +141,8 @@ Version 1 of the new menu was made from today's menu by a database change; no pe
       voicemail, invalid-key and unanswered messages are in one language, and the Voicemail list labels change.
 - [ ] The President has **signed in at least once** with their own Workspace account (the first sign-in links the account),
       so that they can open Review and approve a menu. The settings account (admin@) drafts and the President decides: a
-      President who is also Vice President is refused, so this needs two different people.
+      President who is also Vice President is refused, so this needs two different people. (Until the switch has first
+      been turned on, the Vice President may approve too; after that only the President.)
 - [ ] The Voicemail list shows labels from the version each message used; a message from before the switch still shows
       "2 · Spanish" style labels.
 

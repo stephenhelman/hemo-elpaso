@@ -111,15 +111,17 @@ export async function notifyMenuSubmitted(n: { actorName: string; number: number
   });
 }
 
-/** To all four officers. */
-export async function notifyMenuDecision(n: { kind: "approved" | "rejected"; actorName: string; number: number }, read?: SwitchRead) {
+const PRE_LAUNCH_VP: Pair = { en: "Approved by the Vice President before launch.", es: "Aprobado por la vicepresidencia antes del lanzamiento." };
+
+/** To all four officers. `preLaunchVp`: approved under the pre-launch exception (./launch.ts), which the notice says. */
+export async function notifyMenuDecision(n: { kind: "approved" | "rejected"; actorName: string; number: number; preLaunchVp?: boolean }, read?: SwitchRead) {
   const approved = n.kind === "approved";
   const live = await switchLine(read);
   return notifyOfficersOfAdminAction({
     subjectEn: approved ? "A new phone menu was approved" : "A new phone menu was rejected",
     subjectEs: approved ? "Se aprobó un menú telefónico nuevo" : "Se rechazó un menú telefónico nuevo",
-    linesEn: [`${n.actorName} ${approved ? "approved" : "rejected"} version ${n.number} of the phone menu.`, `Open it: ${MENU_LINK()}`, ...(live ? [live.en] : [])],
-    linesEs: [`${n.actorName} ${approved ? "aprobó" : "rechazó"} la versión ${n.number} del menú telefónico.`, `Ábrala: ${MENU_LINK()}`, ...(live ? [live.es] : [])],
+    linesEn: [`${n.actorName} ${approved ? "approved" : "rejected"} version ${n.number} of the phone menu.`, ...(n.preLaunchVp ? [PRE_LAUNCH_VP.en] : []), `Open it: ${MENU_LINK()}`, ...(live ? [live.en] : [])],
+    linesEs: [`${n.actorName} ${approved ? "aprobó" : "rechazó"} la versión ${n.number} del menú telefónico.`, ...(n.preLaunchVp ? [PRE_LAUNCH_VP.es] : []), `Ábrala: ${MENU_LINK()}`, ...(live ? [live.es] : [])],
   });
 }
 

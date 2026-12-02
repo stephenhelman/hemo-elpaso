@@ -4,6 +4,8 @@ import { AlertTriangle } from "lucide-react";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { getBoardLocale } from "@/lib/board/locale";
 import { formatShortDate } from "@/lib/datetime";
+import { menuLaunched } from "@/lib/phone/menu/launch";
+import { mayReview } from "@/lib/phone/menu/rules";
 import { menuPageView, type LineView, type MenuPageView } from "@/lib/phone/menu/view";
 import type { Spoken } from "@/lib/phone/menu/script";
 import { phoneMenuText } from "@/translation/phoneMenu";
@@ -145,10 +147,10 @@ export default async function PhoneMenuPage() {
   const locale = await getBoardLocale(admin);
   const t = phoneMenuText[locale];
   const r = phoneMenuReviewText[locale];
-  const [view, v2] = await Promise.all([menuPageView(new Date(), { settings: canEdit, rollback: admin.can("canRollBackPhoneMenu") }), menuV2View()]);
+  const [view, v2, launched] = await Promise.all([menuPageView(new Date(), { settings: canEdit, rollback: admin.can("canRollBackPhoneMenu") }), menuV2View(), menuLaunched()]);
   const live = v2.state === "on" && !!v2.version;
   const v = view.version;
-  const canReview = admin.can("canApprovePhoneMenu");
+  const canReview = mayReview(admin, !launched);
 
   return (
     <div className="space-y-8">
@@ -164,6 +166,7 @@ export default async function PhoneMenuPage() {
           </p>
         )}
         <p className="mt-2 max-w-3xl text-sm text-neutral-600">{t.pinned}</p>
+        {!launched && <p className="mt-2 max-w-3xl text-sm text-neutral-600">{r.preLaunchNote}</p>}
       </div>
 
       {!v && <p className="text-sm text-neutral-600">{t.none}</p>}
@@ -173,6 +176,7 @@ export default async function PhoneMenuPage() {
           {v.origin === "migration" ? t.fromToday : fill(t.approvedOn, { date: formatShortDate(v.approvedAt, locale) })}
           {v.origin === "rollback" && v.restored !== null && ` ${fill(r.origins.rollback, { number: v.restored })}.`}
           {v.by && ` ${v.by}.`}
+          {v.preLaunchVp && ` ${r.approvedPreLaunch}.`}
         </p>
       )}
       {view.rollback && (
@@ -223,6 +227,7 @@ export default async function PhoneMenuPage() {
                 <span className="flex-1">
                   {`${fill(t.version, { number: h.number })} · ${t.status[h.status] ?? h.status} · ${formatShortDate(h.date, locale)}`}
                   {h.by && ` · ${h.by}`}
+                  {h.preLaunchVp && ` · ${r.approvedPreLaunch}`}
                   {h.origin === "rollback" && h.restored !== null && ` · ${fill(r.origins.rollback, { number: h.restored })}`}
                   {h.origin === "migration" && ` · ${r.origins.migration}`}
                   {h.reason && <span className="mt-1 block text-neutral-600">{fill(r.reasonShown, { reason: h.reason })}</span>}

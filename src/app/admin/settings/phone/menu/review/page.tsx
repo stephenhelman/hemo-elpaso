@@ -5,6 +5,8 @@ import { getAdminWithPermissions } from "@/lib/permissions";
 import { getBoardLocale } from "@/lib/board/locale";
 import { formatNumericDateTime } from "@/lib/datetime";
 import { MENU_LANGS, type MenuOption } from "@/lib/phone/menu/definition";
+import { menuLaunched } from "@/lib/phone/menu/launch";
+import { mayReview } from "@/lib/phone/menu/rules";
 import type { Spoken } from "@/lib/phone/menu/script";
 import { menuReviewView, type ReviewLine, type ReviewOption } from "@/lib/phone/menu/view";
 import { phoneMenuReviewText } from "@/translation/phoneMenuReview";
@@ -113,11 +115,11 @@ function OptionBlock({ o, t }: { o: ReviewOption; t: Text }) {
   );
 }
 
-/** The President: what changes, how it would sound, who would answer, then approve or reject. Nothing here changes the live line. */
+/** The President (before launch also the Vice President): what changes, how it would sound, who would answer, then approve or reject. Nothing here changes the live line. */
 export default async function PhoneMenuReviewPage() {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canApprovePhoneMenu")) redirect("/admin/settings/phone/menu");
+  if (!mayReview(admin, !(await menuLaunched()))) redirect("/admin/settings/phone/menu");
   const locale = await getBoardLocale(admin);
   const t = phoneMenuReviewText[locale];
   const view = await menuReviewView({ id: admin.id, isSettingsAdmin: admin.isSettingsAdmin, boardRoles: admin.boardRoles });
@@ -131,6 +133,8 @@ export default async function PhoneMenuReviewPage() {
         <p className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{t.notLive}
         </p>
+        {view.preLaunch && <p className="mt-2 text-sm text-neutral-600">{t.preLaunchNote}</p>}
+        {view.current?.preLaunchVp && <p className="mt-2 text-sm text-neutral-600">{fill(t.currentPreLaunch, { number: view.current.number, mark: t.approvedPreLaunch })}</p>}
       </div>
 
       {!d && <p className="text-sm text-neutral-700">{t.nothing}</p>}
