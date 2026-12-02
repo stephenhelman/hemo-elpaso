@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 import { ORG_NAME } from "@/lib/brand";
 import { formatEventDate } from "@/lib/datetime";
 import { pickFlyer, type EventFlyers } from "@/lib/flyers";
+import { stripLinks } from "@/lib/events/links";
 
 type Lang = "en" | "es";
 
@@ -80,7 +81,7 @@ export function eventMetadata(e: EventMeta, lang: Lang, fallbackImage: string): 
     lang,
     path: `/events/${e.slug}`,
     title,
-    description: excerpt([`${formatEventDate(e.eventDate, lang)} · ${e.location}.`, about].filter(Boolean).join(" ")),
+    description: excerpt([`${formatEventDate(e.eventDate, lang)} · ${e.location}.`, stripLinks(about ?? "")].filter(Boolean).join(" ")),
     image: eventImage(e, lang, title, fallbackImage),
   });
 }

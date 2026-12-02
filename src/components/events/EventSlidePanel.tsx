@@ -7,6 +7,7 @@ import { X, Calendar, MapPin, Users, ArrowRight, Check } from "lucide-react";
 import type { Lang } from "@/types";
 import type { Event } from "./PublicEventsDisplay";
 import DateBadge from "@/components/ui/DateBadge";
+import { stripLinks } from "@/lib/events/links";
 
 // ─── Translations ────────────────────────────────────────────────────────────
 const t = {
@@ -152,7 +153,7 @@ export function PublicEventSlidePanel({
 
             {description && (
               <p className="text-sm text-neutral-600 leading-relaxed line-clamp-6">
-                {description}
+                {stripLinks(description)}
               </p>
             )}
 
@@ -224,7 +225,7 @@ export function PortalEventSlidePanel({
 
             {description && (
               <p className="text-sm text-neutral-600 leading-relaxed line-clamp-4">
-                {description}
+                {stripLinks(description)}
               </p>
             )}
 

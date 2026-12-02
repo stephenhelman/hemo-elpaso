@@ -12,6 +12,7 @@ interface Props {
   rows?: number;
   required?: boolean;
   type?: "input" | "textarea";
+  hint?: string;
 }
 
 /**
@@ -29,6 +30,7 @@ export default function BilingualInput({
   rows = 3,
   required = false,
   type = "input",
+  hint,
 }: Props) {
   const { isTranslating, translate } = useTranslation();
   const en = value.en ?? "";
@@ -60,6 +62,7 @@ export default function BilingualInput({
       <label className="block text-sm font-medium text-neutral-700">
         {label} {required && <span className="text-red-500">*</span>}
       </label>
+      {hint && <p className="text-xs text-neutral-500">{hint}</p>}
 
       <div>
         <p className="text-xs font-medium text-neutral-500 mb-1">English{required ? " (required)" : ""}</p>

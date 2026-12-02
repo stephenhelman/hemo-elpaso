@@ -221,6 +221,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
             <BilingualInput
               label={t.eventDescription}
               name="description"
+              hint={t.descriptionLinkHint}
               value={formData.description}
               onChange={(value) =>
                 setFormData({ ...formData, description: value })

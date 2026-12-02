@@ -14,6 +14,7 @@ import { getGateCutoff } from "@/lib/review/service";
 import { alsoSendRecipients } from "@/lib/households/also-send";
 import { isFeatureEnabled } from "@/lib/features";
 import { invitationGrandfathered } from "@/lib/review/rules";
+import { stripLinks } from "@/lib/events/links";
 
 const baseUrl = () => siteUrl();
 
@@ -72,7 +73,7 @@ export async function sendInvitations(eventId: string, adminId: string, opts: { 
             eventTime: formatEventTime(date, toLang),
             location: event.location,
             description:
-              (toLang === "es" ? event.descriptionEs : event.descriptionEn)?.slice(0, 500) ?? undefined,
+              stripLinks((toLang === "es" ? event.descriptionEs : event.descriptionEn) ?? "").slice(0, 500) || undefined,
             rsvpUrl: withLang(`${baseUrl()}/rsvp/${token}`, toLang),
             flyer: invitationFlyer(event, p.flyerDelivery, toLang, toLang === "es" ? event.titleEs : event.titleEn),
             virtual,
