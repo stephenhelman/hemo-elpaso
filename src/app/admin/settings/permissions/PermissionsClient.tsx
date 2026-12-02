@@ -7,7 +7,7 @@ import type { Lang } from "@/types";
 import { TERMS } from "@/translation/terms";
 
 type Matrix = Record<string, string[]>;
-interface Perm { key: string; label: string; category: "data" | "settings"; phi: boolean }
+interface Perm { key: string; label: string; category: "data" | "settings"; phi: boolean; /** A line under the label (the one exception to the permission). */ note?: string }
 
 const T = {
   en: {
@@ -105,6 +105,7 @@ export default function PermissionsClient({ roles, perms, initial, locks, locale
                   <td className="sticky left-0 bg-white p-3">
                     <span className="text-neutral-900">{p.label}</span>
                     {p.phi && <span title={t.phi} className="ml-2 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">PHI</span>}
+                    {p.note && <p data-permission-note={p.key} className="mt-0.5 text-xs text-neutral-500">{p.note}</p>}
                   </td>
                   {roles.map((r) => {
                     const lock = locks[`${r}:${p.key}`];

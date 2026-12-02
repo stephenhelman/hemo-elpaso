@@ -189,7 +189,9 @@ test("the dialer's admin routes check canUseDialer first; the switch comes befor
   const order = (s: string, ...words: string[]) => words.map((w) => { const i = s.indexOf(w); assert.ok(i >= 0, w); return i; }).every((v, i, a) => i === 0 || a[i - 1] < v);
   assert.ok(order(token, 'can("canUseDialer")', "switchOn", "voiceAccessToken("), "permission, switch, then token");
   assert.ok(order(starting, "canDialFor(", "switchOn", "resolveTarget(", "placeCall("), "permission, switch, family, then call");
-  assert.equal(offenders(walk("src"), /voiceAccessToken/, ["src/lib/twilio/client.ts", "src/lib/dialer/service.ts"]).length, 0);
+  // NAMED EXCEPTION: a callback assignee's token (lib/dialer/callback.ts issueCallbackToken) is issued from an assignment, not
+  // canUseDialer. Nowhere else may issue one.
+  assert.equal(offenders(walk("src"), /voiceAccessToken/, ["src/lib/twilio/client.ts", "src/lib/dialer/service.ts", "src/lib/dialer/callback.ts"]).length, 0);
   const hooks = code("src/lib/dialer/webhooks.ts");
   assert.ok(/phoneDialerOn/.test(hooks) && /canDialFor/.test(hooks) && /resolveTarget/.test(hooks), "checked again before dialing");
   assert.deepEqual(offenders(walk("src"), /\.familyDial\(/, ["src/lib/dialer/webhooks.ts"]), []);
@@ -346,4 +348,24 @@ test("check scripts are forced to capture and lose real credentials; .env.exampl
   assert.match(loader, /delete process\.env\.PHONE_DATA_KEY/);
   const example = readFileSync(".env.example", "utf8");
   for (const v of ["TWILIO_ACCOUNT_SID", "TWILIO_AUTH_TOKEN", "TWILIO_PHONE_NUMBER", "TWILIO_API_KEY_SID", "TWILIO_API_KEY_SECRET", "TWILIO_TWIML_APP_SID", "TWILIO_FALLBACK_NUMBER", "PHONE_DATA_KEY"]) assert.match(example, new RegExp(`^${v}=$`, "m"), v);
+});
+
+test("NAMED EXCEPTION: the callbacks routes check the assignment, in order: board member, switch, assignment, number, then the call", () => {
+  const files = walk("src/app/api/admin/callbacks").sort();
+  assert.deepEqual(files, ["calls/[id]/route.ts", "outcome/route.ts", "start/route.ts", "token/route.ts"].map((f) => `src/app/api/admin/callbacks/${f}`));
+  for (const f of files) {
+    const handlers = Array.from(code(f).matchAll(/export async function (GET|POST|PUT|PATCH|DELETE)/g));
+    assert.equal(handlers.length, 1, f);
+    const body = code(f).slice(handlers[0].index!), at = body.indexOf("requireBoardMember()");
+    assert.ok(at > 0 && at < 220, f);
+    assert.ok(!code(f).includes("canUseDialer"), `${f}: the exception never goes through the dialer permission`);
+  }
+  const cb = code("src/lib/dialer/callback.ts");
+  const part = (name: string, until: string) => cb.slice(cb.indexOf(`function ${name}`), cb.indexOf(until));
+  const token = part("issueCallbackToken", "export async function startCallback"), starting = part("startCallback", "export async function callbackSummary");
+  const order = (s: string, ...words: string[]) => words.map((w) => { const i = s.indexOf(w); assert.ok(i >= 0, w); return i; }).every((v, i, a) => i === 0 || a[i - 1] < v);
+  assert.ok(order(token, "switchOn", "callbackAccess(", "voiceAccessToken("), "switch, assignment, then token");
+  assert.ok(order(starting, "switchOn", "callbackAccess(", "callbackNumber(", "takeRateLimit(", "placeCall("), "switch, assignment, number, limit, then call");
+  const hooks = code("src/lib/dialer/webhooks.ts");
+  assert.ok(/purpose === "callback"/.test(hooks) && /callbackNumber\(/.test(hooks), "checked again before dialing");
 });
