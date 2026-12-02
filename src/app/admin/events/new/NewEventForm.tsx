@@ -6,6 +6,8 @@ import { flyerFileError } from "@/lib/flyers";
 import { saveFlyers } from "@/lib/flyers/upload-client";
 import AgeGroupPicker from "@/components/admin/events/AgeGroupPicker";
 import { useState, useRef, useEffect } from "react";
+import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { adminEventEditTranslation } from "@/translation/adminPages";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2, Upload, FileText, X } from "lucide-react";
 import Link from "next/link";
@@ -29,6 +31,7 @@ const categoryOptions = [
 
 export default function NewEventPage({ sponsorOptions = [], recordingsOn = false }: { sponsorOptions?: SponsorOption[]; recordingsOn?: boolean }) {
   const router = useRouter();
+  const locale = useBoardLocale();
   const [loading, setLoading] = useState(false);
   const [flyerEn, setFlyerEn] = useState<File | null>(null);
   const [flyerEs, setFlyerEs] = useState<File | null>(null);
@@ -216,7 +219,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
           <BilingualInput
             label="Description"
             name="description"
-            hint="To add a link, type [link text](https://example.org). Email and phone links use mailto: and tel:."
+            hint={adminEventEditTranslation[locale].descriptionLinkHint}
             value={{ en: formData.descriptionEn, es: formData.descriptionEs }}
             onChange={(v) =>
               updateFormData({ descriptionEn: v.en, descriptionEs: v.es })
