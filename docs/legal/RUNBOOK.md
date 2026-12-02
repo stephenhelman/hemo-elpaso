@@ -75,6 +75,17 @@ admin@ → Settings → Feature toggles → "Phone line". Off: calls skip the me
 press 1), or the caller hears a notice with the website and email. Nothing is recorded. Messages already left stay on the
 Voicemail page and are still deleted on schedule. The officers are emailed about the change.
 
+Three switches, read in this order when a call arrives: **Phone line** off, then **the closed switch**, then **the New
+phone menu switch**. Whatever is first wins.
+
+- **Phone line** (Settings → Feature toggles): off sends every call to the fallback number. The emergency stop.
+- **Close the phone line** (Settings → Phone): every call goes to voicemail until an end date, up to 14 days. admin@, the
+  President and the Vice President can set or clear it; the four officers are emailed. It reopens by itself.
+- **New phone menu** (Settings → Phone, admin@ only; not a feature toggle): on, callers hear the newest approved menu
+  version; off, they hear today’s fixed menu. Switch it OFF if the new menu misbehaves: the next call hears today’s menu,
+  and a call already in progress finishes on the menu it started with. The four officers are emailed either way. It
+  refuses to switch ON when there is no approved version the line can play.
+
 ## Board members who answer the phone line
 
 **One person, one account, one record.** Each board member has their own Google Workspace account and their own board
@@ -112,8 +123,9 @@ Setting someone up, in this order:
 
 ## Changing the phone menu
 
-The phone menu is changed in versions, and a change does not reach callers until the phone line is switched to the new
-menu (a later step). Until then everything below changes nothing anyone hears.
+The phone menu is changed in versions. A change reaches callers only while **the New phone menu switch** on Settings →
+Phone is on: then the next call plays the newest approved version. While it is off, everything below changes nothing
+anyone hears.
 
 1. **Draft** (admin@): Settings → Phone → Phone menu → Edit. Start a draft from the current version, change it, **Save**.
    Who answers each option, and when, is set on the same page and applies at once (the officers are emailed).
@@ -127,8 +139,9 @@ menu (a later step). Until then everything below changes nothing anyone hears.
 5. **Go back** (the President or the Vice President, for emergencies): **Go back to the menu of version N** on the menu
    page. No approval. It makes a new version holding the earlier menu; doing it again goes one further back. If that menu
    has a ring line with nobody who can answer, the page warns first. All four officers are emailed.
-6. **The closed switch** ("everything to voicemail") arrives with the phone line itself, in a later phase. Today's
-   switch, under "Turning the phone menu off", is the only emergency stop.
+6. **The closed switch** ("everything to voicemail") is on Settings → Phone, under "Turning the phone menu off". A call
+   in progress plays the version it began on, even if you approve or go back meanwhile; who is on duty, their hours and
+   the switches are read fresh at each step.
 
 ## Phone menu test number
 

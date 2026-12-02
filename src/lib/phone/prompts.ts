@@ -25,7 +25,7 @@ export const PROMPT_TEXT = {
   menu_events: { en: "For events in English, press 1." },
   menu_spanish: { es: "Para español, oprima 2." },
   menu_officer: { en: "To speak with an officer, press 3.", es: `Para hablar con un ${TERMS.officer}, oprima 3.` },
-  // the new menu (./menu, not on the line yet): the locked language step
+  // the new menu (./menu, played by ./v2 while its switch is on): the locked language step
   menu_language: { en: "For English, press 1.", es: "Para español, oprima 2." },
   // heard only on a test call of a draft menu (./menu/test-player.ts), by the settings account's own test number
   test_intro: { en: "This is a test of the draft phone menu. Nobody will be rung and nothing will be recorded.", es: "Esta es una prueba del borrador del menú telefónico. No sonará ningún teléfono y no se grabará nada." },
@@ -37,6 +37,8 @@ export const PROMPT_TEXT = {
   test_back_language: { en: "To change language in this test, press 0.", es: "Para cambiar de idioma en esta prueba, oprima 0." },
   test_stale: { en: "This test can no longer be used. Check the website. Goodbye.", es: "Esta prueba ya no se puede usar. Revise el sitio web. Adiós." },
   test_end: { en: "End of the test. Goodbye.", es: "Fin de la prueba. Adiós." },
+  // the new menu: a caller who keeps choosing recorded messages is not kept on the line for ever (./v2/steps.ts)
+  rounds_end: { en: "Thank you for calling. If you need more help, please call again. Goodbye.", es: "Gracias por llamar. Si necesita más ayuda, por favor llame de nuevo. Adiós." },
   invalid: { en: "That is not one of the choices.", es: "Esa no es una de las opciones." },
   goodbye: { en: "We did not get your choice. Please call again. Goodbye.", es: "No recibimos su opción. Por favor llame de nuevo. Adiós." },
   // nobody could be reached and no message can be taken

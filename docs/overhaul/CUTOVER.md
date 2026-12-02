@@ -116,19 +116,72 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 
 ### Before the new phone menu is switched on (phase 4, `feat/phone-menu-runtime`)
 
+> **HARD GATE: the New phone menu switch stays OFF in production until the backfill (phase 5, `feat/phone-backfill`)
+> has shipped.** The Privacy Policy says a call may ring several board members in turn. Until backfill exists the new menu
+> rings one person, so switching it on early makes that sentence untrue. Do not switch it on in production for a test,
+> either: test with a draft test call (Settings → Phone → Phone menu → Edit) or on the development subaccount.
+
 Version 1 of the new menu was made from today's menu by a database change; no person approved or checked it
 (`PHONE_AUDIT.md`, section 10). On Settings → Phone → Phone menu:
 
 - [ ] A person confirms the **hours** of every line, in both languages.
 - [ ] A person confirms the **language tags**: whoever would answer each line has that language on Admin → My phone.
-- [ ] The board has read "How this differs from today's menu".
-- [ ] The live call flow reads the menu's own voicemail greeting (`noAnswer`) and plays the opening in English, then in
-      Spanish (today's `ivr.ts` alternates line by line).
+- [ ] **Spanish-side coverage on every ring line.** For each ring line, the Spanish row of the preflight panel
+      (below) says "Would ring now" at some hour: its duty person is tagged **Spanish** on My phone, not only English.
+      Version 1's Officer line follows today's officer line on both sides, so tag that person for both languages or
+      assign a Spanish-speaking officer in the new-menu duty settings. A Spanish caller who reaches nobody goes to voicemail.
+- [ ] **The preflight panel** (Settings → Phone → "New phone menu" card → "Open the preflight checklist", or the Phone
+      menu page): every ring line and language shows who would ring right now and, if nobody, why. "Needs fixing" rows are
+      the ones that would ring nobody at ANY hour (no number, not verified, left the board, no pledge, no language tag,
+      unreadable hours). "Outside hours" rows are normal. Check it again during the hours each line is meant to ring.
+- [ ] The board has read "How this differs from today's menu" on that page, including the five caller-facing items: keys
+      work during the greeting and change meaning, the path to a person is longer, a missing language tag sends a call to
+      voicemail, invalid-key and unanswered messages are in one language, and the Voicemail list labels change.
 - [ ] The President has **signed in at least once** with their own Workspace account (the first sign-in links the account),
       so that they can open Review and approve a menu. The settings account (admin@) drafts and the President decides: a
       President who is also Vice President is refused, so this needs two different people.
-- [ ] Before switching on, the Spanish side of the officer line must ring a Spanish speaker: tag the officer on duty as
-      Spanish or assign a Spanish officer in the new-menu duty settings.
+- [ ] The Voicemail list shows labels from the version each message used; a message from before the switch still shows
+      "2 · Spanish" style labels.
+
+**Switching on and off.** admin@ only: Settings → Phone → **New phone menu** → Switch on / Switch off. It is not a feature
+toggle and has no Privacy Policy text. Switching on is refused if no approved version the line can play exists; the
+preflight warnings never block. The four officers are emailed each time and the audit log records who and when.
+Order when a call arrives: Phone line off, then the closed switch, then the New phone menu, otherwise today's fixed menu.
+Anything unreadable (the switch, the database, a slow read) means today's menu. Switching OFF is the rollback: the next
+call hears today's menu; a call in progress finishes on the menu it started with.
+
+**The closed switch** (Settings → Phone → "Close the phone line"; admin@, the President and the Vice President). Use it to
+send every call to voicemail for up to 14 days (a holiday, a board emergency) without touching the menu. Callers hear
+that we are not taking calls through the end date (English, then Spanish) and can leave a message, filed under "Closed (all
+calls)". It reopens by itself after the end date, or "Reopen now". It works with the new menu on or off, and the Phone
+line toggle off still wins (calls then go to the fallback number and nothing is recorded). The four officers are emailed.
+
+**Printed materials and listings.** The key meanings change when the new menu is on (language first, then the menu:
+for example "2 for an officer" in English, "2 then 2" in Spanish). Do not print or publish key instructions from today's
+menu ("press 3 for an officer") for the new number until the board has decided which menu is live; flyers, the website,
+Google Business Profile, directory listings and the voicemail of the old personal number should say only the number, not
+key sequences.
+
+**Real-phone checklist (development subaccount through a tunnel, switch ON; see `TWILIO_SETUP.md`).** Tick each; a
+failure is a reason not to switch on in production.
+
+- [ ] Both languages: press 1, then each option; press 2, then each option. The menu, prompts and messages are in the
+      chosen language only.
+- [ ] A ring option, answered: the answering phone hears the screening words in its own language; press 1 connects.
+- [ ] A ring option, not accepted (another key, or nothing): the caller goes to voicemail with that option's greeting.
+- [ ] A ring option outside its hours, and one whose person has "available for calls" off: the caller goes straight to
+      voicemail.
+- [ ] A message option: read, then the menu again. After six readings the call ends politely.
+- [ ] A voicemail option with a custom greeting, one without, and a ring option that falls to voicemail with and without
+      one: the custom words, then the standard notices, then the beep; otherwise the shared greeting. Each message appears on
+      Admin → Voicemail labelled with the option and language.
+- [ ] No input at the language step twice, then at the option step twice: goodbye, hang up. A wrong key says so first.
+- [ ] The closed switch on: every call hears the closed notice and leaves a message; after its end date (or "Reopen now")
+      the menu is back.
+- [ ] A mid-call approval or "go back": a call that began before it keeps playing its own version; the next call plays the
+      new one.
+- [ ] The New phone menu switched off during a call: that call finishes; the next one hears today's menu.
+- [ ] Nobody is rung when it shouldn't: a person off the board, without the pledge or the language tag goes to voicemail.
 
 ### Then publish the number and remove the old one
 

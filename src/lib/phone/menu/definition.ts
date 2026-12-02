@@ -34,6 +34,8 @@ export type RingOption = {
   id: string; type: "ring"; en: RingSide; es: RingSide;
   /** Reserved: backups rung in turn. */
   backfill?: never;
+  /** Reserved: a submenu, or a named person, instead of the duty line. Nothing reads it (./tree.ts is where it would go). */
+  target?: never;
   /** Reserved: whether a missed call may be assigned for a call back. */
   callback?: never;
 };

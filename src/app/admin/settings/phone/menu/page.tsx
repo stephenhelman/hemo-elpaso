@@ -8,6 +8,8 @@ import { menuPageView, type LineView, type MenuPageView } from "@/lib/phone/menu
 import type { Spoken } from "@/lib/phone/menu/script";
 import { phoneMenuText } from "@/translation/phoneMenu";
 import { phoneMenuReviewText } from "@/translation/phoneMenuReview";
+import { phoneMenuV2Text, phonePreflightText } from "@/translation/phoneMenuV2";
+import { menuV2View, type MenuV2View } from "@/lib/phone/menu-v2";
 import RollbackButton from "./RollbackButton";
 import StartDraftButton from "./StartDraftButton";
 
@@ -80,9 +82,37 @@ function OptionCard({ option, t }: { option: Option; t: Text }) {
   );
 }
 
+/** "Would it ring right now?" for every ring line and language of the current menu. Warns; never blocks the switch. */
+function Preflight({ v2, locale }: { v2: MenuV2View; locale: "en" | "es" }) {
+  const t = phonePreflightText[locale];
+  const s = phoneMenuV2Text[locale];
+  const p = v2.preflight;
+  return (
+    <section id="preflight" className={card}>
+      <h3 className="text-lg font-semibold text-neutral-900">{t.title}</h3>
+      <p className="mt-1 text-sm text-neutral-600">{t.intro}</p>
+      {!p || p.lines.length === 0 ? (
+        <p className="mt-3 text-sm text-neutral-700">{p ? t.none : s.noVersion}</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-neutral-100">
+          {p.lines.map((l) => (
+            <li key={`${l.optionId}:${l.language}`} className="py-2 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="flex-1 font-medium text-neutral-900">{fill(t.line, { label: l.label[l.language], language: t.languages[l.language] })}</span>
+                <span className={`rounded-full px-2 py-1 text-xs font-semibold ${l.would ? "bg-green-100 text-green-900" : l.structural ? "bg-amber-100 text-amber-900" : "bg-neutral-100 text-neutral-700"}`}>{l.would ? t.yes : t.no}</span>
+              </div>
+              {l.why && <p className={l.structural ? "text-amber-800" : "text-neutral-600"}>{t.whys[l.why] ?? l.why} {l.structural ? t.fix : t.timing}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 /**
  * The current menu version, who would answer it, the open draft and the history. Changes are on ./edit (the settings
- * admin account). The live phone line does not use any of it yet.
+ * admin account). The live phone line plays the newest approved version while the New phone menu switch is on.
  */
 export default async function PhoneMenuPage() {
   const admin = await getAdminWithPermissions();
@@ -92,7 +122,8 @@ export default async function PhoneMenuPage() {
   const locale = await getBoardLocale(admin);
   const t = phoneMenuText[locale];
   const r = phoneMenuReviewText[locale];
-  const view = await menuPageView(new Date(), { settings: canEdit, rollback: admin.can("canRollBackPhoneMenu") });
+  const [view, v2] = await Promise.all([menuPageView(new Date(), { settings: canEdit, rollback: admin.can("canRollBackPhoneMenu") }), menuV2View()]);
+  const live = v2.state === "on" && !!v2.version;
   const v = view.version;
   const canReview = admin.can("canApprovePhoneMenu");
 
@@ -102,9 +133,14 @@ export default async function PhoneMenuPage() {
         <Link href="/admin/settings/phone" className="text-sm text-primary hover:underline">{`← ${t.back}`}</Link>
         <h2 className="mt-2 text-xl font-semibold text-neutral-900">{t.title}</h2>
         <p className="mt-1 max-w-3xl text-neutral-600">{t.intro}</p>
-        <p className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{t.notLive}
-        </p>
+        {live ? (
+          <p className="mt-3 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-900">{t.live}</p>
+        ) : (
+          <p className="mt-3 flex gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{t.notLive}
+          </p>
+        )}
+        <p className="mt-2 max-w-3xl text-sm text-neutral-600">{t.pinned}</p>
       </div>
 
       {!v && <p className="text-sm text-neutral-600">{t.none}</p>}
@@ -139,6 +175,8 @@ export default async function PhoneMenuPage() {
         <p className="text-sm text-neutral-600">{t.openingNote}</p>
         <Words lines={view.opening} />
       </section>
+
+      <Preflight v2={v2} locale={locale} />
 
       {view.sides.length > 0 && (
         <div className="grid gap-6 lg:grid-cols-2">
