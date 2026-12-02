@@ -5,6 +5,7 @@
  * holds a <Dial> for the made-up numbers, and email is captured.)
  *  - the rules (eligibility, states, outcomes) and the named exception to canUseDialer
  *  - assigning, reassigning, unassigning: every refusal, audited with ids only, the notice email (language, recipient, nothing else)
+ *  - the switches: no assigning, picker or notice while off; what is assigned stays and can't be dialed
  *  - eligibility again at call time and at the moment before dialing (role, pledge, language tag)
  *  - three tries per assignment, a skipped result still counts, reassigning starts again, two starts at once can't pass
  *  - results: once, yours only, reached or wrong number ends it, saved after a reassignment or a deletion
@@ -25,7 +26,7 @@ import { PLEDGE_VERSION } from "../src/content/legal/pledge";
 import { canDialFor, outcomesFor, DIAL_PURPOSES, type DialOutcome } from "../src/lib/dialer/rules";
 import { CALLBACK_DONE_OUTCOMES, CALLBACK_OUTCOMES, MAX_CALLBACK_ATTEMPTS, callbackGaps, callbackState, triesLeft } from "../src/lib/phone/callback-rules";
 import { callbackAccess, callbackNumber, callableNumber, issueCallbackToken, saveCallbackOutcome, startCallback, callbackSummary } from "../src/lib/dialer/callback";
-import { assignCallback, assigneeOptions, callbackList, unassignCallback } from "../src/lib/phone/callbacks";
+import { assignCallback, assigneeOptions, callbackList, sendCallbackNotice, unassignCallback } from "../src/lib/phone/callbacks";
 import { encryptCaller, callerHash, decryptCaller } from "../src/lib/phone/caller";
 import { OPTIONS, emptyRouting } from "../src/lib/phone/definitions";
 import { ROUTING_KEY } from "../src/lib/phone/store";
@@ -66,7 +67,7 @@ const placed: OutboundCall[] = [];
 const deps = { createCall: async (_c: unknown, call: OutboundCall) => { placed.push(call); return { sid: sid() }; } };
 const logs: string[] = [];
 const realConsole = { log: console.log, info: console.info, warn: console.warn, error: console.error };
-let switchBefore: Awaited<ReturnType<typeof saveFlag>>;
+let switchBefore: Awaited<ReturnType<typeof saveFlag>>, lineBefore: Awaited<ReturnType<typeof saveFlag>>;
 let routingBefore: Prisma.JsonValue | undefined;
 
 let president = "", coordinator = "", spanish = "", bilingual = "", unpledged = "", outsider = "";
@@ -118,6 +119,8 @@ before(async () => {
   for (const k of ["log", "info", "warn", "error"] as const) console[k] = (...a: unknown[]) => { logs.push(a.map((x) => (typeof x === "string" ? x : JSON.stringify(x))).join(" ")); };
   switchBefore = await saveFlag("phone_dialer");
   await setFlag("phone_dialer", true);
+  lineBefore = await saveFlag("phone_system");
+  await setFlag("phone_system", true);
   routingBefore = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
   president = await person("Pres", { role: "PRESIDENT", en: true, es: true });
   coordinator = await person("Coord", { en: true });                       // can never hold canUseDialer
@@ -131,6 +134,7 @@ before(async () => {
 after(async () => {
   for (const k of ["log", "info", "warn", "error"] as const) console[k] = realConsole[k];
   await restoreFlag("phone_dialer", switchBefore);
+  await restoreFlag("phone_system", lineBefore);
   await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
   if (routingBefore !== undefined) await prisma.appSetting.create({ data: { key: ROUTING_KEY, value: routingBefore as Prisma.InputJsonValue } });
   await prisma.phoneCall.deleteMany({ where: { OR: [{ userId: { in: patients } }, { voicemailId: { in: voicemails } }] } });
@@ -366,6 +370,56 @@ test("the dialer switch off: no token, no call", async () => {
     assert.equal(errorOf(await issueCallbackToken(coordinator)), "dialer_off");
     assert.equal(errorOf(await startFor(coordinator, A)), "dialer_off");
   } finally { await setFlag("phone_dialer", true); }
+});
+
+test("a switch off: no assigning or reassigning, nobody to pick, no email; what is assigned stays and can't be dialed", async () => {
+  const A = await voicemail({ language: "en+es" }), free = await voicemail();
+  assert.equal(errorOf(await assignCallback(A, coordinator, president)), "ok");
+  // a notice that never went out, old enough for the daily job to send it again
+  await prisma.phoneVoicemail.update({ where: { id: A }, data: { callbackNoticeSentAt: null, callbackAssignedAt: new Date(Date.now() - 20 * 60_000) } });
+  const before = await vm(A);
+  const audits = () => prisma.auditLog.count({ where: { resourceId: { in: [A, free] }, action: "VOICEMAIL_CALLBACK_ASSIGNED" } });
+  const auditsBefore = await audits();
+  for (const [flag, error] of [["phone_dialer", "dialer_off"], ["phone_system", "line_off"]] as const) {
+    await setFlag(flag, false);
+    try {
+      assert.equal(errorOf(await assignCallback(free, coordinator, president)), error, `${flag}: assign`);
+      assert.equal(errorOf(await assignCallback(A, spanish, president)), error, `${flag}: reassign`);
+      assert.deepEqual(await assigneeOptions(), [], `${flag}: the picker`);
+      const view = await voicemailView();
+      assert.deepEqual([view.callbacksOff, view.assignees], [error, []], `${flag}: the page has no Assign button to draw`);
+      assert.equal((await vm(free)).callbackAssigneeId, null);
+      const after = await vm(A);
+      assert.deepEqual([after.callbackAssigneeId, after.callbackAssignedAt], [before.callbackAssigneeId, before.callbackAssignedAt], `${flag}: the assignment stays`);
+      assert.equal(await audits(), auditsBefore, `${flag}: nothing audited as assigned`);
+    } finally { await setFlag(flag, true); }
+  }
+  assert.equal((await voicemailView()).callbacksOff, null);
+
+  await setFlag("phone_dialer", false);
+  try {
+    clearEmailOutbox();
+    assert.equal(await sendCallbackNotice(A), false);
+    await runVoicemailRetention(new Date(), vdeps);
+    assert.equal(emailOutbox().filter((m) => m.kind === "CALLBACK_NOTICE").length, 0, "no email while the dialer is off");
+    assert.equal((await vm(A)).callbackNoticeSentAt, null, "and not marked sent");
+    assert.equal(errorOf(await issueCallbackToken(coordinator)), "dialer_off");
+    assert.equal(errorOf(await startFor(coordinator, A)), "dialer_off");
+    assert.ok((await callbackList(coordinator)).some((c) => c.id === A), "still on their page, under the switched-off notice");
+  } finally { await setFlag("phone_dialer", true); }
+  clearEmailOutbox();
+  await runVoicemailRetention(new Date(), vdeps);
+  assert.ok((await vm(A)).callbackNoticeSentAt, "sent by the daily job once it is on again");
+
+  await setFlag("phone_dialer", false);
+  try {
+    assert.equal(await unassignCallback(A, president), true, "taking one back always works");
+  } finally { await setFlag("phone_dialer", true); }
+  // the route answers with the code, and the page words it in both languages
+  assert.match(readFileSync("src/app/api/admin/voicemails/[id]/callback/route.ts", "utf8"), /dialer_off: 409, line_off: 409/);
+  const page = readFileSync("src/app/admin/voicemails/VoicemailsClient.tsx", "utf8");
+  assert.ok(page.includes('dialer_off: "Callbacks need the dialer switch on."') && page.includes("view.callbacksOff ?"));
+  assert.match(readFileSync("src/app/admin/callbacks/page.tsx", "utf8"), /dialerOn=\{await isFeatureEnabled\("phone_dialer"\)\}/);
 });
 
 // ───────────────────────── calling ─────────────────────────

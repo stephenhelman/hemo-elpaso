@@ -9,7 +9,7 @@ import { auditData } from "@/lib/audit";
 import type { RestFailure } from "@/lib/twilio/client";
 import { callableNumber } from "@/lib/dialer/callback";
 import { callerDataReady, callerHash, decryptCaller, displayNumber, maskedCaller, typedNumber } from "./caller";
-import { assigneeOptions, callbackInfos, type AssigneeOption, type CallbackInfo } from "./callbacks";
+import { assigneeOptions, callbackInfos, callbacksOff, type AssigneeOption, type CallbackInfo, type CallbacksOff } from "./callbacks";
 import { VOICEMAIL_RETENTION_DAYS } from "./definitions";
 import { voicemailLabels } from "./voicemail-labels";
 import { MEDIA_OPEN_KEY, voicemailDeps, type VoicemailDeps } from "./voicemail";
@@ -41,6 +41,8 @@ export interface VoicemailView {
   overdue: number;
   /** Board members who could be asked to return a call (narrow by the message's language with callbackGaps). */
   assignees: AssigneeOption[];
+  /** A switch is off, so no callback can be handed out now (assignees is then empty). */
+  callbacksOff: CallbacksOff | null;
 }
 
 export async function voicemailView(now = new Date()): Promise<VoicemailView> {
@@ -53,7 +55,7 @@ export async function voicemailView(now = new Date()): Promise<VoicemailView> {
   };
   const labels = await voicemailLabels(rows);
   const callbacks = await callbackInfos(rows, name);
-  const assignees = await assigneeOptions();
+  const [assignees, off] = await Promise.all([assigneeOptions(), callbacksOff()]);
   const limit = new Date(now.getTime() - VOICEMAIL_RETENTION_DAYS * 86_400_000);
   return {
     items: rows.map((r) => ({
@@ -73,6 +75,7 @@ export async function voicemailView(now = new Date()): Promise<VoicemailView> {
     audioUnprotected: !!(await prisma.appSetting.findUnique({ where: { key: MEDIA_OPEN_KEY }, select: { key: true } })),
     overdue: rows.filter((r) => r.createdAt < limit).length,
     assignees,
+    callbacksOff: off,
   };
 }
 

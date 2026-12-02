@@ -384,7 +384,7 @@ the dialer without seeing the number, hearing the message or learning who called
 | Callable numbers | US numbers that pass the duty-number rules (not toll-free, not N11, not HOEP's own). Hidden and foreign numbers can't be assigned: "Show number" |
 | Attempts | 3 per assignment, a skipped result counts, reassigning starts again. Reached or wrong number ends it. The President and VP see the attempts, and "no result recorded" for a skipped one |
 | Notice | Email to the record's HOEP email (else the record's email), in the board language (both if unset): only that a callback is waiting, and a link. Re-sent by the daily job if unsent |
-| Switch | No separate toggle: `phone_dialer` covers it. "Callbacks branch merged and tested" is on the dialer switch-on checklist (`CUTOVER.md`) |
+| Switch | No separate toggle: `phone_dialer` covers it. "Callbacks branch merged and tested" is on the dialer switch-on checklist (`CUTOVER.md`). **2026-12-02:** assigning, reassigning and the picker need `phone_dialer` and `phone_system` on; no notice email while `phone_dialer` is off; what is assigned stays |
 | Release | Left the board, record deleted, org email changed: the person's callbacks go back to the officers, in the same transaction. A merge moves them to the kept record |
 
 ### Duty and hours storage
