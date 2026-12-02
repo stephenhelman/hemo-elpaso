@@ -10,6 +10,7 @@ import "@/app/globals.css";
 import { getAdminWithPermissions, isBoardMember } from "@/lib/permissions";
 import { isFeatureEnabled } from "@/lib/features";
 import { dutyNumberFor } from "@/lib/dialer/actor";
+import { hasLiveCallback } from "@/lib/phone/callbacks";
 import { maskNumber } from "@/lib/twilio/mode";
 import DialerProvider from "@/components/dialer/DialerProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
@@ -35,7 +36,10 @@ export default async function AdminLayout({
 
   // The dialer: for canUseDialer with the phone_dialer switch on. "Ring my phone" needs a verified duty number (only its
   // masked form reaches the page).
-  const dialer = admin.can("canUseDialer") && (await isFeatureEnabled("phone_dialer"));
+  const dialerByPermission = admin.can("canUseDialer") && (await isFeatureEnabled("phone_dialer"));
+  // A board member without that permission still gets the dialer while they hold a callback (lib/phone/callbacks.ts): the
+  // server decides, per call, whether it may be made.
+  const dialer = dialerByPermission || (isBoardMember(admin) && (await isFeatureEnabled("phone_dialer")) && (await hasLiveCallback(admin.id)));
   const duty = dialer ? await dutyNumberFor(admin.id).catch(() => null) : null;
 
   return (

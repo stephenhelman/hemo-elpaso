@@ -228,6 +228,39 @@ failure is a reason not to switch on in production.
 - [ ] Spanish: the same, with the hold line in Spanish and Spanish-tagged backups.
 - [ ] Admin → Settings → Phone → preflight: today's counts have gone up by what you did; no number is shown anywhere.
 
+### Before "Board calls from the website" (`phone_dialer`) is switched on, and callbacks (phase 6, `feat/phone-callbacks`)
+
+That one switch covers the dialer AND callbacks (there is no separate callbacks toggle). The Privacy Policy sentence
+"Returning your call" appears with it. So:
+
+- [ ] **The callbacks branch (`feat/phone-callbacks`) is merged and tested** (the checklist below passed on the development
+      subaccount), before the switch goes on in production.
+- [ ] `npm run check:phone-callbacks` and `npm run check:all` pass on the deployed commit; `check:phone-fixed` is unchanged.
+- [ ] Migration `20261212120000_phone_callbacks` is applied in production (`npm run db:deploy`).
+- [ ] Twilio: the dialer's TwiML App and API key are set (see `TWILIO_SETUP.md`); browser calling works for a board member
+      WITHOUT the dialer permission who holds a callback.
+
+**Callbacks, three phones (development subaccount, `TWILIO_MODE=allowlist`; the caller's phone A, the assignee's phone B, the President or VP's browser C).** Tick each.
+
+- [ ] A leaves a voicemail. C (Admin → Voicemail) assigns the callback to B's person. The email to B says only that a
+      callback is waiting, with a link: no option, language, caller or number.
+- [ ] B opens Admin → Callbacks (sign in as a board member WITHOUT the dialer permission): sees only the label, the
+      language, the tries left and Call. No number anywhere, including the page source.
+- [ ] **Browser call:** B presses Call → "Call from this device". A's phone rings from the HOEP number; B and A talk. In
+      the browser's developer tools (Network, including **WS** frames) search for A's number in any form, with and without
+      the +1: nothing. Write down what the Voice SDK shows in `call.parameters` (must be the call id only).
+- [ ] **Ring my phone:** B's phone rings from the HOEP number, B presses 1, A's phone rings from the HOEP number. B's phone
+      log shows the HOEP number only, never A's.
+- [ ] Results: choose each of Reached, Left a message, No answer, Wrong number on separate attempts. Reached and Wrong
+      number end the callback; C sees the result on the message.
+- [ ] Skip a result: the attempt counts (tries left goes down) and C sees "no result recorded".
+- [ ] A fourth attempt is refused after three; C reassigns (the same person, or someone else): three new tries.
+- [ ] A hidden number, and a number from outside the US: the message can't be assigned ("Show number" instead).
+- [ ] C takes the callback back while B is on the page: B's next Call is refused; a call already connected finishes and its result can still be saved.
+- [ ] B is removed from the board (or the pledge is voided) between pressing Call and answering "1" on "Ring my phone": the call is not placed.
+- [ ] Delete the voicemail: B's list is empty, the next Call is refused, and nothing of A remains on the row.
+- [ ] Admin → Settings → Permissions: the note under "Call families from the website" reads "Callback assignees can dial only the callbacks assigned to them." (EN and ES).
+
 ### Then publish the number and remove the old one
 
 - [ ] **Code:** change the five fields of `SITE_PHONE` in `src/lib/site.ts`. That one constant feeds the footer, contact

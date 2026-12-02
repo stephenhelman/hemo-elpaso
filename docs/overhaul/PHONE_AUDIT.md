@@ -369,6 +369,23 @@ These override anything above that says otherwise.
 | Cost | The provider bills answered legs only (an unanswered, ringing-out leg should be free: confirm on the console). Answered-and-declined legs are a minute each at the outbound rate in `TWILIO_SETUP.md`: at most 4 per call, so $0.056 worst case against $0.014 today |
 | Later | Ringing backups all at once (above) is still only a design |
 
+### Phase 6 as built (`feat/phone-callbacks`): callbacks
+
+The President or Vice President (`canListenVoicemail`) hands a voicemail's return call to a board member, who dials it through
+the dialer without seeing the number, hearing the message or learning who called.
+
+| Topic | As built |
+| --- | --- |
+| Where it lives | Columns on `phone_voicemails` (`callback*`: assignee, assigner, time, notice, done); cleared in the update that removes the number. Attempts are `phone_calls` rows with `purpose` "callback", the new nullable `voicemailId` and no household (`householdId` now allows NULL; a `CHECK` keeps the two kinds apart). Retention: 1 year, like every call record |
+| Authorization | The assignment, not a permission (`lib/dialer/callback.ts`; `canDialFor` refuses "callback" for everyone). Own routes: `/api/admin/callbacks/{start,token,outcome,calls/[id]}` (any board member; the service checks the assignment). Asked again at every step, including just before dialing |
+| **Eligibility, a deliberate difference from `ringGaps`** | Board role + the CURRENT pledge (as for ringing) + the voicemail's language tag (en+es: either). NOT asked: a verified number, "available for calls", personal hours. A callback is dialed on the person's own time; "Ring my phone" only needs a verified number to be offered |
+| What the assignee sees | The option's label, the language, tries left, a Call button. A separate type (`CallbackItem`) with no caller field. Only `lib/dialer/callback.ts` decrypts for a call (enforced by `check:phone-callbacks`) |
+| Callable numbers | US numbers that pass the duty-number rules (not toll-free, not N11, not HOEP's own). Hidden and foreign numbers can't be assigned: "Show number" |
+| Attempts | 3 per assignment, a skipped result counts, reassigning starts again. Reached or wrong number ends it. The President and VP see the attempts, and "no result recorded" for a skipped one |
+| Notice | Email to the record's HOEP email (else the record's email), in the board language (both if unset): only that a callback is waiting, and a link. Re-sent by the daily job if unsent |
+| Switch | No separate toggle: `phone_dialer` covers it. "Callbacks branch merged and tested" is on the dialer switch-on checklist (`CUTOVER.md`) |
+| Release | Left the board, record deleted, org email changed: the person's callbacks go back to the officers, in the same transaction. A merge moves them to the kept record |
+
 ### Duty and hours storage
 
 Two `app_settings` rows, each `{ "<optionId>": { "en": …, "es": … } }` (`src/lib/phone/menu/lines.ts`):
