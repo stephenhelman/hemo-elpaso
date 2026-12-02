@@ -216,6 +216,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
           <BilingualInput
             label="Description"
             name="description"
+            hint="To add a link, type [link text](https://example.org). Email and phone links use mailto: and tel:."
             value={{ en: formData.descriptionEn, es: formData.descriptionEs }}
             onChange={(v) =>
               updateFormData({ descriptionEn: v.en, descriptionEs: v.es })

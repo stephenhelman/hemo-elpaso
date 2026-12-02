@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Calendar, MapPin, Users, ArrowRight } from "lucide-react";
 import { eventsActionTranslation } from "@/translation/eventsPage";
 import { formatEventDate } from "@/lib/event-utils";
+import { stripLinks } from "@/lib/events/links";
 
 interface Props {
   event: Event;
@@ -73,7 +74,7 @@ export function EventCard({ event, lang, isPast }: Props) {
 
         {event[descriptionLang] && (
           <p className="text-sm text-neutral-600 mb-4 line-clamp-2">
-            {event[descriptionLang]}
+            {stripLinks(event[descriptionLang])}
           </p>
         )}
 

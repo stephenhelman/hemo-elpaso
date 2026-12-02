@@ -1,5 +1,6 @@
 import { siteUrl } from "@/lib/site";
 import JsonLd from "./JsonLd";
+import { stripLinks } from "@/lib/events/links";
 interface EventSchemaProps {
   event: {
     titleEn: string;
@@ -19,7 +20,7 @@ export default function EventSchema({ event, locale }: EventSchemaProps) {
     "@context": "https://schema.org",
     "@type": "Event",
     name: locale === "es" ? event.titleEs : event.titleEn,
-    description: locale === "es" ? event.descriptionEs : event.descriptionEn,
+    description: stripLinks(locale === "es" ? event.descriptionEs : event.descriptionEn),
     startDate: event.eventDate.toISOString(),
     endDate: new Date(
       event.eventDate.getTime() + 2 * 60 * 60 * 1000,

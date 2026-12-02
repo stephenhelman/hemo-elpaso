@@ -7,6 +7,7 @@ import { eventsActionTranslation } from "@/translation/eventsPage";
 import { formatEventDate } from "@/lib/event-utils";
 
 import Link from "next/link";
+import { stripLinks } from "@/lib/events/links";
 
 interface Props {
   event: Event;
@@ -67,7 +68,7 @@ export function EventListItem({ event, isPast, lang }: Props) {
           </div>
           {event[descriptionLang] && (
             <p className="text-sm text-neutral-600 mb-3 line-clamp-2">
-              {event[descriptionLang]}
+              {stripLinks(event[descriptionLang])}
             </p>
           )}
         </div>

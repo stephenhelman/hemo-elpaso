@@ -23,6 +23,7 @@ import { formatEventDate } from "@/lib/event-utils";
 import { withPhone } from "@/lib/site";
 
 import Link from "next/link";
+import LinkedText from "@/components/events/LinkedText";
 
 interface Props {
   locale: Lang;
@@ -67,7 +68,7 @@ export function EventPageContent({
             </h2>
             <div className="prose prose-neutral max-w-none">
               <p className="text-neutral-600 leading-relaxed whitespace-pre-line">
-                {description}
+                {description && <LinkedText text={description} />}
               </p>
             </div>
           </div>

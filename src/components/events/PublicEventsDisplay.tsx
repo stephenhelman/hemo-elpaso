@@ -15,6 +15,7 @@ import { EventsGrid } from "./EventsGrid";
 import { PublicEventSlidePanel } from "./EventSlidePanel";
 import { eventsActionTranslation } from "@/translation/eventsPage";
 import { eventTopicEnum } from "@/translation/enumConfig";
+import { stripLinks } from "@/lib/events/links";
 
 // FullCalendar is client-only — dynamic import prevents SSR issues
 const EventsCalendar = dynamic(
@@ -67,7 +68,7 @@ export default function PublicEventsDisplay({
       const matchesSearch =
         event[titleLang].toLowerCase().includes(searchQuery.toLowerCase()) ||
         event.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        event[descriptionLang]?.toLowerCase().includes(searchQuery.toLowerCase());
+        stripLinks(event[descriptionLang] ?? "").toLowerCase().includes(searchQuery.toLowerCase());
       const matchesCategory = categoryFilter === "all" || event.category === categoryFilter;
       return matchesSearch && matchesCategory;
     });
