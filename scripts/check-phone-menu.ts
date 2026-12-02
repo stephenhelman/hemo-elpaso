@@ -1229,6 +1229,7 @@ test("approve: becomes the current menu, replaces the one the President saw, ema
   const id = await testedDraft(menuWith("For events and more"));
   await send(id);
   const row = await versionRow(id);
+  await backgroundSettled(); // the submit notice reads the switch before it sends: let it land before the outbox is cleared
   clearEmailOutbox();
   const r = await approveDraft(president(), approval(id, row, before));
   assert.ok(r.ok && r.number === row.number, JSON.stringify(r));
@@ -1239,7 +1240,7 @@ test("approve: becomes the current menu, replaces the one the President saw, ema
   assert.deepEqual((await currentMenu())!.menu, menuWith("For events and more"));
   assert.deepEqual(emailOutbox().map((m) => m.to).sort(), officersTo);
   for (const m of emailOutbox()) {
-    assert.ok(m.html.includes(`version ${row.number}`) && m.html.includes("Pat President") && m.html.includes("versión") && m.html.includes("still uses today"), m.to);
+    assert.ok(m.html.includes(`version ${row.number}`) && m.html.includes("Pat President") && m.html.includes("versión") && /still plays today|plays the new menu/.test(m.html) && /sigue con el menú actual|reproduce el menú nuevo/.test(m.html), m.to);
     assert.ok(!m.html.includes("For events and more") && !holdsPhoneNumber(m.html), "no typed words, no numbers");
   }
   const audit = (await auditRows("PhoneMenuVersion")).filter((a) => a.action === "PHONE_MENU_APPROVED" && a.resourceId === id);
