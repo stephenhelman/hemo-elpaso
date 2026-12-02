@@ -386,7 +386,7 @@ test("production build: approving is the President's, going back the President's
     assert.ok(forPresident.includes("waiting for the President") && forPresident.includes(link), "the President is pointed to the review");
     assert.ok(!(await (await get("/admin/settings/phone/menu", vicePresident)).text()).includes(link), "the Vice President is not");
     const review = await (await get("/admin/settings/phone/menu/review", president)).text();
-    for (const w of [`Version ${draft.number} would replace version 1`, "Approve this menu", "does not change what callers hear", "What callers would hear", "Who would answer", "Reason (optional)"]) assert.ok(review.includes(w), w);
+    for (const w of [`Version ${draft.number} would replace version 1`, "Approve this menu", "only while the New phone menu switch on Settings", "What callers would hear", "Who would answer", "Reason (optional)"]) assert.ok(review.includes(w), w);
     assert.ok(!/555-?01[0-9]{2}(?![0-9])/.test(review), "masked numbers only");
     const editing = await (await get("/admin/settings/phone/menu/edit", adminCookie)).text();
     assert.ok(editing.includes(`Version ${draft.number} is waiting for the President`) && editing.includes("Take it back"), "admin@ can only take it back");

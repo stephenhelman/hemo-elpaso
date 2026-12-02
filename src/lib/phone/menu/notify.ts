@@ -63,8 +63,8 @@ export function notifyTestNumber(kind: "added" | "verified" | "removed", actorNa
 const REVIEW_LINK = () => `${siteUrl()}/admin/settings/phone/menu/review`;
 const MENU_LINK = () => `${siteUrl()}/admin/settings/phone/menu`;
 const SAME_AS_BEFORE: Pair = {
-  en: "Callers do not hear any change yet: the live phone line still uses today’s menu.",
-  es: "Quienes llaman todavía no notan ningún cambio: la línea telefónica en uso sigue con el menú actual.",
+  en: "If the New phone menu switch (Settings → Phone) is on, the next call plays the newest approved version. If it is off, callers hear no change: the line still uses today’s menu.",
+  es: "Si el interruptor «Nuevo menú telefónico» (Configuración → Teléfono) está activado, la siguiente llamada reproduce la versión aprobada más reciente. Si está desactivado, quienes llaman no notan ningún cambio: la línea sigue con el menú actual.",
 };
 
 /** To the President's address only. */

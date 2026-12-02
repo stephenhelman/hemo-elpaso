@@ -1,19 +1,22 @@
 import { twilioWebhook } from "@/lib/twilio/webhook";
 import { fallbackNumber } from "@/lib/twilio/config";
 import { attemptFrom, greeting, switchedOff } from "@/lib/phone/ivr";
-import { closedNow } from "@/lib/phone/closed";
 import { closedOpening } from "@/lib/phone/closed-call";
-import { phoneSystemOn } from "@/lib/phone/system";
+import { readEntry } from "@/lib/phone/entry";
+import { v2Opening } from "@/lib/phone/v2/steps";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Twilio, "A call comes in": the bilingual greeting and menu, or the fallback forward while the system is off. While the
- * closed switch is on (and the system is not off), every call goes to voicemail instead (lib/phone/closed-call.ts).
+ * Twilio, "A call comes in". In this order: the phone_system switch is off -> the fallback forward; the closed switch is on
+ * -> voicemail for everyone (lib/phone/closed-call.ts); the New phone menu switch is on with a valid approved version ->
+ * the new menu (lib/phone/v2/steps.ts); otherwise today's fixed menu. The three are read together (lib/phone/entry.ts).
  */
 export const POST = twilioWebhook(async ({ query, config, twiml }) => {
-  const [on, closed] = await Promise.all([phoneSystemOn(), closedNow()]);
-  if (!on) return switchedOff(twiml(), { to: fallbackNumber(), callerId: config.phoneNumber });
-  if (closed.state === "closed") return closedOpening(twiml(), closed.endDate);
+  const now = new Date();
+  const entry = await readEntry(now);
+  if (!entry.on) return switchedOff(twiml(), { to: fallbackNumber(), callerId: config.phoneNumber });
+  if (entry.closed.state === "closed") return closedOpening(twiml(), entry.closed.endDate);
+  if (entry.v2) return v2Opening(twiml(), entry.v2.versionId, config.authToken, now);
   return greeting(twiml(), attemptFrom(query.get("try")));
 });

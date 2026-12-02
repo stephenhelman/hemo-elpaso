@@ -406,7 +406,7 @@ test("lines: the same rules as today's menu decide whether a number may be rung"
   const routing = today(), board = new Set(["ann", "bo"]);
   const to = (numberId: string | null, hours: typeof monday | null = null, hoep: string | null = null) =>
     lineDestination({ numberId, dutySource: "menu", hours, hoursSource: "menu", hoursReadable: true }, routing, board, NOW, hoep);
-  assert.deepEqual(to("a", monday), { ring: true, number: "+19155550181" });
+  assert.deepEqual(to("a", monday), { ring: true, number: "+19155550181", ownerId: "ann" });
   assert.deepEqual(to("a", tuesday), { ring: false, reason: "closed" });
   assert.deepEqual([to(null), to("gone"), to("a", null, "+19155550181"), to("u"), to("c")].map((d) => (d.ring ? "ring" : d.reason)), ["unassigned", "unassigned", "unassigned", "unverified", "not_board"]);
 });

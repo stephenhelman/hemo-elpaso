@@ -1,7 +1,7 @@
 /**
  * Who answers a line of the new menu, and when: changed at once by the settings admin account (the routes check
  * canManagePhoneRouting), with no approval. Each change is saved with its audit entry (ids only) under a row lock, and
- * all four officers are emailed afterwards. The live phone line does not read these yet.
+ * all four officers are emailed afterwards. The live phone line reads them on every call while the New phone menu switch is on.
  */
 import { AuditAction, Prisma } from "@prisma/client";
 import { auditData } from "@/lib/audit";

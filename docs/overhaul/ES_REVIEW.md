@@ -2439,3 +2439,94 @@ The date is read as a calendar day in El Paso, for example “Friday, December 1
 | File (under src/) | English | Spanish |
 | --- | --- | --- |
 | `translation/myPhone.ts` `numberHelp` | Used for “Ring my phone”. Duty calls ring the number assigned on Settings → Phone. | Se usa para “Llamar a mi teléfono”. Las llamadas de guardia suenan en el número asignado en Configuración → Teléfono. |
+
+## Phase 4, part B: the new menu on the line (`feat/phone-menu-runtime-v2`)
+
+Spoken first, then pages and notices. Spanish for review.
+
+### Spoken (`lib/phone/prompts.ts`)
+
+| Prompt | English | Spanish |
+| --- | --- | --- |
+| `rounds_end` | Thank you for calling. If you need more help, please call again. Goodbye. | Gracias por llamar. Si necesita más ayuda, por favor llame de nuevo. Adiós. |
+
+Reused unchanged (already reviewed): `welcome`, `emergency`, `menu_language`, `invalid`, `goodbye` (the audit's "no choice"), `voicemail_greeting`, `voicemail_notices`, `voicemail_thanks`, `voicemail_none`, `unanswered`, `closed`, `accept`, `connecting`. The menu version's own words (menu text, messages, screening phrases, no-answer greeting) come from the approved version.
+
+### Settings → Phone, "New phone menu" card (`translation/phoneMenuV2.ts`)
+
+| English | Spanish |
+| --- | --- |
+| New phone menu | Nuevo menú telefónico |
+| When this switch is on, callers hear the newest approved menu: a language first, then the menu. When it is off, callers hear today’s menu. Closing the phone line and the Phone line toggle both come first. | Con este interruptor activado, quienes llaman oyen el menú aprobado más reciente: primero el idioma y luego el menú. Desactivado, oyen el menú actual. Cerrar la línea telefónica y el interruptor de la línea telefónica tienen prioridad. |
+| Off. Callers hear today’s menu. | Desactivado. Quienes llaman oyen el menú actual. |
+| On. Callers hear version {number} of the new menu. | Activado. Quienes llaman oyen la versión {number} del nuevo menú. |
+| On, but there is no menu the line can play, so callers hear today’s menu. | Activado, pero no hay ningún menú que la línea pueda reproducir, así que quienes llaman oyen el menú actual. |
+| The saved setting can’t be read, so it counts as off. Turn it on again, or off, to replace it. | No se puede leer el ajuste guardado, así que cuenta como desactivado. Actívelo o desactívelo de nuevo para reemplazarlo. |
+| Last changed by {name} on {date}. | Último cambio: {name}, el {date}. |
+| There is no approved menu version the line can play, so the switch can’t be turned on. | No hay ninguna versión aprobada del menú que la línea pueda reproducir, así que el interruptor no se puede activar. |
+| The approved menu can’t be read. Tell whoever looks after the website. | No se puede leer el menú aprobado. Avise a quien se encarga del sitio web. |
+| Right now {would} of {total} ring lines would ring someone. / This menu has no ring lines. | En este momento {would} de {total} líneas con llamada sonarían a alguien. / Este menú no tiene líneas con llamada. |
+| {count} would ring nobody at any hour. Open the checklist before you switch on. | {count} no sonarían a nadie a ninguna hora. Abra la lista de revisión antes de activar. |
+| Every ring line has someone it can ring. | Cada línea con llamada tiene a quién llamar. |
+| Open the preflight checklist | Abrir la lista de revisión previa |
+| Switch on / Switch off | Activar / Desactivar |
+| Switch the new phone menu on? The next call hears it. The four officers will be emailed. | ¿Activar el nuevo menú telefónico? La siguiente llamada lo oirá. Se avisará por correo a los cuatro directivos. |
+| Switch the new phone menu off? The next call hears today’s menu. A call in progress is not cut off. The four officers will be emailed. | ¿Desactivar el nuevo menú telefónico? La siguiente llamada oirá el menú actual. Una llamada en curso no se corta. Se avisará por correo a los cuatro directivos. |
+| The new phone menu is on. / off. The officers were emailed. | El nuevo menú telefónico está activado. / desactivado. Se avisó a los directivos. |
+| Nothing changed. / Only the settings account can switch this. | No hubo cambios. / Solo la cuenta de configuración puede cambiar esto. |
+| Warnings: {count} ring line(s) would ring nobody at any hour. | Advertencias: {count} línea(s) con llamada no sonarían a nadie a ninguna hora. |
+| There is no approved menu the line can play. | No hay ningún menú aprobado que la línea pueda reproducir. |
+
+### Phone menu page: preflight panel (`translation/phoneMenuV2.ts` `phonePreflightText`)
+
+| English | Spanish |
+| --- | --- |
+| Preflight: would it ring right now? | Revisión previa: ¿sonaría ahora? |
+| For every ring line and language of the current menu, whether a call would ring someone at this moment, and why not. This is checked against today’s duty, hours, pledges and settings. It warns; it never stops the switch. | Para cada línea con llamada y cada idioma del menú actual, si una llamada sonaría a alguien en este momento y, si no, por qué. Se revisa con la guardia, los horarios, los compromisos y los ajustes de hoy. Advierte; nunca detiene el interruptor. |
+| English caller / Spanish caller | Quien llama en inglés / Quien llama en español |
+| Would ring now / Would not ring now | Sonaría ahora / No sonaría ahora |
+| Normal outside these hours. Nothing to fix. | Es normal fuera de este horario. No hay nada que arreglar. |
+| Needs fixing: nobody would ever ring. | Hay que arreglarlo: nunca sonaría a nadie. |
+| No number is assigned to this line. | Esta línea no tiene número asignado. |
+| The number is not verified. | El número no está verificado. |
+| The number’s owner is no longer on the board. | El dueño del número ya no está en la junta. |
+| The line’s saved hours can’t be read. | No se pueden leer los horarios guardados de la línea. |
+| Outside the line’s hours. | Fuera del horario de la línea. |
+| The owner has not signed the current pledge. | El dueño no ha firmado el compromiso vigente. |
+| The owner has no verified number. | El dueño no tiene un número verificado. |
+| The owner has not chosen a language on My phone. | El dueño no ha elegido un idioma en Mi teléfono. |
+| The owner’s “available for calls” is off. | “Disponible para llamadas” está desactivado para el dueño. |
+| Outside the owner’s own hours. | Fuera del horario propio del dueño. |
+| The owner does not speak this language (My phone). | El dueño no habla este idioma (Mi teléfono). |
+
+### Phone menu page: state and five caller-facing differences (`translation/phoneMenu.ts`)
+
+| English | Spanish |
+| --- | --- |
+| The live phone line still uses today’s menu. No caller hears this new menu until the New phone menu switch on Settings → Phone is on. | La línea telefónica en uso todavía tiene el menú actual. Nadie que llame escucha este menú nuevo hasta que se active el interruptor «Nuevo menú telefónico» en Configuración → Teléfono. |
+| The New phone menu switch is on: the live phone line plays the newest approved version. | El interruptor «Nuevo menú telefónico» está activado: la línea telefónica en uso reproduce la versión aprobada más reciente. |
+| Each call plays the version that was newest when the call began, even if another is approved during the call. Who is on duty, their hours, who may be rung and the switches are read fresh at each step of a call. | Cada llamada reproduce la versión que era la más reciente cuando empezó, aunque se apruebe otra durante la llamada. Quién está de guardia, sus horarios, a quién se puede llamar y los interruptores se leen de nuevo en cada paso de la llamada. |
+| The keys work while the greeting is still playing, and their meaning changes. A caller who habitually presses 3 for an officer hears “That is not one of the choices”, and pressing 2 now means “Spanish language”, not “Spanish line”. | Las teclas funcionan mientras suena el saludo, y su significado cambia. Quien acostumbra oprimir 3 para hablar con un directivo oye “Esa no es una de las opciones”, y oprimir 2 ahora significa “español”, no “línea en español”. |
+| The path to a person is longer: the greeting plays in both languages before any choice is made. | El camino hasta una persona es más largo: el saludo se reproduce en los dos idiomas antes de cualquier elección. |
+| A line can go to voicemail because the person on duty is not tagged with the caller’s language on Admin → My phone. | Una línea puede pasar a mensaje de voz porque quien está de guardia no tiene marcado el idioma de quien llama en Admin → Mi teléfono. |
+| Once a language is chosen, “That is not one of the choices” and the messages for a call that could not be connected are said in that language only. Today they are said in both. | Una vez elegido el idioma, “Esa no es una de las opciones” y los mensajes de una llamada que no se pudo comunicar se dicen solo en ese idioma. Hoy se dicen en los dos. |
+| The labels in the Voicemail list change: each message is labelled from the menu version its call used. | Las etiquetas de la lista de mensajes de voz cambian: cada mensaje se etiqueta con la versión del menú que usó su llamada. |
+
+### Review page, approval and go-back messages (`translation/phoneMenuReview.ts`, `lib/phone/menu/notify.ts`)
+
+| English | Spanish |
+| --- | --- |
+| Approving changes what callers hear only while the New phone menu switch on Settings → Phone is on: then the next call plays the newest approved version. While it is off, the live phone line uses today’s menu. | Aprobar cambia lo que oyen quienes llaman solo mientras el interruptor «Nuevo menú telefónico» en Configuración → Teléfono está activado: entonces la siguiente llamada reproduce la versión aprobada más reciente. Mientras está desactivado, la línea telefónica en uso tiene el menú actual. |
+| … It becomes the newest approved version. If the New phone menu switch is on, the next call plays it. | … Pasa a ser la versión aprobada más reciente. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
+| Approved. If the New phone menu switch is on, the next call plays it. | Aprobada. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
+| … Nobody approves this. If the New phone menu switch is on, the next call plays it. | … Nadie aprueba esto. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
+| Officer emails (submit, approve, go back): If the New phone menu switch (Settings → Phone) is on, the next call plays the newest approved version. If it is off, callers hear no change: the line still uses today’s menu. | Correos a los directivos: Si el interruptor «Nuevo menú telefónico» (Configuración → Teléfono) está activado, la siguiente llamada reproduce la versión aprobada más reciente. Si está desactivado, quienes llaman no notan ningún cambio: la línea sigue con el menú actual. |
+
+### Officer notices for the switch (`lib/phone/menu-v2.ts`, all four officers, English then Spanish in one message)
+
+| English | Spanish |
+| --- | --- |
+| New phone menu switched on / off (subjects) | Nuevo menú telefónico activado / desactivado |
+| {name} switched on the New phone menu (version {n} is playing). New calls hear the newest approved menu, and a newly approved version plays on the next call. | {name} activó el nuevo menú telefónico (se reproduce la versión {n}). Las llamadas nuevas oyen el menú aprobado más reciente, y una versión recién aprobada se reproduce en la siguiente llamada. |
+| {name} switched off the New phone menu. New calls hear today’s menu again. A call already in progress finishes on the menu it started with. | {name} desactivó el nuevo menú telefónico. Las llamadas nuevas vuelven a oír el menú actual. Una llamada en curso termina con el menú con el que empezó. |
+

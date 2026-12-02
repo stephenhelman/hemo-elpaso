@@ -13,7 +13,7 @@
  *   - a stored value that can't be read is never replaced by an inherited one: nobody is rung. Unreadable hours, here or
  *     inherited, never mean "any time".
  *
- * The live phone line does not read any of this yet.
+ * The live phone line reads it on every call, when the New phone menu switch is on (./v2).
  */
 import { checkHours, isOpenAt, parseRouting, type Hours, type OptionKey, type Routing } from "../definitions";
 import type { MenuLang } from "./definition";
@@ -91,7 +91,7 @@ export function lineSettings(sources: LineSources, optionId: string, lang: MenuL
 
 /** Why a line's number can't be rung at any hour. */
 export type LineProblem = "unassigned" | "unverified" | "not_board" | "hours_unreadable";
-export type LineDestination = { ring: true; number: string } | { ring: false; reason: LineProblem | "closed" };
+export type LineDestination = { ring: true; number: string; ownerId: string } | { ring: false; reason: LineProblem | "closed" };
 
 /** The same rules as today's menu (../definitions.ts destinationFor), applied to a line. */
 export function lineDestination(line: LineSettings, routing: Routing, boardIds: ReadonlySet<string>, now: Date, hoep: string | null): LineDestination {
@@ -101,5 +101,5 @@ export function lineDestination(line: LineSettings, routing: Routing, boardIds: 
   if (!boardIds.has(n.ownerId)) return { ring: false, reason: "not_board" };
   if (!line.hoursReadable) return { ring: false, reason: "hours_unreadable" };
   if (!isOpenAt(line.hours, now)) return { ring: false, reason: "closed" };
-  return { ring: true, number: n.number };
+  return { ring: true, number: n.number, ownerId: n.ownerId };
 }
