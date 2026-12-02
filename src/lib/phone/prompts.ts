@@ -39,6 +39,8 @@ export const PROMPT_TEXT = {
   test_end: { en: "End of the test. Goodbye.", es: "Fin de la prueba. Adiós." },
   // the new menu: a caller who keeps choosing recorded messages is not kept on the line for ever (./v2/steps.ts)
   rounds_end: { en: "Thank you for calling. If you need more help, please call again. Goodbye.", es: "Gracias por llamar. Si necesita más ayuda, por favor llame de nuevo. Adiós." },
+  // the new menu: said ONCE to the caller, when the person on duty did not take the call and backups are tried (./v2/steps.ts)
+  backup_hold: { en: "Please stay on the line while we try to reach someone.", es: "Por favor, permanezca en la línea mientras intentamos comunicarle con alguien." },
   invalid: { en: "That is not one of the choices.", es: "Esa no es una de las opciones." },
   goodbye: { en: "We did not get your choice. Please call again. Goodbye.", es: "No recibimos su opción. Por favor llame de nuevo. Adiós." },
   // nobody could be reached and no message can be taken

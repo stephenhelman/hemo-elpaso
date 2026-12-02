@@ -102,7 +102,10 @@ function fake(over: Partial<V2Deps> = {}): Spy {
     offered: [] as Spy["offered"], reported: [] as unknown[], loads: [] as string[],
     loadMenu: async (id: string) => { spy.loads.push(id); return id === VID ? MENU : null; },
     phoneOn: async () => true,
-    resolve: async () => ({ candidates: [{ numberId: "n1", number: DUTY, ownerId: "o1" }], why: null }) as Awaited<ReturnType<V2Deps["resolve"]>>,
+    open: async () => ({ leg: { candidate: { numberId: "n1", number: DUTY, ownerId: "o1", tier: 1 as const }, tier: 1 as const, next: 0, start: 0, stamp: "00000000" }, why: null }) as Awaited<ReturnType<V2Deps["open"]>>,
+    next: async () => null,
+    admit: async () => "ok" as const,
+    takeLeg: async () => true,
     fallback: () => FALLBACK,
     offer: async (i: { callSid?: string; tag: unknown }) => { spy.offered.push(i); return true; },
     report: async (r: unknown) => { spy.reported.push(r); return "stored" as const; },
@@ -327,7 +330,7 @@ test("nobody eligible (the owner has not signed the pledge, is off, speaks the o
   console.log = (...a: unknown[]) => { lines.push(JSON.stringify(a)); };
   try {
     for (const why of ["no_pledge", "switched_off", "language", "outside_hours", "unassigned"] as const) {
-      const d = fake({ resolve: async () => ({ candidates: [], why }) });
+      const d = fake({ open: async () => ({ leg: null, why }) });
       const xml = await pick("1", {}, d);
       assert.ok(!xml.includes("<Dial"), why);
       assert.ok(xml.includes(`<Redirect method="POST">${V2_PATHS.voicemail}?`) && xml.includes("o=events"), why);
@@ -365,7 +368,7 @@ test("a database failure before a choice rings the fallback number with screenin
       assert.ok(none.includes(CLOSED_EN) && none.includes("<Hangup/>") && !none.includes("<Dial"), `${name}: no fallback number`);
     }
     // choosing who to ring fails: the same
-    const xml = await pick("1", {}, fake({ resolve: async () => { throw new Error("db down"); } }));
+    const xml = await pick("1", {}, fake({ open: async () => { throw new Error("db down"); } }));
     assert.ok(xml.includes(`>${FALLBACK}</Number>`));
   } finally {
     console.error = quiet;
@@ -475,14 +478,15 @@ function ringFake(facts: Partial<MemberFacts>, line: { numberId?: string | null;
   const routing = { numbers: [{ id: "n1", ownerId: owner, number: DUTY, addedAt: "x", verifiedAt: line.verified === false ? null : "2026-11-01T00:00:00.000Z", challenge: null }], options: {} };
   const duty = { events: { en: line.numberId === undefined ? "n1" : line.numberId, es: "n1" } };
   return {
-    sources: async () => ({ routing, duty, hours: undefined }), people: async () => [{ id: owner, name: "Owner" }], hoep: () => HOEP,
-    facts: async () => ({ speaksEn: true, speaksEs: true, available: true, hours: null, onBoard: true, pledged: true, hasNumber: true, ...facts }),
+    sources: async () => ({ routing, duty, hours: undefined, backups: undefined }), people: async () => [{ id: owner, name: "Owner" }], hoep: () => HOEP,
+    members: async (ids) => new Map(ids.map((id) => [id, { ringNumberId: null, facts: { speaksEn: true, speaksEs: true, available: true, hours: null, onBoard: true, pledged: true, hasNumber: true, ...facts } }])),
+    advance: async () => 0,
   };
 }
 
 test("resolveTarget: the line's number and hours, then the owner's facts, then the caller's language: the person on duty is the one candidate", async () => {
   let r = await resolveTarget("events", "en", NOW, ringFake({}));
-  assert.deepEqual(r, { candidates: [{ numberId: "n1", number: DUTY, ownerId: "owner-1" }], why: null });
+  assert.deepEqual(r, { candidates: [{ numberId: "n1", number: DUTY, ownerId: "owner-1", tier: 1 }], why: null });
   const cases: [Partial<MemberFacts>, string][] = [
     [{ pledged: false }, "no_pledge"], [{ available: false }, "switched_off"], [{ hasNumber: false }, "no_number"], [{ onBoard: false }, "not_board"],
     [{ speaksEn: false, speaksEs: true }, "language"], [{ speaksEn: false, speaksEs: false }, "no_language"],
@@ -500,7 +504,7 @@ test("resolveTarget: the line's number and hours, then the owner's facts, then t
   assert.equal((await resolveTarget("events", "en", NOW, ringFake({}, { verified: false }))).why, "unverified");
   assert.equal((await resolveTarget("other", "en", NOW, ringFake({}))).why, "unassigned", "a line nobody set");
   // reading anything can fail: that throws, and the call then rings the fallback
-  await assert.rejects(resolveTarget("events", "en", NOW, { ...ringFake({}), facts: async () => { throw new Error("db"); } }));
+  await assert.rejects(resolveTarget("events", "en", NOW, { ...ringFake({}), members: async () => { throw new Error("db"); } }));
   // LineDestination now says whose number it is
   const d = ringFake({});
   const s = await d.sources();

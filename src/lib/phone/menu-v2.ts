@@ -18,6 +18,7 @@ import { siteUrl } from "@/lib/site";
 import type { MenuDefinition } from "./menu/definition";
 import { currentMenu } from "./menu/store";
 import { MENU_V2_KEY, menuV2Row, readMenuV2, type MenuV2State } from "./menu-v2-rules";
+import { ringLimitCounts, type RingLimitCounts } from "./ring-limits";
 import { preflight, type Preflight } from "./v2/preflight";
 
 const rawRow = async () => (await prisma.appSetting.findUnique({ where: { key: MENU_V2_KEY }, select: { value: true } }))?.value;
@@ -60,6 +61,8 @@ export interface MenuV2View {
   /** A version is approved but its definition can't be read. */
   damagedVersion: boolean;
   preflight: Preflight | null;
+  /** Today's ring-limit counts (counts only), or null when they can't be read. */
+  limits: RingLimitCounts | null;
 }
 
 async function nameOf(id: string | null): Promise<string | null> {
@@ -78,6 +81,7 @@ export async function menuV2View(now = new Date()): Promise<MenuV2View> {
     version: current?.menu ? { id: current.id, number: current.number } : null,
     damagedVersion: !!current && !current.menu,
     preflight: current?.menu ? await preflight(current.menu, now).catch(() => null) : null,
+    limits: await ringLimitCounts(now).catch(() => null),
   };
 }
 

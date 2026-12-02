@@ -6,7 +6,8 @@
  *   /v2/option              the choice, in the caller's language: ring, message (then the menu again, 6 rounds at most) or
  *                           voicemail. Two tries, then goodbye
  *   /v2/screen, /accept     on the answering phone only: "press 1 to accept", in that person's language
- *   /v2/dial-result         after the dial: nothing more if connected, else voicemail
+ *   /v2/dial-result         after the dial: nothing more if connected; else the next backup (until three have been tried or
+ *                           the wait is used up: BACKUP in ../menu/backups.ts), else voicemail
  *   /v2/voicemail, /done, /recording
  *
  * PINNED per call: the menu version's WORDS and STRUCTURE (the signed call token m, ./token.ts). READ LIVE on every call:
@@ -27,6 +28,8 @@ import { fallbackNumber } from "@/lib/twilio/config";
 import type { Line, VoiceLang, VoiceTwiml } from "@/lib/twilio/twiml";
 import { answererLanguages } from "../answerer";
 import { MAX_CALL_SECONDS, RING_SECONDS, VOICEMAIL_MAX_SECONDS } from "../definitions";
+import { BACKUP } from "../menu/backups";
+import { admitRing, takeLeg, type RingAdmit } from "../ring-limits";
 import { closed, dialConnected, PHONE_PATHS, screen, screenAnswer, switchedOff } from "../ivr";
 import { checkMenu, RESERVED_IDS, type MenuDefinition, type MenuLang } from "../menu/definition";
 import { menuScript, openingScript, type Spoken } from "../menu/script";
@@ -34,7 +37,8 @@ import { findOption, formatPath, optionAt, optionsAt, parsePath, type Path } fro
 import { prompt, prompts } from "../prompts";
 import { phoneSystemOn } from "../system";
 import { MAILBOX_ID, offerVoicemail, recordingReported, type VoicemailTag } from "../voicemail";
-import { resolveTarget, type Resolved } from "./ring";
+import { nextLeg, openRing, type Leg, type LegAt, type RingWhy } from "./ring";
+import { readRingState, signRingState, type RingState } from "./ring-state";
 import { newCallToken, readCallToken } from "./token";
 
 export const V2_PATHS = {
@@ -70,7 +74,13 @@ export interface V2Deps {
   /** The approved version's menu. Null: not found or fails the validator. THROWS on a database failure. */
   loadMenu: (versionId: string) => Promise<MenuDefinition | null>;
   phoneOn: () => Promise<boolean>;
-  resolve: (optionId: string, language: MenuLang, now: Date) => Promise<Resolved>;
+  /** The first leg of a call (the person on duty, or the first backup when the duty person can't be rung), or why none. */
+  open: (optionId: string, language: MenuLang, now: Date) => Promise<{ leg: Leg | null; why: RingWhy | null }>;
+  /** The leg after one that was not taken, or null. */
+  next: (optionId: string, language: MenuLang, now: Date, at: LegAt) => Promise<Leg | null>;
+  /** Ring limits (../ring-limits.ts). Never throw. */
+  admit: (i: { callSid: string | undefined; from: string | undefined }, now: Date) => Promise<RingAdmit>;
+  takeLeg: (callSid: string | undefined, now: Date) => Promise<boolean>;
   fallback: () => string | null;
   offer: typeof offerVoicemail;
   report: typeof recordingReported;
@@ -83,7 +93,8 @@ async function loadApproved(versionId: string): Promise<MenuDefinition | null> {
   return checked?.ok ? checked.menu : null;
 }
 export const v2Deps = (): V2Deps => ({
-  loadMenu: loadApproved, phoneOn: () => phoneSystemOn(), resolve: (o, l, now) => resolveTarget(o, l, now), fallback: fallbackNumber,
+  loadMenu: loadApproved, phoneOn: () => phoneSystemOn(), open: (o, l, now) => openRing(o, l, now), next: (o, l, now, at) => nextLeg(o, l, now, at),
+  admit: (i, now) => admitRing(i, now), takeLeg: (sid, now) => takeLeg(sid, now), fallback: fallbackNumber,
   offer: offerVoicemail, report: recordingReported, answerer: (to) => answererLanguages(to),
 });
 
@@ -195,21 +206,35 @@ export async function optionStep(req: V2Request, deps: V2Deps = v2Deps()): Promi
 
   // a ring option: the switch is read live, then who is on duty, their hours and their own settings
   if (!(await deps.phoneOn())) return switchedOff(tw, { to: deps.fallback(), callerId: req.callerId });
-  let target: Resolved;
+  let opened: Awaited<ReturnType<V2Deps["open"]>>;
   try {
-    target = await deps.resolve(option.id, language, now);
+    opened = await deps.open(option.id, language, now);
   } catch (e) {
     console.error("[phone] who to ring could not be read: using the fallback number", { error: errorName(e) });
     return fallbackRing(tw, req, deps);
   }
-  const [first] = target.candidates;
-  if (!first) {
-    console.log("[phone] nobody to ring", { option: option.id, reason: target.why });
+  if (!opened.leg) {
+    console.log("[phone] nobody to ring", { option: option.id, reason: opened.why });
     return tw.redirect(to(V2_PATHS.voicemail, next));
   }
+  // the limits come before the first leg: a call over one is not rung, hears no "please hold", and leaves a message
+  const admitted = await deps.admit({ callSid: req.params.CallSid, from: req.params.From }, now);
+  if (admitted !== "ok") {
+    console.log("[phone] ring limit reached: voicemail", { option: option.id, limit: admitted });
+    return tw.redirect(to(V2_PATHS.voicemail, next));
+  }
+  const first = opened.leg;
+  const state: RingState = { tier: first.tier, next: first.next, rung: first.tier === 2 ? 1 : 0, start: first.start, startedAt: Math.floor(now.getTime() / 1000), stamp: first.stamp };
+  return dial(tw, req, first, state, { ...next, o: option.id }, first.tier === 2 ? { hold: language } : {});
+}
+
+/** One leg: the "please hold" line when asked, then the screened dial. The result comes back with the state of the chain. */
+function dial(tw: VoiceTwiml, req: V2Request, leg: Leg, state: RingState, ids: { m: string; l: MenuLang; o: string }, o: { hold?: MenuLang; seconds?: number } = {}): VoiceTwiml {
+  if (o.hold) tw.say(prompt("backup_hold", o.hold));
+  const g = signRingState(state, { callSid: req.params.CallSid ?? "", optionId: ids.o, language: ids.l }, req.authToken);
   return tw.screenedDial({
-    to: first.number, callerId: req.callerId, ringSeconds: RING_SECONDS, maxSeconds: MAX_CALL_SECONDS,
-    screenPath: to(V2_PATHS.screen, next), actionPath: to(V2_PATHS.dialResult, next),
+    to: leg.candidate.number, callerId: req.callerId, ringSeconds: o.seconds ?? (leg.tier === 1 ? BACKUP.tier1Seconds : BACKUP.tier2Seconds), maxSeconds: MAX_CALL_SECONDS,
+    screenPath: to(V2_PATHS.screen, ids), actionPath: to(V2_PATHS.dialResult, { ...ids, g }),
   });
 }
 
@@ -240,14 +265,41 @@ export async function acceptStep(req: V2Request, deps: V2Deps = v2Deps()): Promi
   return screenAnswer(req.twiml(), req.params.Digits, req.params.Digits === "1" ? await deps.answerer(req.params.To) : undefined);
 }
 
-/** After the forward: done if they were connected (DialBridged), otherwise voicemail, or a notice while the system is off. */
+/**
+ * After a leg: done if they were connected (DialBridged). Otherwise the next backup, while fewer than three have been rung
+ * and the wait still has room for another leg, then voicemail (or a notice while the system is off). The wait is counted
+ * from the first ring, screening included. It decides whether a leg STARTS: a leg that has begun is never cut short.
+ * A result without a valid state (a call that began before backups existed, a damaged or copied address) goes to voicemail.
+ */
 export async function dialResultStep(req: V2Request, deps: V2Deps = v2Deps()): Promise<VoiceTwiml> {
   const ids = ringIds(req);
   const tw = req.twiml();
   if (!ids) return stale(tw);
   if (dialConnected(req.params)) return tw.hangup();
   if (!(await deps.phoneOn())) return closed(tw);
-  return tw.redirect(to(V2_PATHS.voicemail, { m: ids.call.token, l: ids.language, o: ids.o }));
+  const { call, language, o } = ids;
+  const voicemail = () => tw.redirect(to(V2_PATHS.voicemail, { m: call.token, l: language, o }));
+  const now = req.now ?? new Date();
+  const g = readRingState(req.query.get("g"), { callSid: req.params.CallSid, optionId: o, language }, req.authToken);
+  if (!g) return voicemail();
+  const remaining = BACKUP.budgetSeconds - (Math.floor(now.getTime() / 1000) - g.startedAt);
+  // a leg starts only when its OWN ring time is worth having: min(15, what is left, less the hold line when it will be said) >= 8 s
+  const seconds = Math.min(BACKUP.tier2Seconds, remaining - (g.tier === 1 ? BACKUP.holdSeconds : 0));
+  if (g.rung >= BACKUP.rung || seconds < BACKUP.minLegSeconds) return voicemail();
+  let leg: Leg | null;
+  try {
+    leg = await deps.next(o, language, now, g);
+  } catch (e) {
+    console.error("[phone] the next backup could not be read: voicemail", { error: errorName(e) });
+    return voicemail();
+  }
+  if (!leg) return voicemail();
+  if (!(await deps.takeLeg(req.params.CallSid, now))) {
+    console.log("[phone] ring limit reached: voicemail", { option: o, limit: "total_limit" });
+    return voicemail();
+  }
+  const state: RingState = { tier: 2, next: leg.next, rung: g.rung + 1, start: leg.start, startedAt: g.startedAt, stamp: leg.stamp };
+  return dial(tw, req, leg, state, { m: call.token, l: language, o }, { ...(g.tier === 1 ? { hold: language } : {}), seconds });
 }
 
 // ── voicemail ─────────────────────────────────────────────────────────────────────────────────────────────────

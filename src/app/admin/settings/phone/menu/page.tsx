@@ -102,9 +102,32 @@ function Preflight({ v2, locale }: { v2: MenuV2View; locale: "en" | "es" }) {
                 <span className={`rounded-full px-2 py-1 text-xs font-semibold ${l.would ? "bg-green-100 text-green-900" : l.structural ? "bg-amber-100 text-amber-900" : "bg-neutral-100 text-neutral-700"}`}>{l.would ? t.yes : t.no}</span>
               </div>
               {l.why && <p className={l.structural ? "text-amber-800" : "text-neutral-600"}>{t.whys[l.why] ?? l.why} {l.structural ? t.fix : t.timing}</p>}
+              {l.backupsDamaged && <p className="text-amber-800">{t.backupsDamaged}</p>}
+              {l.backups.length > 0 && (
+                <div className="mt-1">
+                  <p className={heading}>{t.backups}</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {l.backups.map((b) => (
+                      <li key={b.name + (b.why ?? "")} className="flex flex-wrap items-center gap-2 text-neutral-700">
+                        <span className="font-medium text-neutral-900">{b.name}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${b.would ? "bg-green-100 text-green-900" : b.structural ? "bg-amber-100 text-amber-900" : "bg-neutral-100 text-neutral-700"}`}>{b.would ? t.yes : t.no}</span>
+                        {b.why && <span className={b.structural ? "text-amber-800" : "text-neutral-600"}>{t.whys[b.why] ?? b.why}</span>}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </li>
           ))}
         </ul>
+      )}
+      {v2.limits && (
+        <div className="mt-4 border-t border-neutral-100 pt-3 text-sm text-neutral-700">
+          <p className={heading}>{t.limitsTitle}</p>
+          <p className="mt-1">{fill(t.limitsCounts, { calls: v2.limits.calls, legs: v2.limits.legs, max: v2.limits.legLimit })}</p>
+          <p>{fill(t.limitsCallers, { count: v2.limits.callersAtLimit })}{v2.limits.hiddenAtLimit ? ` ${t.limitsHidden}` : ""}</p>
+          <p className="text-neutral-500">{t.limitsNote}</p>
+        </div>
       )}
     </section>
   );

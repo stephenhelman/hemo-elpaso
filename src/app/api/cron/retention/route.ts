@@ -3,6 +3,7 @@ import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests,
 import { purgeUnmatchedIdentities } from "@/lib/identity/admin";
 import { runVoicemailRetention } from "@/lib/phone/voicemail";
 import { purgeCallRecords } from "@/lib/phone/call-records";
+import { runRingLimitRetention } from "@/lib/phone/ring-limits";
 
 // Reads request headers and the database: never prerender at build time.
 export const dynamic = "force-dynamic";
@@ -11,7 +12,8 @@ export const dynamic = "force-dynamic";
  * Daily retention job (vercel.json). Same protection as the other crons: Bearer CRON_SECRET.
  * Deletes only what the Privacy Policy says: expired event links/QR codes, old email logs, old audit logs, unmatched sign-in records after 30 days, merge tombstones after 12 months.
  * Voicemail: deleted at the phone provider after 30 days, then marked here. Call records: deleted at the provider after
- * 1 year, and so are our own call records (the board dialer's and the call lists'). Failures are retried the next day and make the run answer 500 so it shows up in the logs.
+ * 1 year, and so are our own call records (the board dialer's and the call lists'). Ring limits (new menu): the caller hash goes after
+ * a day, the row after a year. Failures are retried the next day and make the run answer 500 so it shows up in the logs.
  * It NEVER deletes households: those are listed on /admin/inactive-households for the President/VP.
  * Logs counts only.
  */
@@ -31,8 +33,13 @@ export async function GET(request: NextRequest) {
     return null;
   });
   if (calls) console.info("call record retention run", calls);
-  const ok = !!records && voicemail?.failed === 0 && calls?.failed === 0;
-  return NextResponse.json({ ok, ...records, voicemail, calls }, { status: ok ? 200 : 500 });
+  const ring = await runRingLimitRetention().catch((e) => {
+    console.error("retention: ring limits failed", { error: e instanceof Error ? e.name : "unknown" });
+    return null;
+  });
+  if (ring) console.info("ring limit retention run", ring);
+  const ok = !!records && voicemail?.failed === 0 && calls?.failed === 0 && !!ring;
+  return NextResponse.json({ ok, ...records, voicemail, calls, ring }, { status: ok ? 200 : 500 });
 }
 
 async function runRecordRetention() {
