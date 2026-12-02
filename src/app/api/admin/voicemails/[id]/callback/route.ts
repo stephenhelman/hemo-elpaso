@@ -4,7 +4,7 @@ import { assignCallback, unassignCallback, type AssignError } from "@/lib/phone/
 
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<AssignError, number> = { bad_request: 400, not_found: 404, no_number: 409, not_callable: 409, not_eligible: 409 };
+const STATUS: Record<AssignError, number> = { bad_request: 400, not_found: 404, no_number: 409, not_callable: 409, not_eligible: 409, dialer_off: 409, line_off: 409 };
 
 /** Hand this voicemail's callback to a board member (or to someone else). Body: { assigneeId }. President and Vice President. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {

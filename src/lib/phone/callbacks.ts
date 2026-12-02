@@ -3,6 +3,9 @@
  * return call to an eligible board member, takes it back, and sees how the attempts went. The assignee's own list is
  * callbackList below (separate types: no caller, no number, no recording). Dialing is lib/dialer/callback.ts.
  *
+ * Handing one out needs both switches on ("Board calls from the website" and "Phone line"); the notice email follows the
+ * first. Taking one back always works. Existing assignments stay while a switch is off.
+ *
  * Everything here is ids, codes and times. The number is only ever asked "can it be dialed?" (callableNumber): it is never
  * read into a result, a log, an audit row or an email.
  */
@@ -16,17 +19,28 @@ import { callableVoicemail, callbackAttempts } from "@/lib/dialer/callback";
 import { callbackGaps, callbackState, triesLeft, type CallbackState } from "./callback-rules";
 import { lockPerson, memberFacts, memberFactsMany } from "./members";
 import { boardPeople, readRouting } from "./store";
+import { phoneDialerOn, phoneSystemOn } from "./system";
 import { voicemailLabels } from "./voicemail-labels";
 import type { Label } from "./voicemail-label";
 
 const errorName = (e: unknown) => (e instanceof Error ? e.name : "unknown");
 const CLEAR = { callbackAssigneeId: null, callbackAssignedById: null, callbackAssignedAt: null, callbackNoticeSentAt: null, callbackDoneAt: null, callbackDoneOutcome: null } as const;
 
+// ── the switches ──────────────────────────────────────────────────────────────────────────────────────────────
+export type CallbacksOff = "dialer_off" | "line_off";
+
+/** Why no callback can be handed out right now, or null. An unreadable switch counts as off. */
+export async function callbacksOff(): Promise<CallbacksOff | null> {
+  const [dialer, line] = await Promise.all([phoneDialerOn(), phoneSystemOn()]);
+  return !dialer ? "dialer_off" : !line ? "line_off" : null;
+}
+
 // ── who may be asked ──────────────────────────────────────────────────────────────────────────────────────────
 export interface AssigneeOption { id: string; name: string; speaksEn: boolean; speaksEs: boolean }
 
-/** Board members with the current pledge and at least one language. The page narrows them by the voicemail's language (callbackGaps). */
+/** Board members with the current pledge and at least one language; nobody while a switch is off. The page narrows them by the voicemail's language (callbackGaps). */
 export async function assigneeOptions(): Promise<AssigneeOption[]> {
+  if (await callbacksOff()) return [];
   const [people, routing] = await Promise.all([boardPeople(), readRouting()]);
   const facts = await memberFactsMany(people.map((p) => p.id), routing, new Set(people.map((p) => p.id)));
   return people
@@ -36,16 +50,18 @@ export async function assigneeOptions(): Promise<AssigneeOption[]> {
 }
 
 // ── assigning ─────────────────────────────────────────────────────────────────────────────────────────────────
-export type AssignError = "bad_request" | "not_found" | "no_number" | "not_callable" | "not_eligible";
+export type AssignError = "bad_request" | "not_found" | "no_number" | "not_callable" | "not_eligible" | CallbacksOff;
 export type AssignResult = { ok: true } | { ok: false; error: AssignError };
 
 /**
- * Hand a voicemail's callback to a board member (or to another). Refused unless the message is there, its number can be
+ * Hand a voicemail's callback to a board member (or to another). Refused unless the switches are on, the message is there, its number can be
  * dialed from the website (a hidden or foreign number stays with the President and Vice President: "Show number"), and the
  * person is eligible right now. A new assignment starts the three tries again.
  */
 export async function assignCallback(voicemailId: string, assigneeId: unknown, actorId: string, now = new Date()): Promise<AssignResult> {
   if (typeof assigneeId !== "string" || !assigneeId || assigneeId.length > 64) return { ok: false, error: "bad_request" };
+  const off = await callbacksOff();
+  if (off) return { ok: false, error: off };
   const result = await prisma.$transaction(async (tx): Promise<AssignResult> => {
     await lockPerson(tx, assigneeId);
     await tx.$queryRaw`SELECT id FROM phone_voicemails WHERE id = ${voicemailId} FOR UPDATE`;
@@ -108,6 +124,8 @@ export async function callbackRecipient(patientId: string): Promise<string | nul
  * if the send fails (the daily job tries again). Never throws.
  */
 export async function sendCallbackNotice(voicemailId: string, now = new Date()): Promise<boolean> {
+  // nothing to tell them while calls from the website are off; unclaimed, so the daily job sends it once they are on
+  if (!(await phoneDialerOn())) return false;
   const claim = await prisma.phoneVoicemail.updateMany({ where: { id: voicemailId, status: "ready", callbackAssigneeId: { not: null }, callbackNoticeSentAt: null }, data: { callbackNoticeSentAt: now } });
   if (claim.count !== 1) return false;
   let sent = false;

@@ -20,7 +20,7 @@ export type LegalLang = { title: string; blocks: LegalBlock[] };
 
 export type LegalDoc = {
   version: string;
-  effectiveDate: string; // ISO date, from LEGAL_EFFECTIVE_DATE
+  effectiveDate: string; // ISO date, from LEGAL_EFFECTIVE_DATES
   en: LegalLang;
   es: LegalLang;
 };

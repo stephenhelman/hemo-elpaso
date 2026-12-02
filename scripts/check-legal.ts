@@ -6,7 +6,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import RichText from "../src/components/legal/RichText";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PLACEHOLDERS, PLACEHOLDER_KEYS, LEGAL_EFFECTIVE_DATE, LIVE_POLICY_VERSION } from "../src/content/legal/meta";
+import { PLACEHOLDERS, PLACEHOLDER_KEYS, LEGAL_EFFECTIVE_DATES, LIVE_POLICY_VERSION } from "../src/content/legal/meta";
 import { placeholdersBlocking, unitsOf, unknownStatusTokens, unresolvedPlaceholders } from "../src/content/legal/analyze";
 import { statusKeys, statusLabel, tokenStatus, type StatusMap } from "../src/content/legal/status";
 import { CALL_RECORD_DAYS, VOICEMAIL_RECORD_DAYS, VOICEMAIL_RETENTION_DAYS } from "../src/lib/phone/definitions";
@@ -24,7 +24,13 @@ test("privacy policy v3 is live; the terms and children's policy are unchanged a
   assert.equal(terms.version, "2");
   assert.equal(children.version, "2");
   assert.equal(LIVE_POLICY_VERSION, 3);
-  assert.ok(LEGAL_EFFECTIVE_DATE >= "2026-11-28", "v3 as it reads now can't be dated before it was written");
+  assert.ok(LEGAL_EFFECTIVE_DATES.privacy >= "2026-12-02", "v3 as it reads now can't be dated before it was written");
+  // each page carries its own date: a privacy change never re-dates the other two
+  assert.deepEqual([LEGAL_EFFECTIVE_DATES.terms, LEGAL_EFFECTIVE_DATES.children], ["2026-11-28", "2026-11-28"]);
+  for (const [name, doc] of Object.entries(docs)) {
+    assert.equal(doc.effectiveDate, LEGAL_EFFECTIVE_DATES[name as keyof typeof docs], name);
+    assert.match(doc.effectiveDate, /^\d{4}-\d{2}-\d{2}$/, name);
+  }
   for (const f of Object.values(FEATURES)) assert.ok(f.coveredByPolicy <= 3);
 });
 
@@ -59,6 +65,28 @@ test("phone paragraphs, vendor and retention rows: both languages, bound to thei
   for (const re of [/^Voicemail recordings .*\| No more than \{VOICEMAIL_RETENTION\}/, /^Call records .*\| 1 year/]) of("en", re);
   for (const re of [/^Grabaciones de mensajes de voz .*\| No más de \{VOICEMAIL_RETENTION\}/, /^Registros de llamadas .*\| 1 año/]) of("es", re);
   assert.match(of("en", /^\*\*Text messages\.\*\*/).text, /sign-in codes/, "the texting paragraph waits for the texting phase");
+});
+
+test("the phone paragraphs and rows added or changed in v3: in the draft word for word, in the same order and behind the same switch in both languages", () => {
+  const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
+  const heads: Record<"en" | "es", [RegExp, FeatureKey[]][]> = {
+    en: [[/^\*\*Phone calls\./, ["phone_system"]], [/^\*\*Limits on repeat calls\./, ["phone_system"]], [/^\*\*Voicemail\./, ["phone_system"]], [/^\*\*Calls from our board\./, ["phone_dialer"]], [/^\*\*Returning your call\./, ["phone_dialer"]], [/^\*\*Board members who answer calls\./, []]],
+    es: [[/^\*\*Llamadas telefónicas\./, ["phone_system"]], [/^\*\*Límite de llamadas repetidas\./, ["phone_system"]], [/^\*\*Mensajes de voz\./, ["phone_system"]], [/^\*\*Llamadas de nuestra junta\./, ["phone_dialer"]], [/^\*\*Devolución de llamadas\./, ["phone_dialer"]], [/^\*\*Miembros de la junta que contestan llamadas\./, []]],
+  };
+  for (const lang of ["en", "es"] as const) {
+    const own = units.filter((u) => u.doc === "privacy" && u.lang === lang);
+    const at = heads[lang].map(([head, features]) => {
+      const i = own.findIndex((u) => head.test(u.text));
+      assert.ok(i >= 0, `${lang} ${head}`);
+      assert.deepEqual(own[i].features, features, `${lang} ${head}`);
+      assert.ok(draft.includes(own[i].text), `${lang} ${head}: the draft and the page say the same`);
+      return i;
+    });
+    assert.deepEqual(at, at.map((_, i) => at[0] + i), `${lang}: one after another, in this order`);
+    const rows = own.filter((u) => /^(Twilio \||Call records |Registros de llamadas |Ring-limit records |Registros del límite de llamadas |To answer your phone calls|Para contestar sus llamadas)/.test(u.text));
+    assert.equal(rows.length, 4, `${lang}: use line, vendor row, two retention rows`);
+    for (const u of rows) assert.ok(draft.includes(u.text.replace(/^Twilio \| /, "").replace(/ \| (1 year|1 año)$/, "")), `${lang}: in the draft: ${u.text.slice(0, 40)}`);
+  }
 });
 
 test("counting actions: one paragraph in each language, right after website visits, behind its switch, in the draft too", () => {

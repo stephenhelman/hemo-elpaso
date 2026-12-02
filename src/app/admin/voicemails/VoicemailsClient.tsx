@@ -35,7 +35,7 @@ const T = {
       attempt: "{when} · {mode} · {result}", noResult: "no result recorded", browser: "browser", phone: "their phone",
       outcomes: { REACHED: "Reached", VOICEMAIL: "Left a message", NO_ANSWER: "No answer", WRONG_NUMBER: "Wrong number" } as Record<string, string>,
       assignedToast: "Callback assigned.", unassignedToast: "Assignment canceled.", confirmUnassign: "Take this callback back?",
-      errors: { not_eligible: "That person can’t take this callback now.", no_number: "This number is not available.", not_callable: "This number can’t be called back from the website.", not_found: "That message is gone. Refresh the page." } as Record<string, string>,
+      errors: { not_eligible: "That person can’t take this callback now.", no_number: "This number is not available.", not_callable: "This number can’t be called back from the website.", not_found: "That message is gone. Refresh the page.", dialer_off: "Callbacks need the dialer switch on.", line_off: "Callbacks need the phone line switch on." } as Record<string, string>,
     },
     errors: {
       captured: "Test mode: nothing is sent to the phone provider.", not_configured: "The phone credentials are not set.", failed: "The phone provider did not answer. Try again.",
@@ -65,7 +65,7 @@ const T = {
       attempt: "{when} · {mode} · {result}", noResult: "sin resultado registrado", browser: "navegador", phone: "su teléfono",
       outcomes: { REACHED: "Hablamos", VOICEMAIL: "Dejó un mensaje", NO_ANSWER: "No contestaron", WRONG_NUMBER: "Número equivocado" } as Record<string, string>,
       assignedToast: "Devolución de llamada asignada.", unassignedToast: "Asignación cancelada.", confirmUnassign: "¿Retirar esta devolución de llamada?",
-      errors: { not_eligible: "Esa persona no puede atender esta devolución ahora.", no_number: "Este número no está disponible.", not_callable: "A este número no se puede devolver la llamada desde el sitio web.", not_found: "Ese mensaje ya no está. Actualice la página." } as Record<string, string>,
+      errors: { not_eligible: "Esa persona no puede atender esta devolución ahora.", no_number: "Este número no está disponible.", not_callable: "A este número no se puede devolver la llamada desde el sitio web.", not_found: "Ese mensaje ya no está. Actualice la página.", dialer_off: "Para las devoluciones de llamada, el interruptor de llamadas desde el sitio web debe estar activado.", line_off: "Para las devoluciones de llamada, el interruptor de la línea telefónica debe estar activado." } as Record<string, string>,
     },
     errors: {
       captured: "Modo de prueba: no se envía nada al proveedor telefónico.", not_configured: "Faltan las credenciales del teléfono.", failed: "El proveedor telefónico no respondió. Intente de nuevo.",
@@ -145,6 +145,8 @@ export default function VoicemailsClient({ view, locale }: { view: VoicemailView
         )}
         {!m.callable ? (
           !info && <p className="text-xs text-neutral-500">{c.notCallable}</p>
+        ) : view.callbacksOff ? (
+          <p className="text-xs text-amber-800">{c.errors[view.callbacksOff]}</p>
         ) : people.length === 0 ? (
           <p className="text-xs text-neutral-500">{c.noneEligible}</p>
         ) : picking ? (

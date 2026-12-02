@@ -14,7 +14,7 @@ For board use only, not published. Every request is handled by the President or 
 | --- | --- |
 | See my information | Open the household in the admin. Send a plain summary of what's on file. Leave out board notes and logs |
 | Correct it | Edit the household record. Confirm back to them |
-| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. Their phone duty numbers are removed with the record. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
+| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. A board member's phone duty numbers are removed and their My phone settings go with the record. The pledge stays, and plain ids remain in the phone menu's version history and in the audit log. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
 | Delete my voicemails | See "Deleting a caller's voicemails" below. Confirm back |
 | Remove one household member | Use Remove member on the household page. Confirm back |
 | Remove a photo | Find it in the event's photos and delete it (unapprove is not enough). Check social media posts too. Confirm back |
@@ -24,6 +24,20 @@ For board use only, not published. Every request is handled by the President or 
 ### After every request
 
 Log the completion date. If anything couldn't be done (for example, a copy held by a service provider), tell the person plainly what remains and when it will be gone.
+
+## Before switching the phone line on (policy v3 goes live)
+
+Do all four, then switch "Phone line" on.
+
+1. **Everyone who can be rung has signed the current pledge:** each duty-number owner, each backup, and whoever holds the
+   fallback number (`TWILIO_FALLBACK_NUMBER`). The site cannot check the fallback number's holder, and today's fixed menu
+   and the fallback do **not** check the pledge at all.
+2. **The New phone menu switch is ON with an approved version.** Otherwise do step 1 by hand for every number in
+   `phone.routing` (every number listed on Settings → Phone). The Privacy Policy also describes backups, options that
+   play a message and limits on repeat calls, which only the new menu does.
+3. **The privacy date is the deploy day** (`LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts`, set before the
+   deploy). After switching on, `/privacy` shows "Available since …" in English and "Disponible desde …" in Spanish.
+4. **Twilio recording protection is on:** "Enforce HTTP Auth on Media URLs" in the console's Voice settings.
 
 ## Where each step is in the admin (as built)
 
@@ -48,14 +62,16 @@ Voicemail is not linked to a household, so deleting a household does not delete 
 2. Admin → **Voicemail** → "Find a caller's messages": type their number (outside the US, with + and the country code)
    → **Find**. Repeat for every number they may have used.
 3. Messages left with the number hidden, or before `PHONE_DATA_KEY` was changed, are not found by number: look through
-   the list by date and play the ones that could be theirs.
+   the list by date and play the ones that could be theirs. Messages left while the line was closed are listed under
+   "Closed (all calls)".
 4. **Delete these** (or Delete on each). The site deletes at Twilio first. If it says the provider did not answer, the
    message is still there: try again later. Don't confirm until it is gone from the list.
 5. Remove the "New voicemail" emails if you wish: they hold only a link, no caller details.
 6. Call records (number, time, length) stay at Twilio for up to 1 year. If the person asks for those to go too, ask the
    developer to delete them through Twilio. This includes the call a board member made to return their message
-   (a callback): the phone provider's call log holds their number, even though our own record of that attempt carries
-   no number and, once the message is deleted, nothing that identifies them.
+   (a callback): callback attempts are in the same call log at Twilio, which holds their number, even though our own
+   record of that attempt carries no number and, once the message is deleted, nothing that identifies them. The
+   ring-limit rows hold no number: there is nothing to find or delete, and they leave on schedule within a year.
 7. Confirm back and log the request (date, type, done by; no health details).
 
 If a message must be kept (a complaint, an incident, a legal request), ask the attorney before day 29: the daily job
@@ -64,6 +80,8 @@ deletes it, and there is no "keep" button.
 ## Voicemail: day to day
 
 - Play, mark handled and delete in Admin → Voicemail. Every play, and every number shown, is recorded in the audit log.
+- Callbacks can be assigned only while both **Board calls from the website** and **Phone line** are on. While calls
+  from the website are off, nobody can dial one and no email goes out; what is already assigned stays.
 - To hand a return call to another board member, press **Assign callback** on the message and choose a person (only
   people on the board with the current pledge who speak the message's language are listed). They get an email that says
   only that a callback is waiting. They see the option's name, the language and a Call button: never the number, the

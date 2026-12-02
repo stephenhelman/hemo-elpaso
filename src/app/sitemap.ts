@@ -2,7 +2,7 @@ import { siteUrl } from "@/lib/site";
 import { registrationOpen } from "@/lib/registration";
 import { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
-import { LEGAL_EFFECTIVE_DATE } from "@/content/legal/meta";
+import { LEGAL_EFFECTIVE_DATES } from "@/content/legal/meta";
 
 // Built for each request: events and recaps are published without a deploy.
 export const dynamic = "force-dynamic";
@@ -11,6 +11,8 @@ const latest = (dates: (Date | null | undefined)[]): Date | undefined => {
   const times = dates.flatMap((d) => (d ? [d.getTime()] : []));
   return times.length ? new Date(Math.max(...times)) : undefined;
 };
+
+const legalDay = (iso: string) => new Date(`${iso}T00:00:00Z`);
 
 /** `lastModified` is only given where a real date is known; search engines ignore dates that aren't. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -34,7 +36,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entry("/scholarships"),
     entry("/get-involved"),
     entry("/contact"),
-    ...["/legal", "/privacy", "/terms", "/children"].map((path) => entry(path, new Date(`${LEGAL_EFFECTIVE_DATE}T00:00:00Z`))),
+    // each page has its own date; the index changes when any of them does
+    entry("/legal", latest(Object.values(LEGAL_EFFECTIVE_DATES).map(legalDay))),
+    entry("/privacy", legalDay(LEGAL_EFFECTIVE_DATES.privacy)),
+    entry("/terms", legalDay(LEGAL_EFFECTIVE_DATES.terms)),
+    entry("/children", legalDay(LEGAL_EFFECTIVE_DATES.children)),
     // Public sign-up page only while REGISTRATION_OPEN=true
     ...(registrationOpen() ? [entry("/register-info")] : []),
   ];
