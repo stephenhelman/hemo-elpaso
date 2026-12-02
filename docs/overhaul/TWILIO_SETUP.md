@@ -162,6 +162,14 @@ and when it reaches their voicemail. The spoken prompts add a small text-to-spee
 call). At these prices the
 $5 daily alert is about 4½ hours of browser calls or 3 hours of "Ring my phone".
 
+**The new menu with backups.** A call rings the person on duty, then up to 3 backups one at a time. An unanswered leg
+(ringing out) should not be billed; confirm on the console on the development subaccount. A leg that is answered and not
+accepted (a personal voicemail, or no key pressed) is billed from the moment it is answered, about a minute at the
+outbound rate: up to 4 per call, so about $0.056 at worst against $0.014 with one person (first-minute rounding as above).
+The hold line is under a cent. The caller's own leg can run up to about a minute longer. The limits (3 ringing calls per
+caller a day, 100 ring legs a day in all) cap what one caller or a flood can cost: 100 legs is at most about $1.40 a day
+if every one were answered and declined.
+
 ### Console steps (once, after the phone line is set up)
 
 Signed in as vicepresident@ (owner). The account must be upgraded and the number bought (steps above).

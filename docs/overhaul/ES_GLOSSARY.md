@@ -30,6 +30,8 @@ For board screens, board emails and phone prompts. They live in one file, `src/t
 | Check-ins | **Llegadas** (llegada) | registro de entrada, registros de asistencia |
 | Audit log | **Historial de actividad** | Registro de auditoría |
 | Voice | **usted**, sentence case | tú, Title Case |
+| Backup: a board member rung after the person on duty when that person does not take the call (phone menu) | **suplente**, suplentes | respaldo, reserva, sustituto |
+| The person on duty (phone line) | **quien está de guardia** | |
 
 ## Core terms
 

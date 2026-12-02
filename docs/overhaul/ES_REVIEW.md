@@ -2221,7 +2221,7 @@ In attendance tables, what someone attended as (patient, sponsor, volunteer) is 
 | `lib/phone/menu/notify.ts` | nobody / a former board member | nadie / una persona que ya no está en la junta |
 | `lib/phone/menu/notify.ts` | any time / hours that can’t be read | a cualquier hora / un horario que no se puede leer |
 | `lib/phone/menu/notify.ts` | (from today’s menu) | (del menú actual) |
-| `lib/phone/menu/notify.ts` | This is the new phone menu, which is not on the phone line yet. | Es el menú telefónico nuevo, que todavía no está en la línea telefónica. |
+| `lib/phone/menu/notify.ts` | **Replaced** (backfill amendment): see "Every phone-menu officer notice" below. The fixed line "This is the new phone menu, which is not on the phone line yet." is gone. | **Reemplazada**: véase «Every phone-menu officer notice» más abajo. Ya no existe la línea fija «Es el menú telefónico nuevo, que todavía no está en la línea telefónica.» |
 | `lib/phone/menu/notify.ts` | Phone test number changed | Cambió el número de prueba del teléfono |
 | `lib/phone/menu/notify.ts` | {actor} added the phone menu test number {number}. | {actor} agregó el número de prueba del menú telefónico {número}. |
 | `lib/phone/menu/notify.ts` | {actor} removed the phone menu test number {number}. | {actor} quitó el número de prueba del menú telefónico {número}. |
@@ -2520,7 +2520,7 @@ Reused unchanged (already reviewed): `welcome`, `emergency`, `menu_language`, `i
 | … It becomes the newest approved version. If the New phone menu switch is on, the next call plays it. | … Pasa a ser la versión aprobada más reciente. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
 | Approved. If the New phone menu switch is on, the next call plays it. | Aprobada. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
 | … Nobody approves this. If the New phone menu switch is on, the next call plays it. | … Nadie aprueba esto. Si el interruptor «Nuevo menú telefónico» está activado, la siguiente llamada la reproduce. |
-| Officer emails (submit, approve, go back): If the New phone menu switch (Settings → Phone) is on, the next call plays the newest approved version. If it is off, callers hear no change: the line still uses today’s menu. | Correos a los directivos: Si el interruptor «Nuevo menú telefónico» (Configuración → Teléfono) está activado, la siguiente llamada reproduce la versión aprobada más reciente. Si está desactivado, quienes llaman no notan ningún cambio: la línea sigue con el menú actual. |
+| Officer emails (submit, approve, go back): **replaced** by the two lines under "Every phone-menu officer notice" below. | Correos a los directivos: **reemplazado** por las dos líneas de «Every phone-menu officer notice», más abajo. |
 
 ### Officer notices for the switch (`lib/phone/menu-v2.ts`, all four officers, English then Spanish in one message)
 
@@ -2530,3 +2530,63 @@ Reused unchanged (already reviewed): `welcome`, `emergency`, `menu_language`, `i
 | {name} switched on the New phone menu (version {n} is playing). New calls hear the newest approved menu, and a newly approved version plays on the next call. | {name} activó el nuevo menú telefónico (se reproduce la versión {n}). Las llamadas nuevas oyen el menú aprobado más reciente, y una versión recién aprobada se reproduce en la siguiente llamada. |
 | {name} switched off the New phone menu. New calls hear today’s menu again. A call already in progress finishes on the menu it started with. | {name} desactivó el nuevo menú telefónico. Las llamadas nuevas vuelven a oír el menú actual. Una llamada en curso termina con el menú con el que empezó. |
 
+
+
+## Backfill: backups and ring limits (`feat/phone-backfill`)
+
+### Spoken (`lib/phone/prompts.ts`), said to the caller ONCE when backups are tried
+
+| Prompt | English | Spanish |
+| --- | --- | --- |
+| `backup_hold` | Please stay on the line while we try to reach someone. | Por favor, permanezca en la línea mientras intentamos comunicarle con alguien. |
+
+### Editor: backups (`translation/phoneMenuEdit.ts`, Settings → Phone → Phone menu → Edit)
+
+| English | Spanish |
+| --- | --- |
+| Backups | Suplentes |
+| Rung one at a time, after the person on duty, when they don’t take the call: up to 3 in one call, starting from a different person each time. Only people who have chosen this language on My phone can be listed. Each is rung on their own number from My phone, and only while they are available and within their own hours. | Reciben la llamada uno a la vez, después de quien está de guardia, cuando no la contesta: hasta 3 en una llamada, empezando cada vez por una persona distinta. Solo se pueden anotar personas que hayan elegido este idioma en Mi teléfono. A cada una le suena el número que eligió en Mi teléfono, y solo si está disponible y dentro de su propio horario. |
+| No backups. / {count} of {max} / Choose a person / Add / Remove / Save backups | Sin suplentes. / {count} de {max} / Elija una persona / Agregar / Quitar / Guardar suplentes |
+| Rung on {number} / no verified number | Suena en {number} / sin número verificado |
+| On duty for this line, so skipped as a backup. Remove them here or change who answers. | Está de guardia en esta línea, así que no se le llama como suplente. Quítela aquí o cambie quién atiende. |
+| Has not chosen this language on My phone, so skipped. | No ha elegido este idioma en Mi teléfono, así que no se le llama. |
+| No longer on the board. / Has not signed the pledge. / Has no verified number. / Has not chosen a language on My phone. / “Available for calls” is off right now. / Outside their own hours right now. | Ya no está en la junta. / No ha firmado el compromiso. / No tiene un número verificado. / No ha elegido un idioma en Mi teléfono. / “Disponible para llamadas” está desactivado ahora. / Fuera de su propio horario ahora. |
+| The saved list can’t be read, so this line has no backups. Save a list to replace it. | No se puede leer la lista guardada, así que esta línea no tiene suplentes. Guarde una lista para reemplazarla. |
+| That person is a backup for this line and language. Take them off the backups first. | Esa persona es suplente de esta línea e idioma. Quítela primero de los suplentes. |
+| The person on duty for this line can’t also be one of its backups. | Quien está de guardia en esta línea no puede ser también suplente. |
+| At most 6 backups can be listed. / Each person can be listed once. / Only people on the board can be backups. | Se pueden anotar 6 suplentes como máximo. / Cada persona se puede anotar una sola vez. / Solo las personas de la junta pueden ser suplentes. |
+
+### Preflight panel (`translation/phoneMenuV2.ts`)
+
+| English | Spanish |
+| --- | --- |
+| Backups, rung in turn if the person on duty doesn’t take the call | Suplentes, que reciben la llamada por turno si quien está de guardia no la contesta |
+| On duty for this line, so not used as a backup. | Está de guardia en esta línea, así que no se usa como suplente. |
+| The saved backup list can’t be read, so this line has none. | No se puede leer la lista guardada de suplentes, así que esta línea no tiene. |
+| Ring limits, last 24 hours | Límites de llamadas, últimas 24 horas |
+| {calls} calls rang someone, using {legs} of {max} ring legs. | {calls} llamadas sonaron a alguien, con {legs} de {max} intentos de timbre. |
+| {count} caller(s) at their limit of calls that ring. | {count} persona(s) que llaman llegaron a su límite de llamadas que suenan. |
+| Hidden and unknown callers have reached their shared limit. | Quienes llaman con número oculto o desconocido llegaron a su límite compartido. |
+| A call over a limit is not rung: the caller goes straight to voicemail. Counts only; no numbers are kept. | Una llamada que pasa de un límite no suena: va directo al mensaje de voz. Solo se guardan conteos, nunca números. |
+
+### My phone (`translation/myPhone.ts`), the ring number's help text
+
+| English | Spanish |
+| --- | --- |
+| Used for “Ring my phone” and when you’re called as a backup. Duty calls ring the number assigned on Settings → Phone. | Se usa para “Llamar a mi teléfono” y cuando le llaman como suplente. Las llamadas de guardia suenan en el número asignado en Configuración → Teléfono. |
+
+### Officer notice when backups change (`lib/phone/menu/notify.ts`, all four officers, English then Spanish)
+
+| English | Spanish |
+| --- | --- |
+| New phone menu: backups changed (subject) | Menú telefónico nuevo: cambiaron los suplentes |
+| {name} changed the backups for “{label}” ({side}): from {names} to {names}. Backups are rung in turn, one at a time, when the person on duty does not take the call. | {name} cambió los suplentes de “{label}” ({side}): de {nombres} a {nombres}. Los suplentes reciben la llamada por turno, uno a la vez, cuando quien está de guardia no la contesta. |
+
+### Every phone-menu officer notice: what the switch does now (`lib/phone/menu/notify.ts`)
+
+Added to the end of EVERY phone-menu notice: duty, hours, backups, submit, approve, reject, go back. Chosen when the email is built, from the New phone menu switch (on only if a version the line can play exists). If the switch can't be read, no line is added.
+
+| When | English | Spanish |
+| --- | --- | --- |
+| Switch off | The phone line still plays today's menu; this takes effect when the New phone menu switch is turned on. | La línea telefónica sigue con el menú actual; esto se aplica cuando se active el interruptor «Nuevo menú telefónico». |
+| Switch on | The phone line plays the new menu: this applies from the next call. | La línea telefónica reproduce el menú nuevo: esto se aplica desde la próxima llamada. |

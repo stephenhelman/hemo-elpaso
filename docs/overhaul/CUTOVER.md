@@ -117,9 +117,11 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 ### Before the new phone menu is switched on (phase 4, `feat/phone-menu-runtime`)
 
 > **HARD GATE: the New phone menu switch stays OFF in production until the backfill (phase 5, `feat/phone-backfill`)
-> has shipped.** The Privacy Policy says a call may ring several board members in turn. Until backfill exists the new menu
-> rings one person, so switching it on early makes that sentence untrue. Do not switch it on in production for a test,
-> either: test with a draft test call (Settings → Phone → Phone menu → Edit) or on the development subaccount.
+> has been merged, deployed, AND passed the three-phone test on the development subaccount** ("Backups and ring limits"
+> below, ticked by a person). The Privacy Policy says a call may ring several board members in turn; backfill is what makes
+> that sentence true: the person on duty, then up to three backups one at a time, then voicemail. Merging is not enough.
+> Do not switch it on in production for a test, either: test with a draft test call (Settings → Phone → Phone menu → Edit)
+> or on the development subaccount.
 
 Version 1 of the new menu was made from today's menu by a database change; no person approved or checked it
 (`PHONE_AUDIT.md`, section 10). On Settings → Phone → Phone menu:
@@ -142,6 +144,27 @@ Version 1 of the new menu was made from today's menu by a database change; no pe
       President who is also Vice President is refused, so this needs two different people.
 - [ ] The Voicemail list shows labels from the version each message used; a message from before the switch still shows
       "2 · Spanish" style labels.
+
+**Backups and ring limits (phase 5).** Set up before the switch goes on; the three-phone test is the last box.
+
+- [ ] **Backups.** Settings → Phone → Phone menu → Edit → "Who answers the new menu": for every ring line and EACH language,
+      add 1 to 3 backups (up to 6 may be listed; three are rung in a call, starting from a different one each time).
+      Only people tagged with that language on My phone can be listed. The person on duty can't also be a backup (the
+      page refuses it, and refuses a duty swap that would do it). Saving emails the four officers.
+- [ ] **Each backup is ready.** On the Phone menu page, the preflight panel lists every backup under its line, with "Would
+      ring now" or the reason. Each person has a signed pledge, a verified number, "available for calls" on and their own
+      hours set, and has chosen **their own ring number** on Admin → My phone: a backup is rung on that number, while duty
+      calls ring the number assigned on Settings → Phone. A backup who is "Outside their own hours" at night is normal.
+- [ ] **No line is left with nobody.** A line shows "Needs fixing" only when its duty person never could ring AND no
+      backup ever could. Check both languages.
+- [ ] **Ring limits** are known to the board: one caller can make the phones ring 3 times in 24 hours, hidden numbers
+      share 10 a day, and all callers together 100 ring legs a day. A call over a limit goes straight to voicemail. Today's
+      counts are on the preflight panel (counts only, no numbers). The limits are constants in `lib/phone/ring-limits.ts`.
+- [ ] **The board knows the wait:** the caller hears ringing for the person on duty (20 s), then once "Please stay on the
+      line while we try to reach someone", then each backup for up to 15 s, about 65 s in all, then voicemail. Late in the wait a backup is not started if it would ring for less than 8 s. A leg that
+      has begun is never cut off, so a backup who answers and takes a while to press 1 can make it longer.
+- [ ] **Spanish review** of the new line `backup_hold` and the new editor and preflight words (`ES_REVIEW.md`).
+- [ ] **The three-phone test passed on the development subaccount** (the checklist below, "Three phones").
 
 **Switching on and off.** admin@ only: Settings → Phone → **New phone menu** → Switch on / Switch off. It is not a feature
 toggle and has no Privacy Policy text. Switching on is refused if no approved version the line can play exists; the
@@ -181,7 +204,29 @@ failure is a reason not to switch on in production.
 - [ ] A mid-call approval or "go back": a call that began before it keeps playing its own version; the next call plays the
       new one.
 - [ ] The New phone menu switched off during a call: that call finishes; the next one hears today's menu.
-- [ ] Nobody is rung when it shouldn't: a person off the board, without the pledge or the language tag goes to voicemail.
+- [ ] Nobody is rung when it shouldn't: a person off the board, without the pledge or the language tag goes to voicemail
+      (or, now, to that line's backups).
+
+**Three phones (development subaccount, switch ON; the caller's phone plus three: duty, backup 1, backup 2).** Tick each.
+
+- [ ] All ring out: the caller hears ringing, then "Please stay on the line…" ONCE, then ringing again, then the voicemail
+      greeting; the message is tagged with the option and language. Console: three outbound legs, none of them billed
+      (unanswered legs are free; confirm the price shown).
+- [ ] The person on duty answers and presses 1: connected. Nobody else's phone rings.
+- [ ] Duty declines (any other key), then backup 1 answers and presses 1: connected. Duty's phone is not rung again.
+- [ ] Personal voicemail answers on TWO legs without pressing 1 (duty and backup 1), then backup 2 presses 1: connected,
+      and nothing was left in either personal voicemail.
+- [ ] Everyone declines: the caller reaches voicemail, with the option's own greeting; no leg is rung after three backups.
+- [ ] The caller hangs up in the middle of the chain: no later leg rings.
+- [ ] The gap between legs: about a second or less of silence; nothing is said between backups. Write down what you hear.
+- [ ] Ringback: the caller hears ringing during each leg, including the second and third. Write down any difference.
+- [ ] The person on duty has "available for calls" off: the caller hears the hold line and backup 1 rings at once.
+- [ ] A backup who is off, outside their hours, or without the pledge is skipped, not rung.
+- [ ] Rotation: five calls in a row that all reach tier 2 start with a different backup each time (in turn).
+- [ ] The per-caller limit: the same phone calls four times in a day and each time reaches a ring line; the FOURTH call goes
+      straight to voicemail with no ringing and no hold line. Another phone is not affected.
+- [ ] Spanish: the same, with the hold line in Spanish and Spanish-tagged backups.
+- [ ] Admin → Settings → Phone → preflight: today's counts have gone up by what you did; no number is shown anywhere.
 
 ### Then publish the number and remove the old one
 

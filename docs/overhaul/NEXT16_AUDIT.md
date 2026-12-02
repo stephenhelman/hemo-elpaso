@@ -66,6 +66,9 @@ react-hot-toast, react-hook-form, react-email, Vercel Analytics, Portable Text 3
 
 - Merge `fix/r2-dev-guard` and create `hoep-media-dev` (`docs/STORAGE.md`), so the photo and flyer checks run.
 - Record a green baseline: `npx tsc --noEmit`, `npm run build`, `npm run check:all` with nothing skipped.
+- **Lint baseline (recorded 2026-12-01, `main` at 4256990, before `feat/phone-backfill`): `npm run lint` reports 191
+  errors and 3 warnings.** Compare against these numbers after every step below; a step must not raise them. The count
+  is of `next lint` messages (`Error:` and `Warning:` lines), mostly unused imports and `any`. `next lint` is removed in Next 16 (step 5): record the same count from ESLint 9 before and after.
 - Vercel → Settings → General → Node.js Version: note it, plan for 22.x. *Not visible from the repo.*
 - In Vercel Analytics, look at iOS and Android versions. Next 16 supports **Chrome, Edge and Firefox 111+ and Safari
   16.4+**. Phones stuck below iOS 16.4 (iPhone 7 and older) may break. *The share among your families is not known.*
