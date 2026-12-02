@@ -110,4 +110,13 @@ export const prompts = (id: PromptId, langs: readonly VoiceLang[]): Line[] => la
 export const menuChoiceText = (line: string, key: number, lang: VoiceLang) => (lang === "es" ? `${line}, oprima ${key}.` : `${line}, press ${key}.`);
 export const menuScreenText = (phrase: string, lang: VoiceLang) => (lang === "es" ? `Llamada de ${ORG_NAME} ${phrase}.` : `A call from ${ORG_NAME}, ${phrase}.`);
 
+/**
+ * The closed switch's notice (./closed-call.ts): the end date is in the words, so this is composed, never recorded. The
+ * 911 line comes before it (the opening) and after it (the voicemail notices), so it is not repeated here.
+ */
+export const closedNoticeText = (spokenDate: string, lang: VoiceLang) =>
+  lang === "es"
+    ? `No atenderemos llamadas hasta el ${spokenDate}, inclusive. Para dejar un mensaje, permanezca en la línea.`
+    : `We are not taking calls through ${spokenDate}. To leave a message, stay on the line.`;
+
 export const menuLines = (): Line[] => [prompt("menu_events", "en"), prompt("menu_spanish", "es"), prompt("menu_officer", "en"), prompt("menu_officer", "es")];

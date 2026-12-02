@@ -122,7 +122,7 @@ test("validator: both languages, up to 5 options, ids unique, readable and not r
   has(changed((m) => { m.options = Array.from({ length: 6 }, (_, i) => ({ ...copy(m.options[0]), id: `o_${i}` })); }), "options", "option_count");
   assert.ok(checkMenu(changed((m) => { m.options = Array.from({ length: 5 }, (_, i) => ({ ...copy(m.options[0]), id: `o_${i}` })); }), "complete").ok);
   has(changed((m) => { m.options[1].id = "events"; }), "options.1.id", "duplicate_id");
-  for (const id of ["spanish", "Events", "1x", "", "a".repeat(25), 3]) has(changed((m) => { m.options[0].id = id; }), "options.0.id", "bad_id");
+  for (const id of ["spanish", "closed", "Events", "1x", "", "a".repeat(25), 3]) has(changed((m) => { m.options[0].id = id; }), "options.0.id", "bad_id");
   has(changed((m) => { m.options[0].type = "transfer"; }), "options.0", "shape");
   for (const bad of [null, [], "menu", {}, { schema: 2, options: [] }, { schema: 1, options: {} }]) assert.equal(checkMenu(bad, "draft").ok, false, JSON.stringify(bad));
 });
@@ -1476,4 +1476,14 @@ test("the live phone line uses none of this; versions are written in four module
   const users = walk("src").filter((f) => /readTestNumber|TEST_NUMBER_KEY/.test(code(f))).map((f) => f.replace("src/lib/phone/", "")).sort();
   assert.deepEqual(users, ["menu/lines.ts", "menu/test-call.ts", "menu/test-webhooks.ts", "menu/view.ts", "service.ts", "test-number-service.ts", "test-number.ts"]);
   assert.match(code("src/lib/phone/service.ts"), /\(await readTestNumber\(\)\)\?\.id === numberId\) return confirmTestNumber/);
+});
+
+test("no stored version or draft uses a reserved id ('spanish' marks today's Spanish voicemail, 'closed' the closed switch)", async () => {
+  const { RESERVED_IDS } = await import("../src/lib/phone/menu/definition");
+  assert.ok(RESERVED_IDS.includes("closed") && RESERVED_IDS.includes("spanish"));
+  const rows = await prisma.phoneMenuVersion.findMany({ select: { number: true, definition: true } });
+  for (const r of rows) {
+    const ids = ((r.definition as { options?: { id?: string }[] })?.options ?? []).map((o) => o.id ?? "");
+    for (const id of ids) assert.ok(!RESERVED_IDS.includes(id), `version ${r.number} uses ${id}`);
+  }
 });

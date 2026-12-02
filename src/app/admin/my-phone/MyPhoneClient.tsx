@@ -163,10 +163,11 @@ function Settings({ view, locale, busy, note, onSave }: { view: MyPhoneView; loc
 
       <div>
         <label className="block text-sm font-medium text-neutral-900" htmlFor="ring-number">{t.number}</label>
+        <p className="text-sm text-neutral-600" id="ring-number-help">{t.numberHelp}</p>
         {view.numbers.length === 0 ? (
           <p className="mt-1 text-sm text-neutral-600">{t.noNumbers}</p>
         ) : (
-          <select id="ring-number" className={`${input} mt-1 min-w-[16rem]`} value={numberId} onChange={(e) => setNumberId(e.target.value)}>
+          <select id="ring-number" aria-describedby="ring-number-help" className={`${input} mt-1 min-w-[16rem]`} value={numberId} onChange={(e) => setNumberId(e.target.value)}>
             <option value="">{t.newest}</option>
             {view.numbers.map((n) => <option key={n.id} value={n.id} disabled={!n.verified}>{n.masked}{n.verified ? "" : ` (${t.unverified})`}</option>)}
           </select>
