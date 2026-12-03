@@ -18,6 +18,9 @@
  *   - pending photos: the admin is given no public address; the image route redirects to a presigned one
  *   - flyer error reports: signed-in event managers only, small, rate limited, codes only in the log
  *   - without storage settings only the storage routes fail (503); pages still work
+ *   - targeted events: the President's requests page splits matching from not matching; nobody without canManageEvents
+ *     sees an online RSVP of a condition-targeted event (dashboard, events list, stats, attendance, and their exports,
+ *     which are built from the same page data) or opens the requests page or the offer route
  *   Storage settings here point nowhere (presigning is offline): this check never reaches a bucket.
  *   - a static scan: no server module calls or reads a value imported from a "use client" module (components as JSX only)
  */
@@ -52,6 +55,7 @@ const BASE = `http://localhost:${PORT}`;
 const tag = `adm${Date.now()}`;
 const domain = process.env.NEXT_PUBLIC_EMAIL_DOMAIN || "hemoelpaso.org";
 const patients: string[] = [];
+const events: string[] = [];
 const subs: string[] = [];
 let server: ChildProcess | null = null;
 let serverLog = "";
@@ -141,6 +145,7 @@ after(async () => {
   // pledges outlive their record, so they are removed by hand (one whose record is gone is found by the name)
   await prisma.confidentialityPledge.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { personName: { contains: tag } }] } });
   await prisma.emailLog.deleteMany({ where: { patientId: { in: patients } } });
+  await prisma.event.deleteMany({ where: { id: { in: events } } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.$disconnect();
 });
@@ -209,6 +214,65 @@ test("production build: a reviewer (Secretary) reaches the review page but not t
   const patient = await get(`/admin/patients/${houseId}`, secretary);
   assert.ok(patient.status >= 300 && patient.status < 400, `redirected away, got ${patient.status}`);
   assert.ok(!(await patient.text()).includes("hemophilia_b"));
+});
+
+// ── targeted events ──
+test("production build: a targeted event's online families are seen by the President only; the requests page splits matches", async () => {
+  const member = await boardPerson("BOARD_MEMBER_AT_LARGE");
+  const event = await prisma.event.create({
+    data: {
+      slug: `${tag}-target`, titleEn: `Target ${tag}`, titleEs: `Target ${tag}`, eventDate: new Date(Date.now() + 9 * 864e5), location: "Hall", createdBy: "check", status: "published",
+      targeting: { create: { targetConditions: ["hemophilia_a"], targetAgeGroups: [], targetInterests: [] } },
+    },
+  });
+  events.push(event.id);
+  const family = async (name: string, diagnoses: string[]) => {
+    const p = await prisma.patient.create({
+      data: { email: `${tag}.${name.toLowerCase()}@example.org`, role: "patient", source: "web", reviewStatus: "approved", familySize: 1, primaryDiagnoses: diagnoses, contactProfile: { create: { firstName: `${name}${tag}`, lastName: "Household" } } },
+    });
+    patients.push(p.id);
+    return p;
+  };
+  const attending = await family("Here", ["hemophilia_a"]), online = await family("Online", []);
+  const waitingMatch = await family("AskMatch", ["hemophilia_a"]), waitingOther = await family("AskOther", []);
+  for (const [p, attendanceType] of [[attending, "in_person"], [online, "virtual"]] as const) {
+    await prisma.rsvp.create({ data: { eventId: event.id, patientId: p.id, status: "confirmed", attendeeCount: 1, attendanceType, source: "request" } });
+    await prisma.checkIn.create({ data: { eventId: event.id, patientId: p.id, attendeeRole: "patient", sessionToken: randomUUID(), sessionExpiresAt: new Date(Date.now() + 864e5) } });
+  }
+  for (const p of [waitingMatch, waitingOther]) await prisma.rsvpRequest.create({ data: { eventId: event.id, patientId: p.id, source: "modal", status: "pending", selPrimary: true, selMemberIds: [], selGuests: 0, partySize: 1 } });
+
+  const page = async (path: string, cookie: string) => {
+    const res = await get(path, cookie);
+    const html = await res.text();
+    assert.equal(res.status, 200, `${path}: status ${res.status}\n${serverLog.slice(-1500)}`);
+    notBroken(html, path);
+    return html.replace(/\\"/g, '"').replace(/&#x27;/g, "'");
+  };
+  const count = (html: string) => Number(new RegExp(`"id":"${event.id}"[\\s\\S]*?"_count":\\{"rsvps":(\\d+)`).exec(html)?.[1]);
+  const name = (p: string) => `${p}${tag}`;
+
+  for (const [who, cookie, manages] of [["President", president, true], ["Secretary", secretary, false], ["Member at Large", member, false]] as const) {
+    const paths = ["/admin/dashboard", ...(who === "Member at Large" ? [] : [`/admin/events/${event.id}/stats`, "/admin/attendance"])];
+    for (const path of paths) {
+      const html = await page(path, cookie);
+      assert.ok(html.includes(name("Here")), `${who} ${path}: in person stays visible`);
+      assert.equal(html.includes(name("Online")), manages, `${who} ${path}: the online family`);
+      assert.ok(!html.includes(name("AskOther")) && !html.includes(name("AskMatch")), `${who} ${path}: open requests are nowhere here`);
+    }
+    assert.equal(count(await page("/admin/events", cookie)), manages ? 2 : 1, `${who}: the events list and its export count`);
+    if (who !== "Member at Large") assert.ok((await page(`/admin/events/${event.id}/stats`, cookie)).includes(`"totalRsvps":${manages ? 2 : 1}`), `${who}: stats total`);
+  }
+
+  const requests = await page(`/admin/events/${event.id}/requests`, president);
+  assert.ok(requests.includes("Matches this event (1)") && requests.includes("Doesn't match (1)"), "split and counted");
+  assert.ok(requests.includes("Turn on virtual attendance and add the Meet and YouTube links first."), "the offer is off: no switch");
+  for (const cookie of [secretary, member]) {
+    const res = await get(`/admin/events/${event.id}/requests`, cookie);
+    const html = await res.text();
+    assert.ok(!html.includes(name("AskOther")) && !html.includes("Doesn't match") && !html.includes("Doesn&#x27;t match"), "no request, no group");
+    const api = await fetch(`${BASE}/api/admin/events/${event.id}/requests/offer-virtual`, { method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ requestIds: ["x"] }) });
+    assert.equal(api.status, 403);
+  }
 });
 
 // ── phone ──

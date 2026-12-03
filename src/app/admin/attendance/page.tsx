@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import { getAdminWithPermissions } from "@/lib/permissions";
+import { visibleCheckIns } from "@/lib/rsvp/virtual-visibility";
 import { canSeeAttendeeContact } from "@/lib/attendee-contact";
 import { redirect } from "next/navigation";
 import AllAttendeesTable from "@/components/admin/AllAttendeesTable";
@@ -19,7 +20,9 @@ export default async function AllAttendeesPage() {
 
   // Emails and phones are only SELECTED for President/VP; for everyone else they never leave the database.
   const showContact = canSeeAttendeeContact(admin);
+  // the table, the totals and the CSV export all come from this list
   const checkIns = await prisma.checkIn.findMany({
+    where: await visibleCheckIns(admin.can),
     include: {
       event: { select: { id: true, titleEn: true, eventDate: true } },
       patient: { select: { id: true, ...(showContact ? { email: true } : {}), contactProfile: { select: { firstName: true, lastName: true, ...(showContact ? { phone: true } : {}) } } } },

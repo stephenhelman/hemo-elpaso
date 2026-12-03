@@ -4,7 +4,8 @@ import { ArrowLeft } from "lucide-react";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { isFeatureEnabled } from "@/lib/features";
-import { eligiblePeople, householdMatchesTargeting } from "@/lib/households/eligibility";
+import { eligiblePeople, householdMatchesTargeting, isTargetedEvent } from "@/lib/households/eligibility";
+import { virtualOfferReady } from "@/lib/rsvp/virtual-offer";
 import { confirmBlock, CONFIRM_BLOCK_TEXT } from "@/lib/rsvp/request-rules";
 import RequestsManager, { type RequestRow, type DecidedRow } from "@/components/admin/requests/RequestsManager";
 
@@ -45,6 +46,7 @@ export default async function EventRequestsPage({ params }: { params: { id: stri
       // A yes/no only: the diagnoses behind it never leave the server.
       matchesTargeting: householdMatchesTargeting(eligiblePeople(r.patient.primaryDiagnoses, r.patient.householdMembers), event.targeting),
       phoneOnly: !r.patient.email && !!r.patient.contactProfile?.phone,
+      noEmail: !r.patient.email,
       inPersonBlock: inPerson ? CONFIRM_BLOCK_TEXT[inPerson] : null,
       virtualBlock: virtual ? CONFIRM_BLOCK_TEXT[virtual] : null,
       canWaitlist: r.status === "pending",
@@ -68,6 +70,8 @@ export default async function EventRequestsPage({ params }: { params: { id: stri
         eventId={event.id} rows={rows} history={history}
         capacity={{ max: event.maxCapacity, taken: inPersonTaken, remaining }}
         virtual={{ enabled: event.virtualEnabled, recordingsOn }}
+        targeted={isTargetedEvent(event.targeting)}
+        offerReady={virtualOfferReady(event, recordingsOn)}
       />
     </div>
   );

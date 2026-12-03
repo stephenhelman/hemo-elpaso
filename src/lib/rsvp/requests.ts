@@ -137,7 +137,8 @@ export async function promoteWaitingRequests(householdId: string, actorId: strin
 }
 
 // ── board decisions ───────────────────────────────────────────────────────────────────────────────────────────
-export type ConfirmResult = { ok: true; rsvpId: string; invitationId: string } | { ok: false; code: ConfirmBlock | "NOT_FOUND" | "FAILED"; error: string; status: number };
+/** emailSent is set for a virtual offer only: the household is confirmed either way. */
+export type ConfirmResult = { ok: true; rsvpId: string; invitationId: string; emailSent?: boolean } | { ok: false; code: ConfirmBlock | "NOT_FOUND" | "FAILED"; error: string; status: number };
 
 /** Lock key so two board members confirming at once can't both take the last spots. */
 const lockEvent = (tx: Prisma.TransactionClient, eventId: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${eventId}))`;
@@ -147,7 +148,13 @@ const lockEvent = (tx: Prisma.TransactionClient, eventId: string) => tx.$execute
  * and ONE RSVP, then sends the matching confirmation (QR for in person, Meet + YouTube links for virtual).
  * In person is blocked at capacity (confirmed in-person spots only). Virtual needs the event's virtual option AND the "recordings" toggle.
  */
-export async function confirmRequest(params: { requestId: string; type: AttendanceType; adminId: string; /** tests only: the routes never set it */ recordingsOn?: boolean }): Promise<ConfirmResult> {
+export async function confirmRequest(params: {
+  requestId: string; type: AttendanceType; adminId: string;
+  /** A virtual offer to a household that doesn't match a targeted event (lib/rsvp/virtual-offer.ts decides who): the email carries the offer wording, and the audit row holds the request, the event and the outcome only. */
+  offer?: boolean;
+  /** tests only: the routes never set it */
+  recordingsOn?: boolean;
+}): Promise<ConfirmResult> {
   const recordingsOn = params.recordingsOn ?? (await isFeatureEnabled("recordings"));
   const claimed = await prisma.$transaction(async (tx) => {
     const req = await tx.rsvpRequest.findUnique({ where: { id: params.requestId }, include: { event: true, patient: { select: { reviewStatus: true } } } });
@@ -187,6 +194,7 @@ export async function confirmRequest(params: { requestId: string; type: Attendan
   const r = await rsvpYes({
     eventId: req.eventId, patientId: req.patientId, selection: sel, source: "request", actorId: params.adminId,
     attendanceType: params.type, boardOverride: true, ignoreDeadline: true, ignoreCapacity: true,
+    sendEmail: !params.offer, // an offer sends its own wording below
   });
   if (!r.ok) {
     // Undo the claim so the request can be decided again. A new invitation made by this call is removed; an old one is put back.
@@ -196,6 +204,16 @@ export async function confirmRequest(params: { requestId: string; type: Attendan
     return { ok: false, code: "FAILED", error: r.error, status: r.status };
   }
   await prisma.rsvpRequest.update({ where: { id: req.id }, data: { rsvpId: r.rsvpId } });
+  if (params.offer) {
+    const patient = await prisma.patient.findUnique({ where: { id: req.patientId }, select: EMAIL_SELECT });
+    const emailSent = !!patient && (await sendRequestEmail({ kind: "virtual", offer: true, patient, event: req.event, partySize: req.partySize, token: r.token ?? undefined, alsoSend: true }));
+    await audit({
+      actorType: "board", actorPatientId: params.adminId, action: AuditAction.RSVP_REQUEST_CONFIRMED, resourceType: "RsvpRequest", resourceId: req.id,
+      details: "RSVP request: virtual attendance offered",
+      changes: { eventId: req.eventId, requestId: req.id, outcome: emailSent ? "offered" : "offered_email_failed" },
+    });
+    return { ok: true, rsvpId: r.rsvpId, invitationId, emailSent };
+  }
   await audit({
     actorType: "board", actorPatientId: params.adminId, action: AuditAction.RSVP_REQUEST_CONFIRMED, resourceType: "RsvpRequest", resourceId: req.id,
     details: `RSVP request confirmed ${params.type}`,

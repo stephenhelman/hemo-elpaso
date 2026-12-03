@@ -53,6 +53,39 @@ Do all four, then switch "Phone line" on.
 
 Withdrawn contact consent blocks invitations and every other non-essential email (`src/lib/email/policy.ts`). RSVP confirmation and reminder emails for an RSVP the person keeps still go out unless the RSVP is cancelled.
 
+## Targeted events: sorting requests and offering virtual
+
+A targeted event has a target condition, a target age group, or both. It stays public and anyone may ask to attend.
+Families whose household matches attend in person; families who don't are offered online attendance instead of being
+declined. **President and Vice President only.** Don't tell other board members who matched or who didn't, and don't tell
+a family why.
+
+**Off for now.** Online attendance depends on the "recordings" feature, which is not built yet, so every offer button is
+disabled until it is turned on.
+
+**Before offering**, in the event's settings: turn on "Offer virtual attendance" and add both the Google Meet and the
+YouTube link.
+
+**Events → the event → RSVP requests** shows two groups with a count each. A household matches when any one person in it
+(the main contact, a child, or a confirmed adult) fits. With both a condition and an age group, the same person must fit
+both. A match covers the whole household.
+
+- **Matches this event:** confirm in person, as usual.
+- **Doesn't match:** "Offer virtual attendance" on one request, or tick several (or "Select all") and offer them
+  together. This confirms each family as online and emails them the links, in their language. The email says in-person
+  places are reserved for the families the meeting was planned for. It takes no seat.
+- A household still waiting for review can't be offered: approve it under Registrations review first.
+- **No email on file** ("No email: call to offer virtual"): call the family yourself. If they accept, use "Confirm
+  virtual" and give them the links by phone. They are **not** put on any call list.
+- If the page says an email did not send, the family is confirmed anyway: call them with the links.
+- Exceptions stay possible: "Confirm in person" works for any request. Decline is still there for duplicates and the like;
+  don't use "Not eligible for this event" for a family who could join online.
+
+**Who sees what.** Only the President and Vice President see the two groups and the requests. For events with a target
+**condition**, only they see who is attending online: those RSVPs are left out of the dashboard, the events list, event
+statistics, attendance and their exports for everyone else. In-person RSVPs and check-in names stay visible to board
+members as before. Each offer is logged with the request, the event and the outcome only.
+
 ## Deleting a caller's voicemails
 
 Voicemail is not linked to a household, so deleting a household does not delete it. The President or Vice President:

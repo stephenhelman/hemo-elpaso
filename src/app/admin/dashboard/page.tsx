@@ -2,6 +2,7 @@ import { PATIENT_ONLY } from "@/lib/patients/query";
 import { formatInSiteZone } from "@/lib/datetime";
 import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
+import { visibleCheckIns, visibleRsvps } from "@/lib/rsvp/virtual-visibility";
 import { prisma } from "@/lib/db";
 import { Users, Calendar, CheckCircle, TrendingUp } from "lucide-react";
 import Link from "next/link";
@@ -25,6 +26,9 @@ export default async function AdminDashboardPage() {
 
   // Fetch dashboard data
   const now = new Date();
+  // Online RSVPs to condition-targeted events are left out of every count and list below unless this person manages events.
+  const shown = visibleRsvps(admin.can);
+  const shownCheckIns = await visibleCheckIns(admin.can);
 
   // Total households (board-only and admin records are not households)
   const totalPatients = await prisma.patient.count({ where: PATIENT_ONLY });
@@ -51,7 +55,7 @@ export default async function AdminDashboardPage() {
     include: {
       _count: {
         select: {
-          rsvps: { where: { cancelledAt: null } },
+          rsvps: { where: { cancelledAt: null, ...shown } },
         },
       },
     },
@@ -61,6 +65,7 @@ export default async function AdminDashboardPage() {
   const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
   const recentRsvps = await prisma.rsvp.count({
     where: {
+      ...shown,
       cancelledAt: null,
       rsvpDate: {
         gte: sevenDaysAgo,
@@ -80,6 +85,7 @@ export default async function AdminDashboardPage() {
 
   const upcomingRsvps = await prisma.rsvp.count({
     where: {
+      ...shown,
       cancelledAt: null,
       event: {
         eventDate: {
@@ -107,9 +113,10 @@ export default async function AdminDashboardPage() {
     include: {
       _count: {
         select: {
-          rsvps: { where: { cancelledAt: null } },
+          rsvps: { where: { cancelledAt: null, ...shown } },
           checkIns: {
             where: {
+              ...shownCheckIns,
               attendeeRole: "patient", // Only count patients
             },
           },
@@ -133,7 +140,7 @@ export default async function AdminDashboardPage() {
 
   // Recent activity (last 10 RSVPs)
   const recentActivity = await prisma.rsvp.findMany({
-    where: { cancelledAt: null },
+    where: { cancelledAt: null, ...shown },
     take: 10,
     orderBy: {
       rsvpDate: "desc",

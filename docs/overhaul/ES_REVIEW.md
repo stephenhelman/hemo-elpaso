@@ -2674,3 +2674,35 @@ Voicemail page (President and Vice President), the Callbacks page, the call bar,
 | Call list: last call (`translation/callList.ts`) | Last call: {result}, {date} | Última llamada: {result}, {date} |
 | Call bar problem `no_pledge` (`translation/dialer.ts`) | Sign the confidentiality pledge under My phone, then try again. | Firme el compromiso de confidencialidad en Mi teléfono e intente de nuevo. |
 | Permissions page note (`lib/permission-rules.ts`) | Board members who aren’t officers can call only from the event call list, after signing the pledge. | Los miembros de la junta que no son directivos solo pueden llamar desde la lista de llamadas de eventos, después de firmar el compromiso. |
+
+## Targeted events: offering virtual attendance (feat/targeted-virtual-offer)
+
+**NEEDS REVIEW.** Written in usted. The English offer sentence is the approved wording.
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| Offer email, above the links (`messages/RsvpRequestEmail.tsx`) | In-person spots at this meeting are reserved for the families it was planned for. We'd love for you to join us online: | Los lugares en persona de esta reunión están reservados para las familias para quienes se planeó. Nos encantaría que nos acompañe en línea: |
+| Requests page: matching group (`translation/requestsPage.ts`) | Matches this event ({n}) | Corresponden a este evento ({n}) |
+| Requests page: matching note | In-person spots are for these families. | Los lugares en persona son para estas familias. |
+| Requests page: other group | Doesn't match ({n}) | No corresponden ({n}) |
+| Requests page: other note | Offer these families online attendance. The email never says why. | Ofrezca a estas familias participar en línea. El correo nunca dice el motivo. |
+| Requests page: button | Offer virtual attendance | Ofrecer asistencia virtual |
+| Requests page: bulk button | Offer virtual attendance to selected ({n}) | Ofrecer asistencia virtual a los seleccionados ({n}) |
+| Requests page: select all / one | Select all / Select {name} | Seleccionar todos / Seleccionar a {name} |
+| Requests page: not ready | Turn on virtual attendance and add the Meet and YouTube links first. | Primero active la asistencia virtual y agregue los enlaces de Meet y YouTube. |
+| Requests page: no email | No email: call to offer virtual | Sin correo: llame para ofrecer asistencia virtual |
+| Requests page: empty group | No requests here. | No hay solicitudes aquí. |
+| Requests page: offered | Virtual attendance offered to 1 family / {n} families | Se ofreció asistencia virtual a 1 familia / {n} familias |
+| Requests page: email failed | Confirmed online, but the email did not send: {n}. Call them with the links. | Confirmados en línea, pero el correo no se envió: {n}. Llámelos para darles los enlaces. |
+| Requests page: not offered | Not offered: {n}. Check these requests again. | No se ofreció: {n}. Revise de nuevo estas solicitudes. |
+| Requests page: error | Something went wrong | Algo salió mal |
+
+### Policy sentences for the next version (drafts, NOT published)
+
+Not in `privacy.ts` or `POLICY_V3_DRAFT.md`.
+
+| Topic | English | Spanish |
+| --- | --- | --- |
+| Targeted events | Some events are planned for particular households, for example households with a certain diagnosis or with children of certain ages. In-person places at these events are for the households they are planned for. Other households that ask to attend may be offered a way to join online instead. | Algunos eventos se planean para ciertos hogares, por ejemplo, hogares con un diagnóstico en particular o con menores de ciertas edades. Los lugares en persona de estos eventos son para los hogares para quienes se planearon. A otros hogares que pidan asistir se les podría ofrecer participar en línea. |
+| Who sees the match | Only the President and Vice President see whether a household matched an event. For events about a particular diagnosis, only they see who is joining online. | Solo la presidencia y la vicepresidencia ven si un hogar correspondía a un evento. En los eventos sobre un diagnóstico en particular, solo ellas ven quién participa en línea. |
+| Who sees attendance | Board members can see who says they will attend and who attends our events in person, including events for people with a particular condition. | Los miembros de la junta pueden ver quién dice que asistirá y quién asiste en persona a nuestros eventos, incluidos los eventos para personas con una condición en particular. |
