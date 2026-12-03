@@ -218,7 +218,7 @@ The site cannot tell that the person behind the account changed, so this step is
   officers included. A new pledge version means signing again.
 - Where: board members who don't manage events call from Admin → **Call list**: families to invite or confirm, with no
   phone numbers. The President and Vice President can also call from an event's invitation call list.
-- Events aimed at a condition, a severity or people with inhibitors are called only by the President or Vice President,
+- Events aimed at a condition are called only by the President or Vice President,
   because being on that list says something about a family's health. Draft and past events can't be called either.
 - Registration review calls: officers with review access only. They see contact details, never health information.
 - Call only from the site for HOEP business. It shows HOEP's number and records who called, when and the result. Calls are

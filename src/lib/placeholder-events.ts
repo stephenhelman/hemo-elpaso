@@ -17,7 +17,6 @@ export const placeholderEvents: Event[] = [
     status: "published",
     targeting: {
       targetConditions: ["hemophilia_a", "hemophilia_b"],
-      targetSeverity: ["moderate", "severe"],
       targetAgeGroups: ["adults", "teens"],
       targetInterests: ["education"],
     },
@@ -38,7 +37,6 @@ export const placeholderEvents: Event[] = [
     status: "published",
     targeting: {
       targetConditions: ["hemophilia_a", "hemophilia_b", "von_willebrand"],
-      targetSeverity: ["mild", "moderate", "severe"],
       targetAgeGroups: ["adults"],
       targetInterests: ["education", "social"],
     },
@@ -59,7 +57,6 @@ export const placeholderEvents: Event[] = [
     status: "published",
     targeting: {
       targetConditions: ["hemophilia_a", "hemophilia_b", "von_willebrand"],
-      targetSeverity: ["mild", "moderate", "severe"],
       targetAgeGroups: ["adults", "teens", "children"],
       targetInterests: ["social", "advocacy"],
     },
@@ -80,7 +77,6 @@ export const placeholderEvents: Event[] = [
     status: "published",
     targeting: {
       targetConditions: ["hemophilia_a", "hemophilia_b", "von_willebrand"],
-      targetSeverity: ["mild", "moderate", "severe"],
       targetAgeGroups: ["children", "teens"],
       targetInterests: ["education", "social"],
     },
@@ -100,7 +96,6 @@ export const placeholderEvents: Event[] = [
     status: "completed",
     targeting: {
       targetConditions: ["hemophilia_a", "hemophilia_b", "von_willebrand"],
-      targetSeverity: ["mild", "moderate", "severe"],
       targetAgeGroups: ["adults", "teens", "children"],
       targetInterests: ["social"],
     },
@@ -120,7 +115,6 @@ export const placeholderEvents: Event[] = [
     status: "completed",
     targeting: {
       targetConditions: ["von_willebrand"],
-      targetSeverity: ["mild", "moderate", "severe"],
       targetAgeGroups: ["adults"],
       targetInterests: ["education"],
     },

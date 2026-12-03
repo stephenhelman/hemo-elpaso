@@ -84,7 +84,7 @@ async function mkEvent(o: { maxCapacity?: number | null; allow?: boolean; virtua
       slug: `${tag}-e${n}`, titleEn: `Event ${n}`, titleEs: `Evento ${n}`, eventDate: new Date(Date.now() + 14 * 864e5), location: "Hall", status: "published",
       maxCapacity: o.maxCapacity ?? null, allowUninvitedRequests: o.allow ?? true, rsvpDeadline: o.deadline ?? null,
       virtualEnabled: o.virtual ?? false, meetUrl: o.virtual ? MEET : null, youtubeUrl: o.virtual ? YT : null,
-      ...(o.targetConditions ? { targeting: { create: { targetConditions: o.targetConditions, targetSeverity: [], targetAgeGroups: [], targetInterests: [] } } } : {}),
+      ...(o.targetConditions ? { targeting: { create: { targetConditions: o.targetConditions, targetAgeGroups: [], targetInterests: [] } } } : {}),
     },
   });
   events.push(e.id);

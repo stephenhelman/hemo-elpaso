@@ -48,7 +48,7 @@ Secretary and Treasurer had no screen to call events from).
 | `canUseDialer` | Assignable to any board role; admin@ still never. Default President, Vice President and Member at Large |
 | Pledge | Version 2 (covers making calls and call lists). Everyone who dials needs the current version, officers included; checked at the token, the start and before dialing |
 | Event calls | Admin → Call list: no phone number, no health field, no member to confirm. `canManageEvents` is unchanged and stays President and Vice President |
-| Which events | Without `canManageEvents`: published, not ended, no condition, severity or inhibitor targeting (a targeted list would reveal a diagnosis) |
+| Which events | Without `canManageEvents`: published, not ended, no condition targeting (a targeted list would reveal a diagnosis). Severity and inhibitor targeting were removed (`fix/targeting-severity`): events target conditions and age groups only |
 | Verification calls | Officers (the four) with review access. Review access alone is not enough |
 | Callbacks | Unchanged: allowed by the assignment |
 | Separation of duties | Unchanged: admin@ grants the permission and can't dial or see the list |

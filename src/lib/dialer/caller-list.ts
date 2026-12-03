@@ -3,8 +3,8 @@
  * NO phone number, no health field and nobody to confirm. The existing invitation call list (canManageEvents) is separate.
  *
  *   with canManageEvents      any event (the President and Vice President may already see diagnoses)
- *   without it                published events that haven't ended and are not aimed at a condition, a severity or people
- *                             with inhibitors: being on a targeted event's list would say who has what
+ *   without it                published events that haven't ended and are not aimed at a condition: being on a targeted
+ *                             event's list would say who has what
  *
  * mayDialEvent is asked by the page, by startCall and again by the webhook just before dialing.
  */
@@ -15,6 +15,7 @@ import { phoneDialerOn } from "@/lib/phone/system";
 import { eventCallList, type CallListRow } from "@/lib/rsvp/call-list";
 import { eventHasEnded } from "@/lib/rsvp/window";
 import type { Permission } from "@/lib/permission-catalog";
+import { isDiagnosisTargeted } from "@/lib/review/rules";
 import { hasCurrentPledge, type DialerActor } from "./actor";
 import { resolveTarget } from "./target";
 
@@ -22,17 +23,17 @@ type Can = (p: Permission) => boolean;
 
 const EVENT = {
   id: true, titleEn: true, titleEs: true, status: true, eventDate: true, endDate: true,
-  targeting: { select: { targetConditions: true, targetSeverity: true, requireInhibitors: true } },
+  targeting: { select: { targetConditions: true } },
 } as const;
 interface EventRow {
   status: string;
   eventDate: Date;
   endDate: Date | null;
-  targeting: { targetConditions: string[]; targetSeverity: string[]; requireInhibitors: boolean | null } | null;
+  targeting: { targetConditions: string[] } | null;
 }
 
 const upcoming = (e: EventRow, now: Date) => e.status === "published" && !eventHasEnded(e, now);
-const untargeted = ({ targeting: t }: EventRow) => !t || (t.targetConditions.length === 0 && t.targetSeverity.length === 0 && !t.requireInhibitors);
+const untargeted = (e: EventRow) => !isDiagnosisTargeted(e.targeting);
 
 /** May this person make invitation and confirmation calls about this event? */
 export async function mayDialEvent(can: Can, eventId: string, now = new Date()): Promise<boolean> {

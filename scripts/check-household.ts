@@ -144,7 +144,7 @@ async function main() {
   // --- matching ---
   const ev = await prisma.event.create({
     data: { slug: tag, titleEn: "t", titleEs: "t", eventDate: new Date(Date.now() + 10 * day), location: "x", status: "published", language: "both",
-      targeting: { create: { targetConditions: ["hemophilia_a"], targetAgeGroups: ["6_12"], targetSeverity: [], targetInterests: [] } } },
+      targeting: { create: { targetConditions: ["hemophilia_a"], targetAgeGroups: ["6_12"], targetInterests: [] } } },
   });
   // household B: only Hemophilia A case is a PENDING adult (seeded directly, bypassing app rules)
   r = await post(reg.POST, base({ lastName: tag + "b", email: `delivered+${tag}e@resend.dev`, familySize: 2, members: [{ ...m0[0], diagnoses: [] }] }));

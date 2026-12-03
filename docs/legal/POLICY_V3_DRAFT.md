@@ -49,7 +49,7 @@ These go beyond the audit's draft, so that the policy says what the code does:
   The board makes sure whoever holds the fallback number has signed.
 - **Board calls about events:** any board role can be given the calling permission (President, Vice President and Member at
   Large by default). Without event management it gives a list with no phone numbers, only for events not aimed at a
-  condition, a severity or people with inhibitors. Everyone who calls has signed the current pledge (version 2). The
+  condition. Everyone who calls has signed the current pledge (version 2). The
   attorney question is `ATTORNEY_QUESTIONS.md` 39.
 - **Limits on repeat calls:** new menu only. The one-way code is cleared by the daily job once it is a day old (so up to 2
   days); the call id, count and time are deleted after a year.

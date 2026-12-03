@@ -137,7 +137,7 @@ than the backup are deleted after a day).
 | --- | --- |
 | Where | Admin → Call list (event calls, no numbers shown); Admin → Events → Invitations → Call list (President and Vice President); Admin → Registration review (list and household view, officers) |
 | Who | `canUseDialer`: President, Vice President and Member at Large by default; admin@ may give it to any board role (Settings → Permissions), never to itself. Each caller signs the current confidentiality pledge first. Verification calls: officers with review access only |
-| Which events | Without `canManageEvents`: published, not ended, and not aimed at a condition, severity or inhibitors |
+| Which events | Without `canManageEvents`: published, not ended, and not aimed at a condition |
 | Call from this device | The browser (microphone and speaker). Mute, keypad for phone menus, hang up |
 | Ring my phone | Offered only to someone with a verified duty number (Settings → Phone). Twilio rings that number from HOEP's, they press 1, then the family is dialed. Hang up on the phone |
 | Caller ID | HOEP's number on every leg. The family never sees the board member's number |

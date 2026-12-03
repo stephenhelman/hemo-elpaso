@@ -65,7 +65,6 @@ export async function PATCH(
         create: {
           eventId: updatedEvent.id,
           targetConditions: body.targetConditions,
-          targetSeverity: [],
           targetAgeGroups: ages ?? [],
           targetInterests: [],
         },
