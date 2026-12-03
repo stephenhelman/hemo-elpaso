@@ -45,7 +45,8 @@ async function stillAllowed(row: PhoneCall, deps: WebhookDeps): Promise<string |
   const actor = await loadActor(row.userId);
   if (!actor || !canDialFor(actor.can, isOfficer(actor), row.purpose as DialPurpose)) return null;
   if (!(await hasCurrentPledge(actor.id))) return null;
-  if (row.purpose !== "verification" && !(row.eventId && (await mayDialEvent(actor.can, row.eventId, deps.now)))) return null;
+  // only event calls have an event to check; a review or general call is allowed by the permission rule above
+  if ((row.purpose === "invitation" || row.purpose === "confirmation") && !(row.eventId && (await mayDialEvent(actor.can, row.eventId, deps.now)))) return null;
   if (!row.householdId) return null; // only a callback has none, and it is never allowed here (canDialFor)
   const target = await resolveTarget(row.householdId, row.memberId);
   return target.ok ? target.number : null;

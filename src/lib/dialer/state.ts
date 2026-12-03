@@ -10,7 +10,7 @@
  * "add party" step to the controller. Nothing about a party lives on the line, and nothing about the line on a party.
  * On the server a party is one phone_calls row, and its callSid is what a result is saved against.
  */
-import type { CallSummary, DialError, DialOutcome, DialPurpose, DialStatus, LineKind } from "./rules";
+import type { CallSummary, DialError, DialOutcome, DialPurpose, DialStatus, GeneralReason, LineKind } from "./rules";
 
 export interface CallTarget {
   /** Every purpose but a callback. */
@@ -22,6 +22,8 @@ export interface CallTarget {
   purpose: DialPurpose;
   /** invitation and confirmation only */
   eventId?: string;
+  /** general only: why the call is made. */
+  reason?: GeneralReason;
   /** For the screen. Never sent anywhere. */
   name: string;
 }
@@ -91,6 +93,6 @@ export const isFree = (s: DialerState): boolean => !s || (!isLive(s) && !s.parti
 
 /** A party rebuilt from the server's record (after the page was reloaded). */
 export const partyFromSummary = (key: string, c: CallSummary): Party => ({
-  ...newParty(key, { purpose: c.purpose, name: c.name, ...(c.householdId ? { householdId: c.householdId } : {}), ...(c.voicemailId ? { voicemailId: c.voicemailId } : {}), ...(c.memberId ? { memberId: c.memberId } : {}), ...(c.eventId ? { eventId: c.eventId } : {}) }),
+  ...newParty(key, { purpose: c.purpose, name: c.name, ...(c.householdId ? { householdId: c.householdId } : {}), ...(c.voicemailId ? { voicemailId: c.voicemailId } : {}), ...(c.memberId ? { memberId: c.memberId } : {}), ...(c.eventId ? { eventId: c.eventId } : {}), ...(c.reason ? { reason: c.reason } : {}) }),
   callId: c.callId, callSid: c.callSid, status: "ended", end: c.dialStatus ?? "ended", durationSeconds: c.durationSeconds, recordable: c.dialed && !c.outcome,
 });

@@ -1,5 +1,5 @@
 /** Words for the board dialer (components/dialer). Spanish is listed for review in docs/overhaul/ES_REVIEW.md. */
-import type { DialOutcome, DialPurpose } from "@/lib/dialer/rules";
+import type { DialOutcome, DialPurpose, GeneralReason } from "@/lib/dialer/rules";
 import type { EndReason, Problem } from "@/lib/dialer/state";
 import { TERMS } from "@/translation/terms";
 
@@ -16,6 +16,9 @@ export const dialerText = {
     ownHint: "Use your phone’s keypad for menus, and hang up on your phone.", checking: "Checking how the call ended…",
     howDidItGo: "How did it go?", save: "Save result", saving: "Saving…", skip: "Skip", saved: "Result saved",
     noMicRingMe: "You can use “Ring my phone” instead.",
+    generalTitle: "Call this family", generalReason: "Reason for the call", chooseReason: "Choose a reason…",
+    generalHint: "Calls the primary contact’s saved number from HOEP’s number. Save any change to the number first.",
+    generalHistory: "General calls", noResult: "No result saved",
   },
   es: {
     bar: "Barra de llamada", call: "Llamar", callHere: "Llamar desde este dispositivo", callAnyway: "Llamar de todos modos desde este dispositivo",
@@ -29,6 +32,9 @@ export const dialerText = {
     ownHint: "Use el teclado de su teléfono para los menús y cuelgue desde su teléfono.", checking: "Revisando cómo terminó la llamada…",
     howDidItGo: "¿Cómo le fue?", save: "Guardar resultado", saving: "Guardando…", skip: "Omitir", saved: "Resultado guardado",
     noMicRingMe: "Puede usar “Llamar a mi teléfono”.",
+    generalTitle: "Llamar a esta familia", generalReason: "Motivo de la llamada", chooseReason: "Elija un motivo…",
+    generalHint: "Llama desde el número de HOEP al número guardado de la persona de contacto principal. Si cambia el número, guárdelo antes.",
+    generalHistory: "Llamadas generales", noResult: "Sin resultado guardado",
   },
 } as const;
 
@@ -39,6 +45,14 @@ export const PURPOSE_TEXT: Record<DialPurpose, Both> = {
   confirmation: { en: "Confirmation call", es: "Llamada de confirmación" },
   verification: { en: "Registration review call", es: "Llamada de revisión de registro" },
   callback: { en: "Callback", es: "Devolución de llamada" },
+  general: { en: "Call to the family", es: "Llamada a la familia" },
+};
+
+export const REASON_TEXT: Record<GeneralReason, Both> = {
+  follow_up: { en: "Follow-up", es: "Seguimiento" },
+  registration: { en: "Registration question", es: "Pregunta sobre el registro" },
+  event_logistics: { en: "Event logistics", es: "Organización de un evento" },
+  other: { en: "Other", es: "Otro motivo" },
 };
 
 export const OUTCOME_TEXT: Record<DialOutcome, Both> = {

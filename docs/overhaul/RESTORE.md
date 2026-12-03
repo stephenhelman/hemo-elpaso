@@ -132,3 +132,16 @@ value (plus a `CHECK`, `phone_calls_target_check`, that keeps callback rows and 
 widened (`phone_calls_purpose_check`: the first three purposes; `phone_calls_event_check`: `("purpose" = 'verification') = ("eventId" IS NULL)`;
 `phone_calls_outcome_check`: as in `20261203120000_phone_dialer`). To undo the feature itself: `git revert -m 1 <merge>` of `feat/phone-callbacks`; assignments simply
 stop being usable (the columns are ignored).
+
+## General calls from the household record (`feat/dialer-household-call`)
+
+Migration `20261214120000_dialer_general_calls`: the column `phone_calls.reason` is additive; the replaced
+`phone_calls_purpose_check` and `phone_calls_outcome_check` are **not** (each now also allows the purpose "general"), and
+`phone_calls_reason_check` is new.
+
+To restore the earlier database rules: first `DELETE FROM phone_calls WHERE purpose = 'general';` (at most 1 year of
+records, no numbers or notes). Then drop `phone_calls_reason_check`, and put back the two CHECKs as migration
+`20261212120100_phone_callbacks_checks` defines them (`phone_calls_purpose_check` without "general";
+`phone_calls_outcome_check` with `"purpose" IN ('invitation', 'confirmation')`). The `reason` column stays, empty
+(rule 1: never drop). To undo the feature itself: `git revert -m 1 <merge>`; with the database rules left as they are,
+the old code works unchanged.

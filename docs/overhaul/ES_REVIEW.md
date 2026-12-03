@@ -2706,3 +2706,23 @@ Not in `privacy.ts` or `POLICY_V3_DRAFT.md`.
 | Targeted events | Some events are planned for particular households, for example households with a certain diagnosis or with children of certain ages. In-person places at these events are for the households they are planned for. Other households that ask to attend may be offered a way to join online instead. | Algunos eventos se planean para ciertos hogares, por ejemplo, hogares con un diagnóstico en particular o con menores de ciertas edades. Los lugares en persona de estos eventos son para los hogares para quienes se planearon. A otros hogares que pidan asistir se les podría ofrecer participar en línea. |
 | Who sees the match | Only the President and Vice President see whether a household matched an event. For events about a particular diagnosis, only they see who is joining online. | Solo la presidencia y la vicepresidencia ven si un hogar correspondía a un evento. En los eventos sobre un diagnóstico en particular, solo ellas ven quién participa en línea. |
 | Who sees attendance | Board members can see who says they will attend and who attends our events in person, including events for people with a particular condition. | Los miembros de la junta pueden ver quién dice que asistirá y quién asiste en persona a nuestros eventos, incluidos los eventos para personas con una condición en particular. |
+
+## General calls from the household record (feat/dialer-household-call)
+
+**NEEDS REVIEW.** Written in usted. All in `translation/dialer.ts`.
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| Call bar: purpose | Call to the family | Llamada a la familia |
+| Reason: `follow_up` | Follow-up | Seguimiento |
+| Reason: `registration` | Registration question | Pregunta sobre el registro |
+| Reason: `event_logistics` | Event logistics | Organización de un evento |
+| Reason: `other` | Other | Otro motivo |
+| Record page: title | Call this family | Llamar a esta familia |
+| Record page: picker | Reason for the call | Motivo de la llamada |
+| Record page: empty choice | Choose a reason… | Elija un motivo… |
+| Record page: hint | Calls the primary contact’s saved number from HOEP’s number. Save any change to the number first. | Llama desde el número de HOEP al número guardado de la persona de contacto principal. Si cambia el número, guárdelo antes. |
+| Record page: history | General calls | Llamadas generales |
+| Record page: no result | No result saved | Sin resultado guardado |
+| Policy, next version (draft, not published) | We keep who called, when, the general reason, such as a follow-up or a registration question, and the result, such as reached or left a message. | Anotamos quién llamó, cuándo, el motivo general, por ejemplo un seguimiento o una pregunta sobre el registro, y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje. |
+

@@ -2,6 +2,8 @@ import { addressAutocompleteEnabled } from "@/lib/address/server";
 import { emptyAddress } from "@/lib/address/draft";
 import { isUnstructuredAddress } from "@/lib/review/rules";
 import { loadReviewHistory } from "@/lib/review/history";
+import { generalCallHistory, generalCallState } from "@/lib/dialer/general";
+import GeneralCallPanel from "@/components/admin/patients/GeneralCallPanel";
 import ContactPrefsPanel from "@/components/admin/patients/ContactPrefsPanel";
 import ReviewStatusPanel from "@/components/admin/patients/ReviewStatusPanel";
 import { notFound, redirect } from "next/navigation";
@@ -53,6 +55,9 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
 
   // Every detail view is audit-logged (ids only).
   await auditPatient(admin.id, AuditAction.PATIENT_VIEWED, p.id, "Patient detail viewed");
+
+  // President and Vice President with the switch on; "hidden" for anyone else (no panel, no history read)
+  const call = await generalCallState(admin, p.id);
 
   const cur = currentConsents(p.consentRecords);
   const fmt = (d: Date) => formatNumericDateTime(d, locale);
@@ -117,6 +122,8 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
           )}
         </div>
       )}
+
+      {call.state !== "hidden" && <GeneralCallPanel locale={locale} householdId={p.id} call={call} history={await generalCallHistory(p.id)} />}
 
       <PatientForm
         addressAutocomplete={await addressAutocompleteEnabled()}
