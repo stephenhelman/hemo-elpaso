@@ -2726,3 +2726,11 @@ Not in `privacy.ts` or `POLICY_V3_DRAFT.md`.
 | Record page: no result | No result saved | Sin resultado guardado |
 | Policy, next version (draft, not published) | We keep who called, when, the general reason, such as a follow-up or a registration question, and the result, such as reached or left a message. | Anotamos quién llamó, cuándo, el motivo general, por ejemplo un seguimiento o una pregunta sobre el registro, y el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje. |
 
+## Invitations follow the household's answer (fix/invitation-follows-request)
+
+**NEEDS REVIEW.** Board screen, written in usted where it addresses anyone. Both in `translation/adminEvents.ts`.
+
+| Where | English | Spanish |
+| --- | --- | --- |
+| Invitations: adding a family that already answered | This family already answered for this event. | Esta familia ya respondió para este evento. |
+| Invitations: status | Requested | Solicitado |

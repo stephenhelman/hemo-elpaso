@@ -8,6 +8,7 @@ import { cancelRsvp, reissueCheckInToken, rsvpYes, type RsvpSource } from "./act
 import { activeHeadcount } from "./eligibility";
 import { parseSelection, selectableMembers, selectionTotal, type AttendeeSelection } from "./attendees";
 import { sendRequestEmail } from "./emails";
+import { invitationFor, mirrorAnswers } from "./answers";
 import {
   confirmBlock, decideRsvpPath, isDeclineReason, isOpen, mayResubmit, requestWindowOpen,
   type AttendanceType, type ConfirmBlock, type DeclineReason, type RequestSource,
@@ -44,7 +45,7 @@ export async function rsvpOrRequest(params: {
   const [event, patient, invitation, cutoff, active] = await Promise.all([
     prisma.event.findUnique({ where: { id: params.eventId } }),
     prisma.patient.findUnique({ where: { id: params.patientId }, select: EMAIL_SELECT }),
-    prisma.invitation.findUnique({ where: { eventId_patientId: { eventId: params.eventId, patientId: params.patientId } }, select: { createdAt: true, status: true } }),
+    invitationFor(params.eventId, params.patientId),
     getGateCutoff(),
     prisma.rsvp.findFirst({ where: { eventId: params.eventId, patientId: params.patientId, cancelledAt: null }, select: { id: true } }),
   ]);
@@ -98,6 +99,7 @@ async function createRequest(i: { eventId: string; patientId: string; source: Re
       details: `RSVP request created (${i.source}, ${i.status})`,
       changes: { eventId: i.eventId, householdId: i.patientId, requestId: row.id, source: i.source, status: i.status, partySize: row.partySize },
     });
+    await mirrorAnswers(i.eventId, i.patientId);
     return row;
   } catch (e) {
     if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2002") return null; // the one-open-request index
@@ -175,7 +177,11 @@ export async function confirmRequest(params: {
       invitationId = existing.id;
       await tx.invitation.update({
         where: { id: existing.id },
-        data: { attendanceType: params.type, ...(existing.status === "removed" ? { status: "pending", origin: "request", removedAt: null, removedByBoardUserId: null, removalReason: null } : {}) },
+        data: {
+          attendanceType: params.type,
+          ...(existing.status === "removed" ? { status: "pending", origin: "request", removedAt: null, removedByBoardUserId: null, removalReason: null } : {}),
+          ...(existing.status === "requested" ? { status: "pending" } : {}), // rsvpYes below marks it rsvp_yes
+        },
       });
     } else {
       created = true;
@@ -246,6 +252,7 @@ export async function declineRequest(params: { requestId: string; reason: unknow
     data: { status: "declined", declineReason: params.reason, decidedByPatientId: params.adminId, decidedAt: new Date() },
   });
   if (r.count === 0) return { ok: false, error: "This request is already decided" };
+  await mirrorAnswers(req.eventId, req.patientId);
   await audit({
     actorType: "board", actorPatientId: params.adminId, action: AuditAction.RSVP_REQUEST_DECLINED, resourceType: "RsvpRequest", resourceId: req.id,
     details: "RSVP request declined", changes: { eventId: req.eventId, householdId: req.patientId, requestId: req.id, from: req.status, reasonCode: params.reason },
@@ -264,6 +271,7 @@ export async function withdrawRequest(params: { requestId: string; patientId: st
   if (isOpen(req.status)) {
     const r = await prisma.rsvpRequest.updateMany({ where: { id: req.id, status: { in: ["waiting_household_review", "pending", "waitlisted"] } }, data: { status: "withdrawn" } });
     if (r.count === 0) return { ok: false, error: "This request is already decided" };
+    await mirrorAnswers(req.eventId, req.patientId);
   } else if (req.status === "confirmed_in_person" || req.status === "confirmed_virtual") {
     if (!req.rsvpId) return { ok: false, error: "Nothing to cancel" };
     const c = await cancelRsvp({ rsvpId: req.rsvpId, actorId: params.patientId });

@@ -3,6 +3,7 @@ import { AuditAction } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { auditMany } from "@/lib/audit";
 import { generateToken, hashToken } from "@/lib/tokens";
+import { mirrorAnswers } from "@/lib/rsvp/answers";
 import { matchPatientsForEvent } from "./match";
 import type { MatchTrigger } from "./removal";
 
@@ -21,12 +22,21 @@ export interface GenerateContext {
  * The token stored here is a throwaway: the real token is minted at send time
  * (raw tokens exist only in email links).
  *
+ * The one exception: a household that already has an RSVP or a request gets a row that says so
+ * (lib/rsvp/answers), so it is never emailed an invitation.
+ *
  * Every invitation created here writes one INVITATION_MATCHED audit row (actorType "system", ids only).
  */
 export async function generateInvitations(
   eventId: string,
   ctx: GenerateContext = { trigger: "manual_regenerate", byBoardUserId: null },
 ): Promise<number> {
+  const added = await addMatches(eventId, ctx);
+  await mirrorAnswers(eventId);
+  return added;
+}
+
+async function addMatches(eventId: string, ctx: GenerateContext): Promise<number> {
   const m = await matchPatientsForEvent(eventId);
   if (!m) return 0;
   if (m.emailMatches.length === 0) return 0;

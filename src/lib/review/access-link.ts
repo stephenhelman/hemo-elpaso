@@ -12,6 +12,7 @@ import { hasHiddenChars } from "@/lib/email/hidden-chars";
 import { eventHasEnded } from "@/lib/rsvp/window";
 import RsvpAccessLinkEmail from "@/messages/RsvpAccessLinkEmail";
 import { decideRsvpPath } from "@/lib/rsvp/request-rules";
+import { invitationFor } from "@/lib/rsvp/answers";
 import { getGateCutoff } from "./service";
 
 /** "Email me an RSVP link" limits. Counted from audit rows, so they hold across serverless instances. */
@@ -73,7 +74,7 @@ export async function requestRsvpLink(input: { eventId: unknown; email: unknown;
   if (!p) { await log("unknown_email", null); return "unknown_email"; }
 
   const [invitation, cutoff] = await Promise.all([
-    prisma.invitation.findUnique({ where: { eventId_patientId: { eventId: event.id, patientId: p.id } }, select: { createdAt: true, status: true } }),
+    invitationFor(event.id, p.id),
     getGateCutoff(),
   ]);
   // Everyone registered gets the link (the RSVP page lets an invited, approved household RSVP and anyone else ask to attend).

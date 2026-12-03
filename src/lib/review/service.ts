@@ -4,6 +4,7 @@ import { audit } from "@/lib/audit";
 import { normalizeChange, parseCutoff, type RsvpDecision } from "./rules";
 import { decideRsvpPath } from "@/lib/rsvp/request-rules";
 import { promoteWaitingRequests } from "@/lib/rsvp/requests";
+import { invitationFor } from "@/lib/rsvp/answers";
 
 export const CUTOFF_KEY = "review_gate_cutoff";
 
@@ -17,7 +18,7 @@ export async function rsvpGate(eventId: string, patientId: string): Promise<Rsvp
   const [patient, event, invitation, cutoff] = await Promise.all([
     prisma.patient.findUnique({ where: { id: patientId }, select: { reviewStatus: true } }),
     prisma.event.findUnique({ where: { id: eventId }, select: { allowUninvitedRequests: true } }),
-    prisma.invitation.findUnique({ where: { eventId_patientId: { eventId, patientId } }, select: { createdAt: true, status: true } }),
+    invitationFor(eventId, patientId),
     getGateCutoff(),
   ]);
   const reviewStatus = patient?.reviewStatus ?? "pending_review";

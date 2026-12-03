@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { resolveSession } from "@/lib/identity/session";
 import { selectableMembers } from "@/lib/rsvp/attendees";
 import { decideRsvpPath, mayResubmit } from "@/lib/rsvp/request-rules";
+import { invitationFor } from "@/lib/rsvp/answers";
 import { getGateCutoff } from "./service";
 
 type Option = { id: string; label: string; relationship: string; ageGroup: string; status: string };
@@ -32,7 +33,7 @@ export async function eventRsvpView(eventId: string): Promise<EventRsvpView> {
 
   const [p, invitation, cutoff, last] = await Promise.all([
     prisma.patient.findUnique({ where: { id: householdId }, select: { reviewStatus: true, contactProfile: { select: { firstName: true } } } }),
-    prisma.invitation.findUnique({ where: { eventId_patientId: { eventId, patientId: householdId } }, select: { createdAt: true, status: true } }),
+    invitationFor(eventId, householdId),
     getGateCutoff(),
     prisma.rsvpRequest.findFirst({ where: { eventId, patientId: householdId }, orderBy: { createdAt: "desc" }, select: { status: true, declineReason: true } }),
   ]);

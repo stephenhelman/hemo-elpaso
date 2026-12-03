@@ -5,6 +5,7 @@ import { generateToken, hashToken } from "@/lib/tokens";
 import { currentConsents, PATIENT_ONLY } from "@/lib/patients/query";
 import { emailBlocker } from "@/lib/invitations/match";
 import { audit } from "@/lib/audit";
+import { householdAnswers } from "@/lib/rsvp/answers";
 import { AuditAction } from "@prisma/client";
 
 /** Add one patient to an event's invitation list (pending). Same eligibility as auto-matching. */
@@ -18,6 +19,8 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     include: { consentRecords: true },
   });
   if (!p) return NextResponse.json({ error: "Patient not found" }, { status: 404 });
+
+  if ((await householdAnswers(params.id, patientId)).size) return NextResponse.json({ error: "already_answered" }, { status: 409 });
 
   const blocker = emailBlocker({
     email: p.email,
