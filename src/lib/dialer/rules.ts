@@ -18,11 +18,17 @@ export const isLineKind = (v: unknown): v is LineKind => (LINE_KINDS as readonly
 
 /**
  * invitation / confirmation: an event's call list. verification: the registration review queue. callback: a voicemail's
- * return call, handed to a board member (lib/dialer/callback.ts); it needs an assignment, never a permission.
+ * return call, handed to a board member (lib/dialer/callback.ts); it needs an assignment, never a permission. general: the
+ * President or Vice President calls a household about anything else, from its record (lib/dialer/general.ts).
  */
-export const DIAL_PURPOSES = ["invitation", "confirmation", "verification", "callback"] as const;
+export const DIAL_PURPOSES = ["invitation", "confirmation", "verification", "callback", "general"] as const;
 export type DialPurpose = (typeof DIAL_PURPOSES)[number];
 export const isDialPurpose = (v: unknown): v is DialPurpose => (DIAL_PURPOSES as readonly unknown[]).includes(v);
+
+/** Why a general call is made: a code, never free text. */
+export const GENERAL_REASONS = ["follow_up", "registration", "event_logistics", "other"] as const;
+export type GeneralReason = (typeof GENERAL_REASONS)[number];
+export const isGeneralReason = (v: unknown): v is GeneralReason => (GENERAL_REASONS as readonly unknown[]).includes(v);
 
 export const VERIFICATION_OUTCOMES = ["REACHED_CONFIRMED", "NO_ANSWER", "WRONG_NUMBER", "CALLBACK_NEEDED"] as const;
 export type DialOutcome = (typeof CALL_OUTCOMES)[number] | (typeof VERIFICATION_OUTCOMES)[number];
@@ -32,7 +38,8 @@ export const isOutcomeFor = (purpose: DialPurpose, v: unknown): v is DialOutcome
 
 /**
  * May this person make this kind of call? Always the dialer permission. A review (verification) call also needs an officer
- * with review access. Invitation and confirmation calls are further limited by the event: mayDialEvent (./caller-list.ts).
+ * with review access. A general call needs an officer who manages households (canManageUsers is locked to the President
+ * and Vice President, so in practice those two). Invitation and confirmation calls are further limited by the event: mayDialEvent (./caller-list.ts).
  * The current confidentiality pledge is asked separately (./actor.ts), at the token, the start and before dialing.
  */
 export function canDialFor(can: (p: Permission) => boolean, officer: boolean, purpose: DialPurpose): boolean {
@@ -40,6 +47,7 @@ export function canDialFor(can: (p: Permission) => boolean, officer: boolean, pu
   // authorized by the assignment (lib/dialer/callback.ts callbackAccess), so no permission, held or not, ever allows it here.
   if (purpose === "callback") return false;
   if (!can("canUseDialer")) return false;
+  if (purpose === "general") return officer && can("canManageUsers");
   return purpose === "verification" ? officer && (can("canManageUsers") || can("canReviewRegistrations")) : true;
 }
 
@@ -115,6 +123,8 @@ export interface CallSummary {
   name: string;
   /** waiting: not dialed yet. calling: the family's phone is being rung. */
   stage: "waiting" | "calling" | "connected" | "ended";
+  /** General calls only. */
+  reason?: GeneralReason;
   /** The family's number was dialed, so a result can be recorded. */
   dialed: boolean;
   dialStatus: DialStatus | null;

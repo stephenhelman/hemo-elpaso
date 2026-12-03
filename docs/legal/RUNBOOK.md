@@ -253,6 +253,12 @@ The site cannot tell that the person behind the account changed, so this step is
   phone numbers. The President and Vice President can also call from an event's invitation call list.
 - Events aimed at a condition are called only by the President or Vice President,
   because being on that list says something about a family's health. Draft and past events can't be called either.
+- **From a household record** (President and Vice President): Patients → the household → "Call this family". Choose the
+  reason (follow-up, registration question, event logistics, other), then Call. It calls the **primary contact's** saved
+  number, so save any change to the number first. "Other" still means HOEP events and services: never fundraising and
+  never personal calls. If there is no button, the panel says why (no pledge, no contact consent, no usable number, or a
+  merged record); if there is no panel at all, calls from the website are switched off or you don't have the permission.
+  Past general calls are listed under it.
 - Registration review calls: officers with review access only. They see contact details, never health information.
 - Call only from the site for HOEP business. It shows HOEP's number and records who called, when and the result. Calls are
   not recorded; don't record them yourself.

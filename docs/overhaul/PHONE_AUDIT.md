@@ -29,7 +29,7 @@ These override anything in the audit below that says otherwise.
 
 | Topic | Decision |
 | --- | --- |
-| Entry points | The invitation call list and the registration review queue. No household-page button yet. |
+| Entry points | The invitation call list, the registration review queue and, since `feat/dialer-household-call`, the household record: the President and Vice President call the primary contact about anything else, with a reason code (follow-up, registration question, event logistics, other). Primary contact only; no event call log entry; the reason is kept on the call record, not in the audit log |
 | Ring my phone | A second way to call: the board member's verified duty number rings, press 1, then the family. Same result and logging. |
 | Consent | Contact consent must be a current yes, for every purpose, including confirmation calls. |
 | Calling hours | Warn outside 9 a.m. to 8 p.m. Mountain Time; never block. |

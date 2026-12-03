@@ -69,6 +69,15 @@ These go beyond the audit's draft, so that the policy says what the code does:
   above are both on. The counts planned include which event page an RSVP was sent from, by its web-address name, which
   the board writes: it must name no person or condition.
 
+## Next version (notes; not published text)
+
+- **General calls from a household record** (`feat/dialer-household-call`): the Calls from our board paragraph says we
+  keep who called, when and the result. Add the reason:
+  - EN: "We keep who called, when, the general reason, such as a follow-up or a registration question, and the result,
+    such as reached or left a message."
+  - ES: "Anotamos quién llamó, cuándo, el motivo general, por ejemplo un seguimiento o una pregunta sobre el registro, y
+    el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje."
+
 ## English (as published)
 
 **Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call, and the language and option you choose. Some options play a message instead of connecting you. Your call may ring several board members in turn; the first to accept it answers. We try the person on duty first, then up to three backups, one at a time, on their own phones. They see HOEP’s number, not yours, and your call connects only when they press 1. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone line is switched off, your call goes to one board member or you hear an automated notice, and no message is taken. If we close the line for a short time (up to 14 days), every call goes to voicemail until the date you hear at the start of your call.

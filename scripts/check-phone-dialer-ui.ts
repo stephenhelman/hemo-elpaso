@@ -1,6 +1,7 @@
 /**
  * The call bar. Run: npm run check:phone-dialer-ui   (offline: no database, no browser, no Twilio account)
  *  - rules: calling hours in El Paso time (warn, never block), outcomes by purpose, who may call from which screen
+ *  - general calls: who may, the reason the controller sends and the bar shows, the record page's panel
  *  - the call controller with stand-ins for the server, microphone and calling SDK: permission prompt first, mute, hang
  *    up, keypad, a dropped call, "Ring my phone", test mode, saving a result, coming back after a reload
  *  - the call bar draws each state in English and Spanish, and offers "Ring my phone" only with a verified number
@@ -18,7 +19,12 @@ import { CALL_HOURS, canDialFor, finalStatus, outcomesFor, outsideCallingHours, 
 import { DialerController, SETTLE_TRIES, type ApiResult, type DialerDeps, type LineEvents, type Microphone } from "../src/lib/dialer/controller";
 import { currentParty, idleLine, newParty, type CallTarget, type DialerSession } from "../src/lib/dialer/state";
 import CallBar, { type CallBarActions } from "../src/components/dialer/CallBar";
-import { END_TEXT, OUTCOME_TEXT, PROBLEM_TEXT, dialerText } from "../src/translation/dialer";
+import { END_TEXT, OUTCOME_TEXT, PROBLEM_TEXT, PURPOSE_TEXT, REASON_TEXT, dialerText } from "../src/translation/dialer";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import DialerProvider from "../src/components/dialer/DialerProvider";
+import GeneralCallPanel from "../src/components/admin/patients/GeneralCallPanel";
+import { GENERAL_REASONS, isGeneralReason } from "../src/lib/dialer/rules";
+import type { GeneralCallEntry, GeneralCallState } from "../src/lib/dialer/general";
 import type { Permission } from "../src/lib/permission-catalog";
 import { siteWallTimeToUtc } from "../src/lib/datetime";
 
@@ -313,6 +319,59 @@ test("the bar, after a call: the outcomes for that purpose; every end reason and
   assert.deepEqual(Object.keys(dialerText.en).sort(), Object.keys(dialerText.es).sort());
 });
 
+// ── general calls, from the household record ──────────────────────────────────────────────────────────────────
+test("general calls: an officer with canUseDialer and canManageUsers, nobody else; five results; four reasons", () => {
+  const can = (...p: Permission[]) => (x: Permission) => p.includes(x);
+  assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), true, "general"), true);
+  assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), false, "general"), false, "not an officer");
+  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations", "canManageEvents"), true, "general"), false, "no canManageUsers: Secretary, Treasurer");
+  assert.equal(canDialFor(can("canManageUsers"), true, "general"), false, "no dialer permission");
+  assert.equal(canDialFor(can("canUseDialer"), false, "general"), false, "a Member at Large");
+  assert.deepEqual([...outcomesFor("general")], [...outcomesFor("invitation")]);
+  assert.deepEqual([...GENERAL_REASONS], ["follow_up", "registration", "event_logistics", "other"]);
+  assert.ok(!isGeneralReason("") && !isGeneralReason("Other") && !isGeneralReason(null));
+});
+
+test("the controller sends the reason, and the bar shows it after the purpose", async () => {
+  const h = harness();
+  const target: CallTarget = { householdId: "h1", purpose: "general", reason: "follow_up", name: "Ana Prueba" };
+  h.c.choose(target);
+  await h.c.call("browser");
+  assert.equal(h.log[1], 'start {"householdId":"h1","purpose":"general","mode":"browser","reason":"follow_up"}');
+  for (const locale of ["en", "es"] as const) {
+    const bar = draw({ line: idleLine(), parties: [newParty("p1", target)], problem: null }, { locale });
+    assert.ok(bar.includes(`${PURPOSE_TEXT.general[locale]} · ${REASON_TEXT.follow_up[locale]}`), locale);
+  }
+});
+
+test("the record page's panel: a reason before Call; blocked and no-pledge say why; the history; nothing when hidden", () => {
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
+  const panel = (call: GeneralCallState, history: GeneralCallEntry[] = [], locale: "en" | "es" = "en") => renderToStaticMarkup(createElement(
+    AppRouterContext.Provider, { value: router },
+    createElement(DialerProvider, { enabled: true, ownPhone: null, locale, children: createElement(GeneralCallPanel, { locale, householdId: "h1", call, history }) }),
+  )).replace(/&#x27;/g, "'");
+  for (const locale of ["en", "es"] as const) {
+    const t = dialerText[locale];
+    const ready = panel({ state: "ready", name: "Ana Prueba" }, [], locale);
+    assert.ok(ready.includes(t.generalTitle) && ready.includes(t.generalReason) && ready.includes(t.chooseReason) && ready.includes(t.generalHint), locale);
+    for (const r of GENERAL_REASONS) assert.ok(ready.includes(`<option value="${r}">${REASON_TEXT[r][locale]}</option>`), r);
+    assert.match(ready, /<button[^>]*disabled=""[^>]*>/, "no reason yet: the button is off");
+    assert.ok(!ready.includes(t.generalHistory), "no history, no heading");
+
+    const history = panel({ state: "ready", name: "A" }, [
+      { at: "2026-12-01T18:00:00.000Z", by: "Pat Officer", reason: "registration", outcome: "REACHED", dialStatus: "completed", durationSeconds: 65 },
+      { at: "2026-11-30T18:00:00.000Z", by: null, reason: "other", outcome: null, dialStatus: "no_answer", durationSeconds: 0 },
+    ], locale);
+    for (const s of [t.generalHistory, "Pat Officer", REASON_TEXT.registration[locale], OUTCOME_TEXT.REACHED[locale], "1:05", t.noResult, END_TEXT.no_answer[locale]]) assert.ok(history.includes(s), `${locale}: ${s}`);
+
+    const blocked = panel({ state: "blocked", error: "no_consent" }, [], locale);
+    assert.ok(blocked.includes(PROBLEM_TEXT.no_consent[locale]) && !blocked.includes("<select") && !blocked.includes("<button"));
+    const unsigned = panel({ state: "no_pledge" }, [], locale);
+    assert.ok(unsigned.includes(PROBLEM_TEXT.no_pledge[locale]) && unsigned.includes('href="/admin/my-phone"') && !unsigned.includes("<select"));
+    assert.equal(panel({ state: "hidden" }, [], locale), "");
+  }
+});
+
 // ── what leaves the browser, and what the server reads ────────────────────────────────────────────────────────
 const walk = (d: string): string[] => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 const code = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|\s)\/\/[^\n]*/g, "$1");
@@ -336,9 +395,9 @@ test("reviewers never receive health information: the dialer's queries name no h
   }
 });
 
-test("the dialer is wired in these places and nowhere else: the two call lists, the review queue and the callbacks page", () => {
+test("the dialer is wired in these places and nowhere else: the two call lists, the review queue, the callbacks page and the household record", () => {
   const users = walk("src").filter((f) => f.endsWith(".tsx") && !f.startsWith("src/components/dialer") && /<CallButton\b/.test(readFileSync(f, "utf8"))).sort();
-  assert.deepEqual(users, ["src/app/admin/call-list/page.tsx", "src/app/admin/callbacks/CallbacksClient.tsx", "src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx"]);
+  assert.deepEqual(users, ["src/app/admin/call-list/page.tsx", "src/app/admin/callbacks/CallbacksClient.tsx", "src/app/admin/review/ReviewClient.tsx", "src/app/admin/review/[id]/ReviewHouseholdClient.tsx", "src/components/admin/invitations/InvitationsManager.tsx", "src/components/admin/patients/GeneralCallPanel.tsx"]);
   const layout = readFileSync("src/app/admin/layout.tsx", "utf8");
   assert.match(layout, /admin\.can\("canUseDialer"\) && \(await isFeatureEnabled\("phone_dialer"\)\)/);
   assert.match(layout, /ownPhone=\{duty \? maskNumber\(duty\) : null\}/, "only the masked number reaches the page");

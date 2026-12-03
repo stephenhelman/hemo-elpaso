@@ -7,14 +7,14 @@
  * Phone line:   ask the server to start the call, then follow it by asking the server how it is going.
  * Either way the server's record decides how the call ended and whether a result can be saved.
  */
-import type { CallSummary, DialError, DialOutcome, DialPurpose, LineKind } from "./rules";
+import type { CallSummary, DialError, DialOutcome, DialPurpose, GeneralReason, LineKind } from "./rules";
 import { RETRYABLE, currentParty, idleLine, isFree, isLive, newParty, partyFromSummary, updateParty, type CallTarget, type DialerSession, type DialerState, type EndReason, type Line, type Party, type Problem } from "./state";
 
 export type ApiResult<T> = ({ ok: true } & T) | { ok: false; error: DialError | "network" };
 
 export interface DialerApi {
   /** A callback names its voicemail (an id, never a number) instead of a household. */
-  start(body: { householdId?: string; voicemailId?: string; memberId?: string; purpose: string; eventId?: string; mode: LineKind }): Promise<ApiResult<{ callId: string; captured: boolean }>>;
+  start(body: { householdId?: string; voicemailId?: string; memberId?: string; purpose: string; eventId?: string; reason?: GeneralReason; mode: LineKind }): Promise<ApiResult<{ callId: string; captured: boolean }>>;
   /** `purpose` "callback" asks the callbacks routes (an assignment, not the dialer permission); omitted = the dialer's. */
   token(purpose?: DialPurpose): Promise<ApiResult<{ token: string | null }>>;
   summary(callId: string, purpose?: DialPurpose): Promise<ApiResult<{ call: CallSummary }>>;
@@ -119,6 +119,7 @@ export class DialerController {
       ...(target.householdId ? { householdId: target.householdId } : {}), ...(target.voicemailId ? { voicemailId: target.voicemailId } : {}),
       purpose: target.purpose, mode: kind,
       ...(target.memberId ? { memberId: target.memberId } : {}), ...(target.eventId ? { eventId: target.eventId } : {}),
+      ...(target.reason ? { reason: target.reason } : {}),
     });
     if (stale()) return;
     if (!started.ok) return this.giveUp(key, started.error);

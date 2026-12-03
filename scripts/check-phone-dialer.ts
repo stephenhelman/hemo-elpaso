@@ -11,6 +11,8 @@
  *  - browser calls and "Ring my phone" end to end with signed webhooks; checks are repeated before dialing
  *  - a result is saved only for your own call and that household, once; call list and review history
  *  - no health information for reviewers; no phone number in a record or the audit log
+ *  - general calls (from the household record): President and Vice President only, with a reason code, to the primary
+ *    contact; checked again before dialing; the reason never in the audit log
  *  - capture mode, retention (1 year) and household merges
  */
 import "./_load-env";
@@ -29,8 +31,9 @@ import { DEFAULT_MATRIX, ROLE_KEYS, type Matrix, type Permission } from "../src/
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { loadActor, dutyNumberFor, type DialerActor } from "../src/lib/dialer/actor";
 import { resolveTarget } from "../src/lib/dialer/target";
+import { generalCallHistory, generalCallState } from "../src/lib/dialer/general";
 import { callSummary, issueToken, saveOutcome, startCall } from "../src/lib/dialer/service";
-import { CALL_LIMIT, START_TTL_MS, twilioIdentity } from "../src/lib/dialer/rules";
+import { CALL_LIMIT, GENERAL_REASONS, START_TTL_MS, outcomesFor, twilioIdentity } from "../src/lib/dialer/rules";
 import { ROUTING_KEY } from "../src/lib/phone/store";
 import { emptyRouting } from "../src/lib/phone/definitions";
 import { phoneDialerOn } from "../src/lib/phone/system";
@@ -72,7 +75,7 @@ let cellsBefore: Cell[] = [];
 const placed: OutboundCall[] = [];
 const deps = { createCall: async (_c: unknown, call: OutboundCall) => { placed.push(call); return { sid: sid() }; } };
 
-async function boardMember(name: string, role: "PRESIDENT" | "SECRETARY" | "EVENTS_COORDINATOR" | "BOARD_MEMBER_AT_LARGE", patientRole = "board") {
+async function boardMember(name: string, role: "PRESIDENT" | "VICE_PRESIDENT" | "TREASURER" | "SECRETARY" | "EVENTS_COORDINATOR" | "BOARD_MEMBER_AT_LARGE", patientRole = "board") {
   const p = await prisma.patient.create({
     data: { email: `${tag}.${name}@hemoelpaso.org`, role: patientRole, source: "web", contactProfile: { create: { firstName: name, lastName: tag } }, boardRoles: { create: [{ role, assignedBy: "test" }] } },
   });
@@ -465,6 +468,165 @@ test("a household merge moves its dialer records; deleting a household deletes t
   assert.deepEqual((audit.changes as { phoneCalls: { moved: string[] } }).phoneCalls.moved, [mine.id]);
   await prisma.patient.delete({ where: { id: keep.id } });
   assert.equal(await prisma.phoneCall.count({ where: { id: mine.id } }), 0);
+});
+
+// ───────────────────────── general calls, from the household record ─────────────────────────
+const clearLimit = (userId: string) => prisma.appSetting.deleteMany({ where: { key: { startsWith: RATE_LIMIT_PREFIX, endsWith: userId } } });
+const REASON_VALUE = new RegExp(`"(${GENERAL_REASONS.join("|")})"`);
+let vicePresident = "";
+const theVicePresident = async () => (vicePresident ||= await boardMember("Vice", "VICE_PRESIDENT"));
+
+test("general calls: the President and Vice President, each reason, both ways; saved, in the history, never a number", async () => {
+  const vp = await theVicePresident();
+  const numbers: string[] = [];
+  for (const who of [president, vp]) {
+    await clearLimit(who);
+    await ownNumberFor(who);
+    const h = await household(`gen-${who.slice(0, 6)}`, { status: "approved" });
+    numbers.push(h.phone);
+    const state = await generalCallState(await actor(who), h.id);
+    assert.equal(state.state, "ready");
+    noNumber("the panel state", state, [h.phone]);
+    let i = 0;
+    for (const mode of ["browser", "phone"] as const) {
+      for (const reason of GENERAL_REASONS) {
+        const what = `${mode} ${reason}`;
+        const call = await dialThrough(who, { householdId: h.id, purpose: "general", reason }, mode);
+        noNumber(`${what}: start`, call.started, [h.phone]);
+        assert.ok(call.answer.text.includes(`>${h.phone}</Number>`) && call.answer.text.includes(`callerId="${HOEP}"`), what);
+        const summary = await callSummary(await actor(who), call.started.callId);
+        assert.ok(summary.ok && summary.call.purpose === "general" && summary.call.reason === reason && summary.call.eventId === null, what);
+        noNumber(`${what}: summary`, summary, [h.phone]);
+        await hit(doneRoute, `/api/twilio/voice/dialer/done?c=${call.started.callId}`, { CallSid: call.CallSid, DialCallStatus: "completed", DialCallDuration: "20" });
+        const outcome = outcomesFor("general")[i++ % outcomesFor("general").length];
+        assert.equal(errorOf(await saveOutcome(await actor(who), { callSid: call.CallSid, householdId: h.id, outcome })), "ok", what);
+        const row = await rowOf(call.started.callId);
+        assert.deepEqual([row.purpose, row.reason, row.outcome, row.eventId, row.memberId], ["general", reason, outcome, null, null], what);
+        noNumber(`${what}: call row`, row, [h.phone]);
+      }
+    }
+    assert.equal(await prisma.invitationCallLog.count({ where: { patientId: h.id } }), 0, "never the event call log");
+    const history = await generalCallHistory(h.id);
+    assert.equal(history.length, 8);
+    assert.deepEqual(Array.from(new Set(history.map((e) => e.reason))).sort(), [...GENERAL_REASONS].sort());
+    assert.ok(history.every((e) => e.by?.endsWith(tag) && e.outcome && e.dialStatus === "completed" && e.durationSeconds === 20));
+    assert.deepEqual(history.map((e) => e.at), history.map((e) => e.at).sort().reverse(), "newest first");
+    noNumber("the history", history, [h.phone]);
+    assert.ok(!/hemophilia|diagnos/i.test(JSON.stringify([state, history])));
+    assert.deepEqual(await loadReviewHistory(h.id), [], "not part of the review history");
+  }
+  const audits = await prisma.auditLog.findMany({ where: { patientId: { in: [president, vp] }, action: { in: ["PHONE_DIALER_CALL", "PHONE_DIALER_OUTCOME"] }, createdAt: { gte: startedAt } } });
+  const mine = audits.filter((a) => (a.changes as { purpose?: string }).purpose === "general");
+  assert.equal(mine.length, 32, "a start and a result for each call");
+  noNumber("audit rows", mine, numbers);
+  for (const a of mine) {
+    const text = `${a.details} ${JSON.stringify(a.changes)}`;
+    assert.ok(!REASON_VALUE.test(text) && !/reason/i.test(text), "the reason stays out of the audit log");
+  }
+});
+
+test("general calls are refused to everyone else, at the start and before dialing, even with the dialer permission", async () => {
+  const treasurer = await boardMember("Treas", "TREASURER");
+  const h = await household("gen-refused", { status: "approved" });
+  await setCell("SECRETARY", "canUseDialer", true);
+  await setCell("TREASURER", "canUseDialer", true);
+  try {
+    for (const who of [atLarge, secretary, treasurer, coordinator, adminAccount]) {
+      if ([atLarge, secretary, treasurer].includes(who)) assert.ok((await actor(who)).can("canUseDialer"));
+      assert.deepEqual(await generalCallState(await actor(who), h.id), { state: "hidden" });
+      assert.equal(errorOf(await startCall(await actor(who), { householdId: h.id, purpose: "general", reason: "other", mode: "browser" }, deps)), "forbidden");
+      // a row that exists anyway is never dialed
+      const row = await prisma.phoneCall.create({ data: { mode: "browser", userId: who, householdId: h.id, purpose: "general", reason: "other" } });
+      const x = await browserHit(row.id, who, sid());
+      assert.ok(!x.text.includes("<Dial") && !x.text.includes(digits(h.phone)));
+      assert.equal((await rowOf(row.id)).dialStatus, "refused");
+      assert.equal(errorOf(await callSummary(await actor(who), row.id)), "forbidden");
+      const own = sid();
+      const phone = await prisma.phoneCall.create({ data: { mode: "phone", userId: who, householdId: h.id, purpose: "general", reason: "other", callSid: own } });
+      assert.ok(!(await hit(connectRoute, `/api/twilio/voice/dialer/connect?c=${phone.id}`, { CallSid: own, Digits: "1" })).text.includes("<Dial"));
+    }
+  } finally {
+    await setCell("SECRETARY", "canUseDialer", false);
+    await prisma.rolePermission.deleteMany({ where: { role: { in: ["SECRETARY", "TREASURER"] }, permission: "canUseDialer" } });
+  }
+});
+
+test("a general call needs a listed reason and takes no event or member; the database holds the same rules", async () => {
+  await clearLimit(president);
+  const h = await household("gen-input", { status: "approved" });
+  const e = await event("gen-input");
+  const me = await actor(president);
+  const body = { householdId: h.id, purpose: "general", mode: "browser" };
+  for (const [why, extra] of [
+    ["no reason", {}], ["empty", { reason: "" }], ["unlisted", { reason: "fundraising" }], ["free text", { reason: "Follow-up" }],
+    ["an event", { reason: "other", eventId: e }], ["a member", { reason: "other", memberId: "m1" }],
+  ] as const) assert.equal(errorOf(await startCall(me, { ...body, ...extra }, deps)), "bad_request", why);
+  assert.equal(errorOf(await startCall(me, { householdId: h.id, purpose: "verification", mode: "browser", reason: "other" }, deps)), "bad_request", "a reason on a review call");
+  assert.equal(errorOf(await startCall(me, { householdId: h.id, purpose: "invitation", eventId: e, mode: "browser", reason: "other" }, deps)), "bad_request", "a reason on an event call");
+  assert.equal(await prisma.phoneCall.count({ where: { householdId: h.id } }), 0);
+
+  const data = { mode: "browser", userId: president, householdId: h.id };
+  await assert.rejects(prisma.phoneCall.create({ data: { ...data, purpose: "general" } }), /phone_calls_reason_check|check constraint/i, "no reason");
+  await assert.rejects(prisma.phoneCall.create({ data: { ...data, purpose: "general", reason: "fundraising" } }), /phone_calls_reason_check|check constraint/i, "unlisted");
+  await assert.rejects(prisma.phoneCall.create({ data: { ...data, purpose: "verification", reason: "other" } }), /phone_calls_reason_check|check constraint/i, "a reason elsewhere");
+  await assert.rejects(prisma.phoneCall.create({ data: { ...data, purpose: "general", reason: "other", eventId: e } }), /phone_calls_event_check|check constraint/i, "an event");
+  await assert.rejects(prisma.phoneCall.create({ data: { ...data, purpose: "general", reason: "other", outcome: "REACHED_CONFIRMED" } }), /phone_calls_outcome_check|check constraint/i, "a review result");
+});
+
+test("the household's consent and number decide the panel: each blocked state, and the start refuses the same way", async () => {
+  await clearLimit(president);
+  const me = await actor(president);
+  const cases = [
+    ["no_consent", await household("gen-noconsent", { consent: false })],
+    ["no_consent", await household("gen-neverasked", { consent: null })],
+    ["no_phone", await household("gen-nophone", { phone: null })],
+    ["bad_number", await household("gen-bad", { phone: "915-555-2199" })],
+  ] as const;
+  for (const [error, h] of cases) {
+    const state = await generalCallState(me, h.id);
+    assert.deepEqual(state, { state: "blocked", error });
+    assert.equal(errorOf(await startCall(me, { householdId: h.id, purpose: "general", reason: "other", mode: "browser" }, deps)), error);
+  }
+  const fine = await household("gen-states");
+  assert.deepEqual(await generalCallState(me, fine.id, { switchOn: async () => false }), { state: "hidden" }, "switched off: no panel");
+  await prisma.confidentialityPledge.updateMany({ where: { patientId: president }, data: { voidedAt: new Date() } });
+  try {
+    assert.deepEqual(await generalCallState(me, fine.id), { state: "no_pledge" });
+    assert.equal(errorOf(await startCall(me, { householdId: fine.id, purpose: "general", reason: "other", mode: "browser" }, deps)), "no_pledge");
+  } finally { await prisma.confidentialityPledge.deleteMany({ where: { patientId: president } }); await sign_pledge(president); }
+});
+
+test("a general call is checked again before dialing: pledge, switch, consent and role", async () => {
+  await clearLimit(president);
+  await ownNumberFor(president);
+  const changes: [string, (householdId: string) => Promise<unknown>, () => Promise<unknown>][] = [
+    ["pledge voided", () => prisma.confidentialityPledge.updateMany({ where: { patientId: president }, data: { voidedAt: new Date() } }), async () => { await prisma.confidentialityPledge.deleteMany({ where: { patientId: president } }); await sign_pledge(president); }],
+    ["switch off", () => setFlag("phone_dialer", false), () => setFlag("phone_dialer", true)],
+    ["consent withdrawn", (id) => prisma.consentRecord.create({ data: { patientId: id, type: "data_and_contact", granted: false, textVersion: "v3", method: "phone", createdAt: new Date(Date.now() + 1000) } }), async () => {}],
+  ];
+  let n = 0;
+  for (const mode of ["browser", "phone"] as const) {
+    for (const [why, change, undo] of changes) {
+      const h = await household(`gen-late-${n++}`);
+      try {
+        const call = await dialThrough(president, { householdId: h.id, purpose: "general", reason: "follow_up" }, mode, () => change(h.id));
+        assert.ok(!call.answer.text.includes("<Dial") && !call.answer.text.includes(digits(h.phone)), `${why} ${mode}`);
+        const row = await rowOf(call.started.callId);
+        assert.deepEqual([row.dialStatus, row.dialedAt], ["refused", null], `${why} ${mode}`);
+      } finally { await undo(); }
+    }
+    // the role removed after the start (a Vice President made for this, so the others keep theirs)
+    const leaving = await boardMember(`Leaving-${mode}`, "VICE_PRESIDENT");
+    await ownNumberFor(leaving);
+    const h = await household(`gen-late-${n++}`);
+    const call = await dialThrough(leaving, { householdId: h.id, purpose: "general", reason: "follow_up" }, mode, async () => {
+      const role = await prisma.boardRole.findFirstOrThrow({ where: { patientId: leaving, active: true } });
+      assert.ok((await removeBoardRole({ roleId: role.id, admin: { id: adminAccount, email: "admin" } })).ok);
+    });
+    assert.ok(!call.answer.text.includes("<Dial"), `role removed ${mode}`);
+    assert.deepEqual([(await rowOf(call.started.callId)).dialStatus, (await rowOf(call.started.callId)).dialedAt], ["refused", null], `role removed ${mode}`);
+    await ownNumberFor(president);
+  }
 });
 
 // ───────────────────────── board members who aren't officers ─────────────────────────

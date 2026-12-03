@@ -3,8 +3,9 @@
  * its result. The provider's webhooks are ./webhooks.ts.
  *
  * Every call has one phone_calls row, owned by the person who started it. A start checks, in this order: the permission
- * for this kind of call, the phone_dialer switch, the confidentiality pledge, the event (./caller-list.ts), the family
- * (consent, merge, number) and the limit. Nothing here returns, logs or audits a phone number.
+ * for this kind of call, the phone_dialer switch, the confidentiality pledge, the event (./caller-list.ts; event calls
+ * only), the family (consent, merge, number) and the limit. Nothing here returns, logs or audits a phone number. A
+ * general call's reason is kept on the call record only: audit rows outlive call records.
  */
 import { randomBytes, randomUUID } from "node:crypto";
 import { AuditAction } from "@prisma/client";
@@ -21,7 +22,7 @@ import { dutyNumberFor, hasCurrentPledge, isOfficer, type DialerActor } from "./
 import { mayDialEvent } from "./caller-list";
 import { resolveTarget, targetName } from "./target";
 import {
-  CALL_LIMIT, DIALED_GIVE_UP_MS, MAX_DIAL_SECONDS, NOT_DIALED_GIVE_UP_MS, RING_OWN_PHONE_SECONDS, TOKEN_LIMIT, TOKEN_TTL_SECONDS, canDialFor, isDialPurpose, isDialStatus, isLineKind, isOutcomeFor,
+  CALL_LIMIT, DIALED_GIVE_UP_MS, MAX_DIAL_SECONDS, NOT_DIALED_GIVE_UP_MS, RING_OWN_PHONE_SECONDS, TOKEN_LIMIT, TOKEN_TTL_SECONDS, canDialFor, isDialPurpose, isDialStatus, isGeneralReason, isLineKind, isOutcomeFor,
   twilioIdentity, type CallSummary, type DialError, type DialPurpose,
 } from "./rules";
 
@@ -55,14 +56,17 @@ export async function issueToken(actor: DialerActor, deps: DialerDeps = {}): Pro
 export async function startCall(actor: DialerActor, input: unknown, deps: DialerDeps = {}): Promise<{ ok: true; callId: string; captured: boolean } | Failure> {
   const b = (input ?? {}) as Record<string, unknown>;
   const { householdId, purpose, mode } = b;
-  const memberId = b.memberId ?? null, eventId = b.eventId ?? null;
+  const memberId = b.memberId ?? null, eventId = b.eventId ?? null, reason = b.reason ?? null;
   if (!id(householdId) || !isDialPurpose(purpose) || !isLineKind(mode) || (memberId !== null && !id(memberId))) return fail("bad_request");
-  // a call list call names its event and the household; a review call names no event
-  if (purpose === "verification" ? eventId !== null : !id(eventId) || memberId !== null) return fail("bad_request");
+  // a call list call names its event and the household; a review call and a general call name no event
+  if (purpose === "verification" || purpose === "general" ? eventId !== null : !id(eventId) || memberId !== null) return fail("bad_request");
+  // a general call states its reason and rings the primary contact only; nothing else carries a reason
+  if (purpose === "general" ? !isGeneralReason(reason) || memberId !== null : reason !== null) return fail("bad_request");
+  const eventCall = purpose === "invitation" || purpose === "confirmation";
   if (!canDialFor(actor.can, isOfficer(actor), purpose)) return fail("forbidden");
   if (!(await (deps.switchOn ?? phoneDialerOn)())) return fail("dialer_off");
   if (!(await hasCurrentPledge(actor.id))) return fail("no_pledge");
-  if (purpose !== "verification" && !(await mayDialEvent(actor.can, eventId as string, deps.now))) return fail("forbidden");
+  if (eventCall && !(await mayDialEvent(actor.can, eventId as string, deps.now))) return fail("forbidden");
 
   let ownNumber: string | null = null;
   if (mode === "phone") {
@@ -73,7 +77,7 @@ export async function startCall(actor: DialerActor, input: unknown, deps: Dialer
   if (!target.ok) return fail(target.error);
   if (purpose === "verification") {
     if (target.reviewStatus !== "pending_review" && target.reviewStatus !== "on_hold") return fail("not_in_queue");
-  } else if (!(await eventCallList(eventId as string)).some((r) => r.patientId === householdId && r.purpose === purpose)) return fail("not_on_call_list");
+  } else if (eventCall && !(await eventCallList(eventId as string)).some((r) => r.patientId === householdId && r.purpose === purpose)) return fail("not_on_call_list");
   if (!(await takeRateLimit(`dialer.call.${actor.id}`, CALL_LIMIT))) return fail("rate_limited");
 
   const reach = reachFrom(process.env);
@@ -92,7 +96,7 @@ export async function startCall(actor: DialerActor, input: unknown, deps: Dialer
   await prisma.$transaction([
     prisma.phoneCall.create({
       data: {
-        id: callId, mode, userId: actor.id, householdId, memberId: memberId as string | null, purpose, eventId: eventId as string | null, createdAt: now,
+        id: callId, mode, userId: actor.id, householdId, memberId: memberId as string | null, purpose, eventId: eventId as string | null, reason: reason as string | null, createdAt: now,
         // test mode: a made-up call id, so the result can be saved like a real one
         ...(captured ? { callSid: `CA${randomBytes(16).toString("hex")}`, startedAt: now, dialedAt: now, endedAt: now, durationSeconds: 0, dialStatus: "captured" } : {}),
       },
@@ -140,6 +144,7 @@ export async function callSummary(actor: DialerActor, callId: string, now = new 
     call: {
       callId: row.id, callSid: row.callSid, mode: row.mode === "phone" ? "phone" : "browser", purpose, householdId: row.householdId, voicemailId: null, memberId: row.memberId, eventId: row.eventId,
       name: await targetName(row.householdId, row.memberId),
+      ...(isGeneralReason(row.reason) ? { reason: row.reason } : {}),
       stage: row.endedAt || overdue ? "ended" : row.answeredAt ? "connected" : row.dialedAt ? "calling" : "waiting",
       dialed: !!row.dialedAt, dialStatus: isDialStatus(row.dialStatus) ? row.dialStatus : null, durationSeconds: row.durationSeconds,
       outcome: isOutcomeFor(purpose, row.outcome) ? row.outcome : null,
@@ -153,7 +158,7 @@ class Gone extends Error {}
 /**
  * Save a call's result. Only when the provider call id belongs to THIS person AND THIS household, the family was
  * actually dialed, and no result is saved yet. Call list results also become that event's invitation call log
- * (source "dialer"); a review result stays on the call record, which the household's review history shows.
+ * (source "dialer"); a review or general result stays on the call record, which the household's record page shows.
  * Saving works even if the switch was turned off since: the call happened.
  */
 export async function saveOutcome(actor: DialerActor, input: unknown, now = new Date()): Promise<{ ok: true } | Failure> {
@@ -171,8 +176,8 @@ export async function saveOutcome(actor: DialerActor, input: unknown, now = new 
     await prisma.$transaction(async (tx) => {
       const claimed = await tx.phoneCall.updateMany({ where: { id: row.id, outcome: null }, data: { outcome, outcomeAt: now } });
       if (claimed.count !== 1) throw new AlreadySaved();
-      // only a call list call becomes an invitation call log entry (a review result stays on the call record, and a
-      // callback never touches an event)
+      // only a call list call becomes an invitation call log entry (a review or general result stays on the call
+      // record, and a callback never touches an event)
       if (purpose === "invitation" || purpose === "confirmation") {
         const logged = await logCall({ eventId: row.eventId!, patientId: household, purpose, outcome, adminId: actor.id, source: "dialer", providerCallId: callSid }, tx);
         if (!logged.ok) throw new Gone();

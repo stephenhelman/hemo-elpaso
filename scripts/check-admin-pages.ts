@@ -18,6 +18,7 @@
  *   - pending photos: the admin is given no public address; the image route redirects to a presigned one
  *   - flyer error reports: signed-in event managers only, small, rate limited, codes only in the log
  *   - without storage settings only the storage routes fail (503); pages still work
+ *   - the household record shows the President "Call this family" while the dialer is on, and not while it is off
  *   - targeted events: the President's requests page splits matching from not matching; nobody without canManageEvents
  *     sees an online RSVP of a condition-targeted event (dashboard, events list, stats, attendance, and their exports,
  *     which are built from the same page data) or opens the requests page or the offer route
@@ -72,8 +73,9 @@ async function cookieFor(sub: string, email: string) {
 }
 const get = (path: string, cookie: string) => fetch(`${BASE}${path}`, { headers: { cookie }, redirect: "manual" });
 
-async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY" | "BOARD_MEMBER_AT_LARGE" | "EVENTS_COORDINATOR") {
-  const email = `${tag}.${role.toLowerCase()}@${domain}`;
+async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY" | "BOARD_MEMBER_AT_LARGE" | "EVENTS_COORDINATOR", suffix = "") {
+  // one record per email and sign-in: a second person with the same role needs a suffix, or lookups find either one
+  const email = `${tag}.${role.toLowerCase()}${suffix}@${domain}`;
   const p = await prisma.patient.create({
     data: {
       email, role: "board", reviewStatus: "approved", familySize: 1,
@@ -82,7 +84,7 @@ async function boardPerson(role: "PRESIDENT" | "VICE_PRESIDENT" | "SECRETARY" | 
     },
   });
   patients.push(p.id);
-  const sub = `google-oauth2|${tag}${role}`;
+  const sub = `google-oauth2|${tag}${role}${suffix}`;
   subs.push(sub);
   return cookieFor(sub, email);
 }
@@ -218,7 +220,7 @@ test("production build: a reviewer (Secretary) reaches the review page but not t
 
 // ── targeted events ──
 test("production build: a targeted event's online families are seen by the President only; the requests page splits matches", async () => {
-  const member = await boardPerson("BOARD_MEMBER_AT_LARGE");
+  const member = await boardPerson("BOARD_MEMBER_AT_LARGE", ".targeted");
   const event = await prisma.event.create({
     data: {
       slug: `${tag}-target`, titleEn: `Target ${tag}`, titleEs: `Target ${tag}`, eventDate: new Date(Date.now() + 9 * 864e5), location: "Hall", createdBy: "check", status: "published",
@@ -921,6 +923,32 @@ test("production build: Admin → Call list for a Member at Large holds no phone
     await restoreFlag("phone_dialer", flag);
     await prisma.event.delete({ where: { id: event.id } });
   }
+});
+
+test("production build: the household record offers the President a general call, and no panel while the dialer is off", async () => {
+  const who = await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.president@${domain}` }, select: { id: true } });
+  if (!(await prisma.confidentialityPledge.findFirst({ where: { patientId: who.id, version: PLEDGE_VERSION, voidedAt: null } }))) {
+    await prisma.confidentialityPledge.create({ data: { patientId: who.id, version: PLEDGE_VERSION, language: "en", signedName: "President", personName: `President ${tag}` } });
+  }
+  const flag = await saveFlag("phone_dialer");
+  const page = async () => {
+    // the page's language follows the record, which an earlier test may have changed
+    await prisma.patient.update({ where: { id: who.id }, data: { boardLanguage: "en" } });
+    const res = await get(`/admin/patients/${houseId}`, president);
+    const html = await res.text();
+    assert.equal(res.status, 200, serverLog.slice(-1500));
+    notBroken(html, "patients/[id] with the call panel");
+    return html;
+  };
+  try {
+    await setFlag("phone_dialer", true);
+    const on = await page();
+    assert.ok(on.includes("Call this family") && on.includes("Reason for the call") && on.includes("Choose a reason…"), "the panel");
+    assert.ok(on.indexOf("Call this family") < on.indexOf("<form"), "above the edit form");
+    await setFlag("phone_dialer", false);
+    const off = await page();
+    assert.ok(!off.includes("Call this family") && !off.includes("Reason for the call"), "switched off: no panel");
+  } finally { await restoreFlag("phone_dialer", flag); }
 });
 
 test("no server module calls or reads a value exported from a \"use client\" module", () => {

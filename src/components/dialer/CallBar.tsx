@@ -9,7 +9,7 @@ import { ChevronDown, Grid3x3, Mic, MicOff, Phone, PhoneOff } from "lucide-react
 import { formatEventTime } from "@/lib/datetime";
 import { outcomesFor, outsideCallingHours, type DialOutcome, type LineKind } from "@/lib/dialer/rules";
 import { RETRYABLE, currentParty, isLive, type DialerSession } from "@/lib/dialer/state";
-import { CALLBACK_REFUSED, END_TEXT, PROBLEM_TEXT, PURPOSE_TEXT, dialerText, outcomeLabel } from "@/translation/dialer";
+import { CALLBACK_REFUSED, END_TEXT, PROBLEM_TEXT, PURPOSE_TEXT, REASON_TEXT, dialerText, outcomeLabel } from "@/translation/dialer";
 
 export interface CallBarActions {
   call(kind: LineKind): void;
@@ -141,7 +141,7 @@ export default function CallBar({ session, locale, ownPhone, now, actions }: {
   return (
     <div role="region" aria-label={t.bar} className="fixed inset-x-0 bottom-0 z-40 max-h-[85vh] overflow-y-auto border-t border-neutral-300 bg-white shadow-[0_-8px_24px_rgba(0,0,0,0.12)] lg:left-64">
       <div className="mx-auto max-w-xl space-y-3 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <p className="text-sm text-neutral-600"><span className="font-semibold text-neutral-900">{party.target.name}</span> · {PURPOSE_TEXT[party.target.purpose][locale]}</p>
+        <p className="text-sm text-neutral-600"><span className="font-semibold text-neutral-900">{party.target.name}</span> · {PURPOSE_TEXT[party.target.purpose][locale]}{party.target.reason ? ` · ${REASON_TEXT[party.target.reason][locale]}` : ""}</p>
         {body}
       </div>
     </div>

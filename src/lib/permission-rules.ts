@@ -17,7 +17,8 @@
  *  6. canUseDialer can be given to any board role (never to admin, rule 1). By default: President, Vice President and
  *     Member at Large. Holding it is not enough to dial (lib/dialer): the current confidentiality pledge is also needed,
  *     verification calls are for officers with review access, and without canManageEvents only events that are open to
- *     everyone can be called about, from a list with no phone numbers.
+ *     everyone can be called about, from a list with no phone numbers. A general call (a household about anything else,
+ *     from its record, with a reason code) needs an officer with canManageUsers as well: the President and Vice President.
  *     NAMED EXCEPTION (callbacks, lib/dialer/callback.ts): a board member the President or Vice President asked to return
  *     a voicemail's call may dial THAT number, through the dialer, without holding canUseDialer. It is the assignment that
  *     allows it (and only while they are eligible), never this permission, which stays as locked as above. It is not a cell

@@ -1853,8 +1853,9 @@ model PhoneCall {
   voicemailId     String? // callback attempts only; a plain id (no FK), the voicemail may be gone long before this row
   memberId        String? // an adult household member was called on their own number
   member          HouseholdMember? @relation(fields: [memberId], references: [id], onDelete: SetNull)
-  purpose         String // invitation | confirmation | verification | callback
+  purpose         String // invitation | confirmation | verification | callback | general
   eventId         String? // invitation and confirmation only
+  reason          String? // general calls only: a fixed code (lib/dialer/rules.ts GENERAL_REASONS). Never in the audit log
   createdAt       DateTime         @default(now())
   startedAt       DateTime? // the provider started the call
   dialedAt        DateTime? // the family's number was dialed
