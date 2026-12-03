@@ -11,6 +11,8 @@ import { CALL_OUTCOMES, CALL_OUTCOME_LABELS, CONFIRM_BLOCK_TEXT, type CallOutcom
 import { REMOVAL_REASONS, REMOVAL_REASON_LABELS, type RemovalReason } from "@/lib/invitations/removal";
 import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 import { formatNumericDate } from "@/lib/datetime";
+import { errorText } from "@/lib/board/errors";
+import { invitationErrorsTranslation, invitationRequestedLabel } from "@/translation/adminEvents";
 
 export interface InvRow {
   id: string;
@@ -29,6 +31,7 @@ const statusStyle: Record<string, string> = {
   sent: "bg-blue-100 text-blue-800",
   rsvp_yes: "bg-green-100 text-green-800",
   rsvp_no: "bg-red-100 text-red-800",
+  requested: "bg-amber-100 text-amber-800",
 };
 const statusLabel: Record<string, string> = {
   pending: "Pending", sent: "Sent", rsvp_yes: "RSVP yes", rsvp_no: "RSVP no",
@@ -58,7 +61,7 @@ export default function InvitationsManager({
     try {
       const res = await fetch(url, { headers: { "Content-Type": "application/json" }, ...init });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { toast.error(data.error ?? "Something went wrong"); return; }
+      if (!res.ok) { toast.error(errorText(locale, data.error, invitationErrorsTranslation[locale], data.error)); return; }
       if (ok) toast.success(ok(data));
       router.refresh();
     } finally { setBusy(null); }
@@ -196,7 +199,7 @@ export default function InvitationsManager({
                     <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${r.attendanceType === "virtual" ? "bg-indigo-100 text-indigo-800" : "bg-neutral-100 text-neutral-700"}`}>{r.attendanceType === "virtual" ? "Virtual" : "In person"}</span>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyle[r.status] ?? ""}`}>{statusLabel[r.status] ?? r.status}</span>
+                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${statusStyle[r.status] ?? ""}`}>{r.status === "requested" ? invitationRequestedLabel[locale] : statusLabel[r.status] ?? r.status}</span>
                     {r.sentAt && <span className="ml-2 text-xs text-neutral-400">{formatNumericDate(r.sentAt, locale)}</span>}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">

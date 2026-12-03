@@ -233,3 +233,11 @@ export const adminQuestionsTranslation = {
     toastDeleted: "Pregunta eliminada exitosamente",
   },
 };
+
+/** Event invitations screen: the codes its server routes answer with, and the "requested" status label. */
+export const invitationErrorsTranslation = {
+  en: { already_answered: "This family already answered for this event." },
+  es: { already_answered: "Esta familia ya respondió para este evento." },
+};
+
+export const invitationRequestedLabel = { en: "Requested", es: "Solicitado" };

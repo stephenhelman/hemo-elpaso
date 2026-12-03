@@ -6,6 +6,7 @@ import { formatEventDate, formatEventTime } from "@/lib/datetime";
 import { matchPatientsForEvent } from "@/lib/invitations/match";
 import { currentConsents } from "@/lib/patients/query";
 import { eligiblePeople, householdMatchesTargeting, isTargetedEvent } from "@/lib/households/eligibility";
+import { householdAnswers } from "./answers";
 import { isCallOutcome, type AttendanceType, type CallOutcome } from "./request-rules";
 
 /**
@@ -60,6 +61,8 @@ export async function eventCallList(eventId: string, opts: { recordingsOn?: bool
       confirmFor: i.patient.householdMembers.filter((x) => x.status === "pending" && x.confirmByPhone && x.firstName).map((x) => x.firstName!),
     });
   }
+  // Already answered (an RSVP or a request): never called with an invitation.
+  for (const id of Array.from((await householdAnswers(eventId)).keys())) cands.delete(id);
   // 3. confirmed (a request the board confirmed, or any active RSVP of a no-email household that was never told): they need the confirmation by phone
   const confirmed = await prisma.rsvpRequest.findMany({
     where: { eventId, status: { in: ["confirmed_in_person", "confirmed_virtual"] }, patient: { email: null, mergedIntoId: null } },

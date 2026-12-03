@@ -4,6 +4,7 @@ import { decryptCheckInToken } from "@/lib/crypto/checkin-token";
 import { selectableMembers } from "@/lib/rsvp/attendees";
 import { prisma } from "@/lib/db";
 import { getGateCutoff } from "@/lib/review/service";
+import { invitationFor } from "@/lib/rsvp/answers";
 import { decideRsvpPath, mayResubmit } from "@/lib/rsvp/request-rules";
 import { getLocaleCookie } from "@/lib/locale";
 import LegalLinks from "@/components/legal/LegalLinks";
@@ -30,7 +31,7 @@ export default async function RsvpTokenPage({ params }: { params: { token: strin
   let openRequest: { id: string; status: string } | null = null;
   if (ctx && !ctx.rsvp) {
     const [inv, cutoff, open, last] = await Promise.all([
-      prisma.invitation.findUnique({ where: { eventId_patientId: { eventId: ctx.event.id, patientId: ctx.patient.id } }, select: { createdAt: true, status: true } }),
+      invitationFor(ctx.event.id, ctx.patient.id),
       getGateCutoff(),
       prisma.rsvpRequest.findFirst({ where: { eventId: ctx.event.id, patientId: ctx.patient.id, status: { in: ["waiting_household_review", "pending", "waitlisted"] } }, select: { id: true, status: true } }),
       prisma.rsvpRequest.findFirst({ where: { eventId: ctx.event.id, patientId: ctx.patient.id }, orderBy: { createdAt: "desc" }, select: { status: true, declineReason: true } }),

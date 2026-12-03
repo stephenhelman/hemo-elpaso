@@ -59,7 +59,7 @@ export function pickRsvp(keep: RsvpFacts, drop: RsvpFacts): { winner: "keep" | "
  * answered > sent > removed > pending. A removal is an officer's decision not to invite: it is never undone by a
  * merge (it beats a never-sent invitation) but it cannot erase an invitation that already went out or was answered.
  */
-const INVITATION_RANK: Record<string, number> = { rsvp_yes: 4, rsvp_no: 4, sent: 3, removed: 2, pending: 1 };
+const INVITATION_RANK: Record<string, number> = { rsvp_yes: 4, rsvp_no: 4, requested: 3.5, sent: 3, removed: 2, pending: 1 };
 export function pickInvitation(keep: { status: string }, drop: { status: string }): { winner: "keep" | "drop"; rule: "answered_or_sent" | "removal_kept" | "tie_keeps_survivor" } {
   const k = INVITATION_RANK[keep.status] ?? 0, d = INVITATION_RANK[drop.status] ?? 0;
   if (k === d) return { winner: "keep", rule: "tie_keeps_survivor" };

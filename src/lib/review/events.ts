@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { decideRsvpPath } from "@/lib/rsvp/request-rules";
+import { countedInvitation, decideRsvpPath } from "@/lib/rsvp/request-rules";
 import { getGateCutoff } from "./service";
 
 /**
@@ -15,10 +15,11 @@ export async function openEventsFor(householdId: string, now = new Date()) {
     },
     orderBy: { eventDate: "asc" }, take: 20,
     select: { id: true, slug: true, titleEn: true, titleEs: true, eventDate: true, allowUninvitedRequests: true,
-      invitations: { where: { patientId: householdId }, select: { createdAt: true, status: true } } },
+      invitations: { where: { patientId: householdId }, select: { createdAt: true, status: true, sentAt: true } },
+      rsvpRequests: { where: { patientId: householdId }, orderBy: { createdAt: "desc" }, take: 1, select: { status: true } } },
   });
   return events
-    .map((e) => ({ e, path: decideRsvpPath({ reviewStatus: p.reviewStatus, invitation: e.invitations[0] ?? null, event: e, cutoff }) }))
+    .map((e) => ({ e, path: decideRsvpPath({ reviewStatus: p.reviewStatus, invitation: countedInvitation(e.invitations[0] ?? null, e.rsvpRequests[0]?.status ?? null), event: e, cutoff }) }))
     .filter((x) => x.path.path !== "refuse")
     .map(({ e, path }) => ({ id: e.id, slug: e.slug, title: { en: e.titleEn, es: e.titleEs }, eventDate: e.eventDate.toISOString(), asRequest: path.path === "request" }));
 }

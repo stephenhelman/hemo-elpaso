@@ -40,6 +40,24 @@ export const CALL_OUTCOME_LABELS: Record<CallOutcome, string> = {
 };
 export const isCallOutcome = (v: unknown): v is CallOutcome => typeof v === "string" && (CALL_OUTCOMES as readonly string[]).includes(v);
 
+// ── one answer per household per event ────────────────────────────────────────────────────────────────────────
+export type HouseholdAnswer = { status: "rsvp_yes"; attendanceType: AttendanceType } | { status: "requested" | "rsvp_no" };
+
+/** What the invitation row says for a household that has an RSVP or a request: confirmed, still asking, or no. */
+export function mirroredStatus(i: { activeRsvpType: string | null; openRequest: boolean }): HouseholdAnswer {
+  if (i.activeRsvpType) return { status: "rsvp_yes", attendanceType: i.activeRsvpType === "virtual" ? "virtual" : "in_person" };
+  return { status: i.openRequest ? "requested" : "rsvp_no" };
+}
+
+/**
+ * A row that was never emailed and whose household's latest request is open, declined or withdrawn only records that
+ * request. It is NOT an invitation: it must never let the household RSVP without the board's decision.
+ */
+export function countedInvitation<T extends { sentAt: Date | null }>(row: T | null, latestRequestStatus: string | null): T | null {
+  if (!row || row.sentAt || !latestRequestStatus) return row;
+  return isOpen(latestRequestStatus) || latestRequestStatus === "declined" || latestRequestStatus === "withdrawn" ? null : row;
+}
+
 // ── which path does this household take? ──────────────────────────────────────────────────────────────────────
 export type RsvpPath =
   | { path: "direct" }

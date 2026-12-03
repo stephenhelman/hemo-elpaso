@@ -9,6 +9,7 @@ import { generateUnsubscribeToken } from "@/lib/unsubscribe-token";
 import { currentConsents } from "@/lib/patients/query";
 import EventInvitation from "@/messages/EventInvitation";
 import { emailBlocker } from "./match";
+import { mirrorAnswers } from "@/lib/rsvp/answers";
 import { invitationFlyer } from "@/lib/flyers";
 import { getGateCutoff } from "@/lib/review/service";
 import { alsoSendRecipients } from "@/lib/households/also-send";
@@ -32,6 +33,8 @@ export async function sendInvitations(eventId: string, adminId: string, opts: { 
   const event = await prisma.event.findUnique({ where: { id: eventId } });
   if (!event) return { sent: 0, failed: 0, skipped: 0, errors: [] as string[] };
 
+  // A household that answered since matching ran is not pending any more.
+  await mirrorAnswers(eventId);
   const pending = await prisma.invitation.findMany({
     where: { eventId, status: "pending" },
     include: { patient: { include: { contactProfile: true, consentRecords: true } } },

@@ -6,6 +6,7 @@
  *  - in-person confirmation is blocked at capacity (confirmed in-person spots only); a full event can waitlist
  *  - virtual confirmation is blocked unless the event's virtual option AND the recordings toggle are on
  *  - confirming creates exactly one invitation and one RSVP with the right attendance type and origin
+ *  - one answer per household per event: a request or RSVP is mirrored on the invitation row and never emailed an invitation
  *  - virtual links never appear on public pages or in in-person emails; the decline email names no reason
  *  - the call list shows only households with no email; calls are logged with codes only
  *  - "also send to" adds only confirmed adults; every action is logged with ids only
@@ -33,6 +34,11 @@ import { setReviewStatus } from "../src/lib/review/service";
 import { alsoSendRecipients, pickAlsoSendIds } from "../src/lib/households/also-send";
 import { setAlsoSendTo, setPhoneCanText } from "../src/lib/households/contact-prefs";
 import { sendInvitations } from "../src/lib/invitations/send";
+import { generateInvitations } from "../src/lib/invitations/generate";
+import { householdAnswers } from "../src/lib/rsvp/answers";
+import { rsvpYes } from "../src/lib/rsvp/actions";
+import { openEventsFor } from "../src/lib/review/events";
+import { invitationErrorsTranslation } from "../src/translation/adminEvents";
 import { sendRsvpEmail, sendRequestEmail } from "../src/lib/rsvp/emails";
 import { publicEventSelect } from "../src/lib/events/public-select";
 import { validatePatientInput } from "../src/lib/patients/create";
@@ -819,4 +825,137 @@ test("call lists never hold a family that asked and didn't match a targeted even
     assert.ok(!ids.includes(otherOnline.id), "offered online: never on a call list");
     assert.ok(ids.includes(exception.id), "confirmed in person: called like anyone attending");
   }
+});
+
+// ── one answer per household per event ───────────────────────────────────────────────────────────────────────
+
+/** Run matching, then keep only this file's households on the list, so a send never touches other dev rows. */
+async function generateForTest(eventId: string) {
+  await generateInvitations(eventId);
+  await prisma.invitation.deleteMany({ where: { eventId, patientId: { notIn: patients } } });
+}
+const rowOf = (eventId: string, patientId: string) => prisma.invitation.findUniqueOrThrow({ where: { eventId_patientId: { eventId, patientId } } });
+const mailTo = (email: string | null) => sent.filter((m) => [m.to].flat().includes(email!));
+/** Invitation emails are the ones with an unsubscribe link. */
+const invitationsTo = (email: string | null) => mailTo(email).filter((m) => m.html.includes("/api/unsubscribe"));
+
+test("registration with a request, household approved, request approved: one QR confirmation, never an invitation", async () => {
+  const admin = await board();
+  const ev = await mkEvent();
+  const fam = await mkPatient({ review: "pending_review" });
+  sent.length = 0;
+  const id = (await createRegistrationRequest(ev.id, fam.id))!;
+  assert.equal(await setReviewStatus(admin, fam.id, "approved", null), true);
+  assert.equal((await confirmRequest({ requestId: id, type: "in_person", adminId: admin })).ok, true);
+  const qr = mailTo(fam.email).filter((m) => m.html.includes("/api/checkin-qr/"));
+  assert.equal(qr.length, 1, "approving in person sends the confirmation with the QR");
+
+  await generateForTest(ev.id);
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  await generateForTest(ev.id); // re-running matching changes nothing
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  assert.equal(invitationsTo(fam.email).length, 0);
+  assert.equal(mailTo(fam.email).filter((m) => m.html.includes("/api/checkin-qr/")).length, 1);
+  const row = await rowOf(ev.id, fam.id);
+  assert.deepEqual([row.status, row.attendanceType, row.sentAt], ["rsvp_yes", "in_person", null]);
+});
+
+test("a request open at generation: row says requested, no email, no way around the board; confirm makes it yes, cancel makes it no", async () => {
+  const admin = await board();
+  const ev = await mkEvent();
+  const waiting = await mkPatient({ review: "pending_review" });
+  const pend = await mkPatient();
+  const waitId = (await createRegistrationRequest(ev.id, waiting.id))!;
+  const pendId = await ask(ev.id, pend.id);
+  const listed = await mkPatient();
+  await waitlistRequest({ requestId: await ask(ev.id, listed.id), adminId: admin });
+  sent.length = 0;
+  await generateForTest(ev.id);
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  // matching only takes approved households: one still waiting for review gets no row and no email yet
+  assert.equal(await prisma.invitation.count({ where: { eventId: ev.id, patientId: waiting.id } }), 0);
+  await setReviewStatus(admin, waiting.id, "approved", null);
+  await generateForTest(ev.id);
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  for (const p of [waiting, pend, listed]) {
+    assert.equal((await rowOf(ev.id, p.id)).status, "requested");
+    assert.equal(invitationsTo(p.email).length, 0);
+  }
+  // the mirrored row is not an invitation: asking again returns the same open request, and a direct RSVP is refused
+  const again = await rsvpOrRequest({ eventId: ev.id, patientId: pend.id, source: "portal", selection: SEL });
+  assert.equal(again.kind === "request" && again.requestId, pendId);
+  assert.equal((await rsvpYes({ eventId: ev.id, patientId: pend.id, selection: SEL, source: "portal" })).ok, false);
+  await prisma.event.update({ where: { id: ev.id }, data: { eventDate: new Date(Date.now() + 3_600_000) } }); // soonest, so it is in the family page's first 20
+  const open = await openEventsFor(pend.id);
+  assert.equal(open.find((e) => e.id === ev.id)?.asRequest, true);
+
+  for (const [p, requestId] of [[waiting, waitId], [pend, pendId]] as const) {
+    assert.equal((await confirmRequest({ requestId, type: "in_person", adminId: admin })).ok, true);
+    assert.equal((await rowOf(ev.id, p.id)).status, "rsvp_yes");
+  }
+  assert.equal((await audits([pend.id])).filter((a) => a.action === "RSVP_APPROVAL_OVERRIDDEN").length, 0, "a normal confirm is not an override");
+
+  assert.equal((await withdrawRequest({ requestId: pendId, patientId: pend.id })).ok, true);
+  assert.equal((await rowOf(ev.id, pend.id)).status, "rsvp_no");
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  assert.equal(invitationsTo(pend.email).length, 0);
+});
+
+test("a decided or withdrawn request mirrors as no, before or after the row exists, and never as an invitation", async () => {
+  const admin = await board();
+  const ev = await mkEvent();
+  const early = await mkPatient(), late = await mkPatient(), gone = await mkPatient(), online = await mkPatient();
+  const virtualEv = await mkEvent({ virtual: true });
+  // decided before matching
+  await declineRequest({ requestId: await ask(ev.id, early.id), reason: "OTHER", adminId: admin });
+  const goneId = await ask(ev.id, gone.id);
+  await withdrawRequest({ requestId: goneId, patientId: gone.id });
+  // decided after the row exists
+  const lateId = await ask(ev.id, late.id);
+  sent.length = 0;
+  await generateForTest(ev.id);
+  assert.equal((await rowOf(ev.id, late.id)).status, "requested");
+  await declineRequest({ requestId: lateId, reason: "OTHER", adminId: admin });
+  await sendInvitations(ev.id, admin, { recordingsOn: false });
+  for (const p of [early, late, gone]) {
+    assert.equal((await rowOf(ev.id, p.id)).status, "rsvp_no");
+    assert.equal(invitationsTo(p.email).length, 0);
+  }
+  assert.equal((await rsvpOrRequest({ eventId: ev.id, patientId: early.id, source: "portal", selection: SEL })).kind, "blocked");
+  assert.equal((await rsvpYes({ eventId: ev.id, patientId: early.id, selection: SEL, source: "portal" })).ok, false);
+
+  await confirmRequest({ requestId: await ask(virtualEv.id, online.id), type: "virtual", adminId: admin, recordingsOn: true });
+  await generateForTest(virtualEv.id);
+  const row = await rowOf(virtualEv.id, online.id);
+  assert.deepEqual([row.status, row.attendanceType], ["rsvp_yes", "virtual"]);
+});
+
+test("a row still waiting to be sent is settled by an answer that arrived later (RSVP or request)", async () => {
+  const admin = await board();
+  const ev = await mkEvent();
+  const answered = await mkPatient(), asked = await mkPatient({ review: "pending_review" });
+  await invite(ev.id, answered.id, { status: "pending" });
+  await invite(ev.id, asked.id, { status: "pending" });
+  await rsvpYes({ eventId: ev.id, patientId: answered.id, selection: SEL, source: "manual", boardOverride: true });
+  await ask(ev.id, asked.id);
+  assert.equal((await rowOf(ev.id, answered.id)).status, "rsvp_yes");
+  assert.equal((await rowOf(ev.id, asked.id)).status, "requested");
+  // rows left unanswered by older code are put right before anything is sent
+  await prisma.invitation.updateMany({ where: { eventId: ev.id }, data: { status: "pending" } });
+  sent.length = 0;
+  const r = await sendInvitations(ev.id, admin, { recordingsOn: false });
+  assert.equal(r.sent, 0);
+  assert.equal(invitationsTo(answered.email).length + invitationsTo(asked.email).length, 0);
+});
+
+test("adding a family that already answered is refused, in English and Spanish", async () => {
+  const ev = await mkEvent();
+  const fam = await mkPatient(), other = await mkPatient();
+  await ask(ev.id, fam.id);
+  assert.equal((await householdAnswers(ev.id, fam.id)).size, 1);
+  assert.equal((await householdAnswers(ev.id, other.id)).size, 0);
+  const route = readFileSync(join(process.cwd(), "src/app/api/admin/events/[id]/invitations/route.ts"), "utf8");
+  assert.ok(/householdAnswers\(params\.id, patientId\)[^\n]*already_answered[^\n]*409/.test(route));
+  assert.equal(invitationErrorsTranslation.en.already_answered, "This family already answered for this event.");
+  assert.equal(invitationErrorsTranslation.es.already_answered, "Esta familia ya respondió para este evento.");
 });
