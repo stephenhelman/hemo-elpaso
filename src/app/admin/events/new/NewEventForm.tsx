@@ -69,7 +69,6 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
 
     // Targeting
     targetConditions: [] as string[],
-    targetSeverity: [] as string[],
     targetAgeGroups: [] as string[],
 
     // Sponsors (Sanity ids)
@@ -94,7 +93,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
   };
 
   const toggleArrayValue = (
-    field: "targetConditions" | "targetSeverity" | "targetAgeGroups",
+    field: "targetConditions" | "targetAgeGroups",
     value: string,
   ) => {
     const current = formData[field];
@@ -438,25 +437,6 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
                   </button>
                 ),
               )}
-            </div>
-          </FormField>
-
-          <FormField label="Target Severity">
-            <div className="grid grid-cols-3 gap-2">
-              {["mild", "moderate", "severe"].map((sev) => (
-                <button
-                  key={sev}
-                  type="button"
-                  onClick={() => toggleArrayValue("targetSeverity", sev)}
-                  className={`p-3 rounded-lg border-2 transition-all text-sm font-medium ${
-                    formData.targetSeverity.includes(sev)
-                      ? "border-primary bg-primary-50 text-primary"
-                      : "border-neutral-200 hover:border-primary-200"
-                  }`}
-                >
-                  {sev.charAt(0).toUpperCase() + sev.slice(1)}
-                </button>
-              ))}
             </div>
           </FormField>
 

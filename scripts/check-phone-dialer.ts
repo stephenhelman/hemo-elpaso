@@ -586,11 +586,15 @@ test("refused: the review queue and verification calls, even with review access"
   } finally { await prisma.rolePermission.deleteMany({ where: { role: "BOARD_MEMBER_AT_LARGE", permission: "canReviewRegistrations" } }); }
 });
 
+test("values left in the unused severity and inhibitor columns don't make an event targeted", async () => {
+  const e = await event("old-columns", { targeting: { targetConditions: [], targetSeverity: ["severe"], requireInhibitors: true } });
+  assert.equal(await mayDialEvent((await actor(atLarge)).can, e), true);
+});
+
 test("refused: targeted, draft and ended events, at the start and again before dialing; the President still may", async () => {
   await ownNumberFor(atLarge);
   const cases: [string, Parameters<typeof event>[1]][] = [
-    ["condition", { targeting: { targetConditions: ["hemophilia_a"] } }], ["severity", { targeting: { targetSeverity: ["severe"] } }],
-    ["inhibitors", { targeting: { requireInhibitors: true } }], ["draft", { status: "draft" }], ["ended", { days: -2 }],
+    ["condition", { targeting: { targetConditions: ["hemophilia_a"] } }], ["draft", { status: "draft" }], ["ended", { days: -2 }],
   ];
   await setCell("SECRETARY", "canUseDialer", true);
   for (const [name, o] of cases) {

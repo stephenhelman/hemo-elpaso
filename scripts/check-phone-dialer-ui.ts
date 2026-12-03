@@ -328,8 +328,8 @@ test("reviewers never receive health information: the dialer's queries name no h
   for (const f of [...walk("src/lib/dialer"), "src/lib/review/history.ts", "src/lib/review/queue.ts"]) {
     // the queue answers "affected member listed" with a filter that returns ids only (check:review)
     // NAMED EXCEPTION: lib/dialer/caller-list.ts reads an EVENT's targeting (never a person's) to keep targeted events off
-    // the list of anyone without canManageEvents. Only those three names, only in that file.
-    const own = f === "src/lib/dialer/caller-list.ts" ? code(f).replace(/\b(targetConditions|targetSeverity|requireInhibitors)\b/g, "") : code(f);
+    // the list of anyone without canManageEvents. Only that column and the shared rule's name, only in that file.
+    const own = f === "src/lib/dialer/caller-list.ts" ? code(f).replace(/\b(targetConditions|isDiagnosisTargeted)\b/g, "") : code(f);
     const s = own.replace(/statedDiagnoses: \{ isEmpty: true \}/g, "");
     assert.ok(!/diagnos|disorder|severity|inhibitor/i.test(s), f);
     assert.ok(!/include:/.test(s), `${f}: select only`);

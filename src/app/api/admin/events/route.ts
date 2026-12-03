@@ -65,7 +65,6 @@ export async function POST(req: NextRequest) {
       targeting: {
         create: {
           targetConditions: Array.isArray(body.targetConditions) ? body.targetConditions : [],
-          targetSeverity: Array.isArray(body.targetSeverity) ? body.targetSeverity : [],
           targetAgeGroups: cleanAgeGroups(body.targetAgeGroups) ?? [],
           targetInterests: [],
         },

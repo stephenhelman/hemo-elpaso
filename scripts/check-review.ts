@@ -5,7 +5,7 @@
  *  - pending and on-hold households are never matched for invitations, and cannot RSVP
  *  - existing RSVPs survive the change (a status change never touches them; they can still be changed or cancelled)
  *  - invitations created before the cutoff are grandfathered; ones created after are not
- *  - invited-only and diagnosis-targeted events refuse uninvited households; "any approved" lets them in
+ *  - uninvited households can't RSVP directly, whatever the event targets; targeted = conditions only
  *  - the emailed-link answer is identical for approved, unapproved and unknown emails (body, status, minimum time)
  *  - the emailed link works like an invitation token; rate limits hold; a bad Turnstile token is refused
  *  - board-entered RSVPs bypass the gate and are logged
@@ -19,7 +19,7 @@ import { test, after } from "node:test";
 import { AuditAction } from "@prisma/client";
 import { render } from "@react-email/render";
 import { prisma } from "../src/lib/db";
-import { decideRsvp, invitationGrandfathered, isDiagnosisTargeted, normalizeChange, reviewFlags, isUnstructuredAddress, parseCutoff } from "../src/lib/review/rules";
+import { invitationGrandfathered, isDiagnosisTargeted, normalizeChange, reviewFlags, isUnstructuredAddress, parseCutoff } from "../src/lib/review/rules";
 import { getGateCutoff, rsvpGate, setReviewStatus } from "../src/lib/review/service";
 import { loadReviewQueue } from "../src/lib/review/queue";
 import { requestRsvpLink, MIN_RESPONSE_MS, LINK_LIMIT_PER_IP } from "../src/lib/review/access-link";
@@ -90,39 +90,23 @@ test("status changes: on_hold needs a reason code; the others take none", () => 
   assert.equal(normalizeChange("rejected", null), null);
 });
 
-test("decideRsvp: approved / pending / on hold x invited / not x event settings x cutoff", () => {
+test("the review cutoff: only a live invitation created before it is grandfathered", () => {
   const cutoff = new Date("2026-11-30T00:00:00Z");
   const before = new Date("2026-11-20T00:00:00Z"), after_ = new Date("2026-12-05T00:00:00Z");
-  const any = { rsvpAccess: "any_approved", diagnosisTargeted: false };
-  const only = { rsvpAccess: "invited_only", diagnosisTargeted: false };
-  const dx = { rsvpAccess: "any_approved", diagnosisTargeted: true };
-  const d = (reviewStatus: string, invitation: { createdAt: Date; status: string } | null, event: typeof any, c: Date | null = cutoff) => decideRsvp({ reviewStatus, invitation, event, cutoff: c });
-  assert.deepEqual(d("approved", null, any), { ok: true, reason: "approved" });
-  assert.deepEqual(d("pending_review", null, any), { ok: false, code: "NOT_APPROVED" });
-  assert.deepEqual(d("on_hold", null, any), { ok: false, code: "NOT_APPROVED" });
-  assert.deepEqual(d("approved", null, only), { ok: false, code: "NOT_INVITED" });
-  assert.deepEqual(d("approved", null, dx), { ok: false, code: "NOT_INVITED" });
-  assert.deepEqual(d("approved", { createdAt: after_, status: "sent" }, only), { ok: true, reason: "approved" });
-  assert.deepEqual(d("approved", { createdAt: after_, status: "sent" }, dx), { ok: true, reason: "approved" });
-  assert.deepEqual(d("approved", { createdAt: after_, status: "removed" }, only), { ok: false, code: "NOT_INVITED" }, "a removed invitation is not an invitation");
-  // grandfathering: created before the cutoff, whatever the household status
-  assert.deepEqual(d("pending_review", { createdAt: before, status: "sent" }, any), { ok: true, reason: "grandfathered_invitation" });
-  assert.deepEqual(d("on_hold", { createdAt: before, status: "pending" }, only), { ok: true, reason: "grandfathered_invitation" });
-  assert.deepEqual(d("pending_review", { createdAt: after_, status: "sent" }, any), { ok: false, code: "NOT_APPROVED" }, "created after the cutoff: gated");
-  assert.deepEqual(d("pending_review", { createdAt: before, status: "removed" }, any), { ok: false, code: "NOT_APPROVED" });
-  assert.deepEqual(d("pending_review", { createdAt: before, status: "sent" }, any, null), { ok: false, code: "NOT_APPROVED" }, "no cutoff known: nothing is grandfathered");
+  assert.equal(invitationGrandfathered({ createdAt: before, status: "sent" }, cutoff), true);
+  assert.equal(invitationGrandfathered({ createdAt: after_, status: "sent" }, cutoff), false, "created after the cutoff");
+  assert.equal(invitationGrandfathered({ createdAt: before, status: "removed" }, cutoff), false, "a removed invitation is not an invitation");
+  assert.equal(invitationGrandfathered({ createdAt: before, status: "sent" }, null), false, "no cutoff known: nothing is grandfathered");
   assert.equal(invitationGrandfathered(null, cutoff), false);
   assert.equal(parseCutoff("2026-11-30T00:00:00.000Z")?.toISOString(), "2026-11-30T00:00:00.000Z");
   assert.equal(parseCutoff("nope"), null);
   assert.equal(parseCutoff(5), null);
 });
 
-test("diagnosis-targeted = conditions, severity or inhibitors; age alone is not", () => {
+test("diagnosis-targeted = conditions; age alone is not", () => {
   assert.equal(isDiagnosisTargeted(null), false);
-  assert.equal(isDiagnosisTargeted({ targetConditions: [], targetSeverity: [], requireInhibitors: null }), false);
-  assert.equal(isDiagnosisTargeted({ targetConditions: ["hemophilia_a"], targetSeverity: [], requireInhibitors: null }), true);
-  assert.equal(isDiagnosisTargeted({ targetConditions: [], targetSeverity: ["severe"], requireInhibitors: null }), true);
-  assert.equal(isDiagnosisTargeted({ targetConditions: [], targetSeverity: [], requireInhibitors: true }), true);
+  assert.equal(isDiagnosisTargeted({ targetConditions: [] }), false);
+  assert.equal(isDiagnosisTargeted({ targetConditions: ["hemophilia_a"] }), true);
 });
 
 test("review flags", () => {
@@ -261,7 +245,7 @@ test("invitations created before the cutoff are grandfathered; after it they are
 test("an uninvited household can't RSVP directly (it asks to attend); an event by invitation refuses it; an invited one is let in", async () => {
   const open = await event("any");
   const only = await event("only", { allowUninvitedRequests: false });
-  const dx = await event("dx", { targeting: { create: { targetConditions: ["hemophilia_a"], targetSeverity: [], targetAgeGroups: [], targetInterests: [] } } });
+  const dx = await event("dx", { targeting: { create: { targetConditions: ["hemophilia_a"], targetAgeGroups: [], targetInterests: [] } } });
   const h = await household("a-1");
   for (const e of [open, only, dx]) {
     const r = await rsvpYes({ eventId: e, patientId: h, partySize: 1, source: "portal", sendEmail: false });

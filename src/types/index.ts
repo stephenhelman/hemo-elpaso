@@ -21,7 +21,6 @@ export interface Event {
   status: "draft" | "published" | "live" | "completed" | "cancelled";
   targeting?: {
     targetConditions: string[];
-    targetSeverity: string[];
     targetAgeGroups: string[];
     targetInterests: string[];
   };

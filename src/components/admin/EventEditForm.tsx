@@ -46,7 +46,6 @@ interface Event {
   sponsorSanityIds: string[];
   targeting: {
     targetConditions: string[];
-    targetSeverity: string[];
     targetAgeGroups: string[];
     targetInterests: string[];
   } | null;

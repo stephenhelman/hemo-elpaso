@@ -788,10 +788,10 @@ model EventTargeting {
   eventId           String   @unique
   event             Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
   targetConditions  String[] // hemophilia_a, hemophilia_b, von_willebrand, other
-  targetSeverity    String[] // mild, moderate, severe
+  targetSeverity    String[] // UNUSED: events target conditions and age groups only. Nothing writes or reads it. Never drop.
   targetAgeGroups   String[] // 0_5, 6_12, 13_17, 18_plus (empty = any age)
   targetInterests   String[] // Can map to EventTopic enum values
-  requireInhibitors Boolean?
+  requireInhibitors Boolean? // UNUSED: nothing writes or reads it. Never drop.
 
   @@map("event_targeting")
 }
@@ -1727,7 +1727,8 @@ model AppSetting {
 
 /// A personal RSVP link emailed on request (event page, "Enter the email you registered with"). Works like an invitation
 /// token: only the SHA-256 hash is stored, the raw token exists only in the email. It does NOT make the household
-/// "invited" (invited-only and diagnosis-targeted events still refuse uninvited households).
+/// "invited": an uninvited household can only ask to attend, and an event with allowUninvitedRequests = false refuses it.
+/// Targeting by itself refuses nobody (lib/rsvp/request-rules decideRsvpPath).
 model RsvpAccessLink {
   id        String   @id @default(uuid())
   eventId   String

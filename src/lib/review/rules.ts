@@ -30,9 +30,9 @@ export const HOLD_REASON_LABEL: Record<HoldReason, { en: string; es: string }> =
 export type RsvpAccess = "invited_only" | "any_approved";
 export const isRsvpAccess = (v: unknown): v is RsvpAccess => v === "invited_only" || v === "any_approved";
 
-/** Diagnosis-targeted = the event targets conditions, severity or inhibitors. Age-only targeting does not count. */
-export function isDiagnosisTargeted(t: { targetConditions: string[]; targetSeverity: string[]; requireInhibitors: boolean | null } | null | undefined): boolean {
-  return !!t && (t.targetConditions.length > 0 || t.targetSeverity.length > 0 || t.requireInhibitors === true);
+/** Diagnosis-targeted = the event targets bleeding-disorder conditions. Age-only targeting does not count. */
+export function isDiagnosisTargeted(t: { targetConditions: string[] } | null | undefined): boolean {
+  return !!t && t.targetConditions.length > 0;
 }
 
 /** The cutoff stored in app_settings ("review_gate_cutoff", an ISO string written by the migration). Null = unknown. */
@@ -48,30 +48,10 @@ export interface InvitationFacts { createdAt: Date; status: string }
 export const invitationGrandfathered = (inv: InvitationFacts | null | undefined, cutoff: Date | null): boolean =>
   !!inv && inv.status !== "removed" && !!cutoff && inv.createdAt.getTime() < cutoff.getTime();
 
+/** What rsvpGate (./service) answers. The rule itself is decideRsvpPath (lib/rsvp/request-rules). */
 export type RsvpDecision =
   | { ok: true; reason: "approved" | "grandfathered_invitation" }
   | { ok: false; code: "NOT_APPROVED" | "NOT_INVITED" };
-
-/**
- * May this household start (or restart) an RSVP for this event?
- *  1. An invitation created before the cutoff always works (grandfathered), whatever the household's status.
- *  2. Otherwise the household must be approved.
- *  3. Diagnosis-targeted and invited-only events additionally need a (non-removed) invitation.
- * Changing or cancelling an RSVP that is already active is not decided here: existing RSVPs stay valid.
- */
-export function decideRsvp(i: {
-  reviewStatus: string;
-  invitation: InvitationFacts | null;
-  event: { rsvpAccess: string; diagnosisTargeted: boolean };
-  cutoff: Date | null;
-}): RsvpDecision {
-  if (invitationGrandfathered(i.invitation, i.cutoff)) return { ok: true, reason: "grandfathered_invitation" };
-  if (i.reviewStatus !== "approved") return { ok: false, code: "NOT_APPROVED" };
-  const invited = !!i.invitation && i.invitation.status !== "removed";
-  const needsInvite = i.event.diagnosisTargeted || i.event.rsvpAccess !== "any_approved";
-  if (needsInvite && !invited) return { ok: false, code: "NOT_INVITED" };
-  return { ok: true, reason: "approved" };
-}
 
 // ── review flags ──────────────────────────────────────────────────────────────────────────────────────────────
 export interface ReviewFacts {

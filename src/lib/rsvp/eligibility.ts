@@ -52,7 +52,7 @@ export async function checkRsvpEligibility(params: {
 
 /**
  * For the event page: is the event open for RSVPs right now? This is about the EVENT only (published, not ended,
- * deadline, capacity). Who may RSVP (approved, invited) is decided per household by lib/review (decideRsvp).
+ * deadline, capacity). Who may RSVP (approved, invited) is decided per household by decideRsvpPath (./request-rules).
  * The anonymous public form is gone: there is no RSVP without a registered, approved household.
  */
 export async function registrationState(event: {
