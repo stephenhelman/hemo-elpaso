@@ -7,10 +7,12 @@ import { Loader2 } from "lucide-react";
 import { DECLINE_LABELS, SELECTABLE_DECLINE_REASONS, type DeclineReason } from "@/lib/rsvp/request-rules";
 import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 import { formatNumericDate } from "@/lib/datetime";
+import { requestsPageText } from "@/translation/requestsPage";
+import type { OfferResult } from "@/lib/rsvp/virtual-offer";
 
 export interface RequestRow {
   id: string; name: string; status: string; source: string; createdAt: string; language: "en" | "es"; partySize: number;
-  matchesTargeting: boolean; phoneOnly: boolean; inPersonBlock: string | null; virtualBlock: string | null; canWaitlist: boolean;
+  matchesTargeting: boolean; phoneOnly: boolean; noEmail: boolean; inPersonBlock: string | null; virtualBlock: string | null; canWaitlist: boolean;
 }
 export interface DecidedRow { id: string; name: string; status: string; reason: string | null; at: string; partySize: number }
 
@@ -25,16 +27,46 @@ const statusStyle: Record<string, string> = {
 const sourceLabel: Record<string, string> = { modal: "Event page", emailed_link: "Emailed link", portal: "Family page", registration: "Registration", board: "Board" };
 const act = "rounded-lg px-3 py-1.5 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed";
 
-export default function RequestsManager({ eventId, rows, history, capacity, virtual }: {
+export default function RequestsManager({ eventId, rows, history, capacity, virtual, targeted, offerReady }: {
   eventId: string; rows: RequestRow[]; history: DecidedRow[];
   capacity: { max: number | null; taken: number; remaining: number | null };
   virtual: { enabled: boolean; recordingsOn: boolean };
+  /** The event targets conditions and/or age groups: open requests are split into matching and not matching. */
+  targeted: boolean;
+  /** Virtual attendance is on and both links are set. */
+  offerReady: boolean;
 }) {
   const locale = useBoardLocale();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [declining, setDeclining] = useState<{ id: string; name: string } | null>(null);
   const [reason, setReason] = useState<DeclineReason | "">("");
+  const [ticked, setTicked] = useState<string[]>([]);
+  const tx = requestsPageText[locale];
+
+  const matching = rows.filter((r) => r.matchesTargeting);
+  const other = rows.filter((r) => !r.matchesTargeting);
+  /** Can be offered now: has an email, and the normal virtual confirmation isn't blocked. */
+  const canOffer = (r: RequestRow) => offerReady && !r.noEmail && !r.virtualBlock;
+  const offerable = other.filter(canOffer).map((r) => r.id);
+  const selected = ticked.filter((id) => offerable.includes(id));
+
+  const offer = async (key: string, requestIds: string[]) => {
+    setBusy(key);
+    try {
+      const res = await fetch(`/api/admin/events/${eventId}/requests/offer-virtual`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestIds }) });
+      const data = (await res.json().catch(() => ({}))) as { results?: OfferResult[] };
+      if (!res.ok || !data.results) { toast.error(tx.failed); return; }
+      const done = data.results.filter((r) => r.ok).length;
+      const unsent = data.results.filter((r) => r.ok && !r.emailSent).length;
+      const skipped = data.results.length - done;
+      if (done) toast.success(tx.offered(done));
+      if (unsent) toast.error(tx.emailFailed(unsent), { duration: 10_000 });
+      if (skipped) toast.error(tx.skipped(skipped), { duration: 8000 });
+      setTicked([]);
+      router.refresh();
+    } finally { setBusy(null); }
+  };
 
   const run = async (key: string, requestId: string, body: object, done: string) => {
     setBusy(key);
@@ -46,6 +78,68 @@ export default function RequestsManager({ eventId, rows, history, capacity, virt
       router.refresh();
     } finally { setBusy(null); }
   };
+
+  /** The open requests. offering: the "Doesn't match" group, where online attendance is the first choice. */
+  const table = (list: RequestRow[], offering: boolean) => (
+    <div className="bg-white rounded-xl border border-neutral-200 overflow-x-auto">
+      <table className="w-full text-sm">
+        <thead className="bg-neutral-50 text-left text-xs uppercase text-neutral-500">
+          <tr>{offering && <th className="px-4 py-3"></th>}<th className="px-4 py-3">Household</th><th className="px-4 py-3">Asked</th><th className="px-4 py-3">People</th><th className="px-4 py-3">Flags</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Decide</th></tr>
+        </thead>
+        <tbody className="divide-y divide-neutral-100">
+          {list.length === 0 && <tr><td colSpan={offering ? 7 : 6} className="px-4 py-8 text-center text-neutral-400">{targeted ? tx.none : "No requests waiting."}</td></tr>}
+          {list.map((r) => (
+            <tr key={r.id} className="align-top">
+              {offering && (
+                <td className="px-4 py-3">
+                  <input type="checkbox" aria-label={tx.select(r.name)} disabled={!canOffer(r) || busy !== null} checked={selected.includes(r.id)}
+                    onChange={(e) => setTicked(e.target.checked ? [...selected, r.id] : selected.filter((id) => id !== r.id))} />
+                </td>
+              )}
+              <td className="px-4 py-3 font-medium">{r.name}<span className="ml-2 text-xs uppercase text-neutral-400">{r.language}</span></td>
+              <td className="px-4 py-3 whitespace-nowrap">{formatNumericDate(r.createdAt, locale)}<div className="text-xs text-neutral-400">{sourceLabel[r.source] ?? r.source}</div></td>
+              <td className="px-4 py-3">{r.partySize}</td>
+              <td className="px-4 py-3 space-x-1 space-y-1">
+                <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${r.matchesTargeting ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{r.matchesTargeting ? "Matches event" : "Doesn't match event"}</span>
+                {r.phoneOnly && <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700">Phone only</span>}
+                <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700">{capacity.remaining === null ? "No capacity limit" : `${capacity.remaining} in-person left`}</span>
+              </td>
+              <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusStyle[r.status] ?? ""}`}>{statusLabel[r.status] ?? r.status}</span></td>
+              <td className="px-4 py-3">
+                <div className="flex flex-wrap gap-2">
+                  {offering && !r.noEmail && (
+                    <button className={`${act} bg-primary text-white`} disabled={busy !== null || !canOffer(r)} title={!offerReady ? tx.notReady : r.virtualBlock ?? ""}
+                      onClick={() => offer(r.id + "o", [r.id])}>
+                      {busy === r.id + "o" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}{tx.offer}
+                    </button>
+                  )}
+                  <button className={`${act} ${offering ? "border border-neutral-300 text-neutral-700" : "bg-primary text-white"}`} disabled={busy !== null || !!r.inPersonBlock} title={r.inPersonBlock ?? ""}
+                    onClick={() => run(r.id + "ip", r.id, { action: "confirm_in_person" }, `${r.name} confirmed in person`)}>
+                    {busy === r.id + "ip" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}Confirm in person
+                  </button>
+                  {(!offering || r.noEmail) && (
+                    <button className={`${act} border border-primary text-primary`} disabled={busy !== null || !!r.virtualBlock} title={r.virtualBlock ?? ""}
+                      onClick={() => run(r.id + "v", r.id, { action: "confirm_virtual" }, `${r.name} confirmed virtual`)}>
+                      {busy === r.id + "v" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}Confirm virtual
+                    </button>
+                  )}
+                  {r.canWaitlist && (
+                    <button className={`${act} border border-neutral-300 text-neutral-700`} disabled={busy !== null}
+                      onClick={() => run(r.id + "w", r.id, { action: "waitlist" }, `${r.name} waitlisted`)}>Waitlist</button>
+                  )}
+                  <button className={`${act} border border-red-300 text-red-700`} disabled={busy !== null} onClick={() => { setReason(""); setDeclining({ id: r.id, name: r.name }); }}>Decline</button>
+                </div>
+                {offering && r.noEmail && <p className="mt-1 text-xs font-semibold text-amber-800">{tx.noEmail}</p>}
+                {(r.inPersonBlock || r.virtualBlock) && (
+                  <p className="mt-1 text-xs text-neutral-500">{r.inPersonBlock && <>In person: {r.inPersonBlock} </>}{r.virtualBlock && <>Virtual: {r.virtualBlock}</>}</p>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 
   return (
     <div className="space-y-8">
@@ -76,49 +170,33 @@ export default function RequestsManager({ eventId, rows, history, capacity, virt
       <section>
         <h2 className="font-semibold text-neutral-900 mb-1">To decide ({rows.length})</h2>
         <p className="text-xs text-neutral-500 mb-2">Oldest first. Confirming creates the invitation and the RSVP. Pending requests never use up in-person spots until you confirm them.</p>
-        <div className="bg-white rounded-xl border border-neutral-200 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-left text-xs uppercase text-neutral-500">
-              <tr><th className="px-4 py-3">Household</th><th className="px-4 py-3">Asked</th><th className="px-4 py-3">People</th><th className="px-4 py-3">Flags</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Decide</th></tr>
-            </thead>
-            <tbody className="divide-y divide-neutral-100">
-              {rows.length === 0 && <tr><td colSpan={6} className="px-4 py-8 text-center text-neutral-400">No requests waiting.</td></tr>}
-              {rows.map((r) => (
-                <tr key={r.id} className="align-top">
-                  <td className="px-4 py-3 font-medium">{r.name}<span className="ml-2 text-xs uppercase text-neutral-400">{r.language}</span></td>
-                  <td className="px-4 py-3 whitespace-nowrap">{formatNumericDate(r.createdAt, locale)}<div className="text-xs text-neutral-400">{sourceLabel[r.source] ?? r.source}</div></td>
-                  <td className="px-4 py-3">{r.partySize}</td>
-                  <td className="px-4 py-3 space-x-1 space-y-1">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${r.matchesTargeting ? "bg-green-100 text-green-800" : "bg-amber-100 text-amber-800"}`}>{r.matchesTargeting ? "Matches event" : "Doesn't match event"}</span>
-                    {r.phoneOnly && <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700">Phone only</span>}
-                    <span className="inline-block rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-700">{capacity.remaining === null ? "No capacity limit" : `${capacity.remaining} in-person left`}</span>
-                  </td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${statusStyle[r.status] ?? ""}`}>{statusLabel[r.status] ?? r.status}</span></td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-2">
-                      <button className={`${act} bg-primary text-white`} disabled={busy !== null || !!r.inPersonBlock} title={r.inPersonBlock ?? ""}
-                        onClick={() => run(r.id + "ip", r.id, { action: "confirm_in_person" }, `${r.name} confirmed in person`)}>
-                        {busy === r.id + "ip" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}Confirm in person
-                      </button>
-                      <button className={`${act} border border-primary text-primary`} disabled={busy !== null || !!r.virtualBlock} title={r.virtualBlock ?? ""}
-                        onClick={() => run(r.id + "v", r.id, { action: "confirm_virtual" }, `${r.name} confirmed virtual`)}>
-                        {busy === r.id + "v" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}Confirm virtual
-                      </button>
-                      {r.canWaitlist && (
-                        <button className={`${act} border border-neutral-300 text-neutral-700`} disabled={busy !== null}
-                          onClick={() => run(r.id + "w", r.id, { action: "waitlist" }, `${r.name} waitlisted`)}>Waitlist</button>
-                      )}
-                      <button className={`${act} border border-red-300 text-red-700`} disabled={busy !== null} onClick={() => { setReason(""); setDeclining({ id: r.id, name: r.name }); }}>Decline</button>
-                    </div>
-                    {(r.inPersonBlock || r.virtualBlock) && (
-                      <p className="mt-1 text-xs text-neutral-500">{r.inPersonBlock && <>In person: {r.inPersonBlock} </>}{r.virtualBlock && <>Virtual: {r.virtualBlock}</>}</p>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {!targeted ? table(rows, false) : (
+          <div className="space-y-6">
+            <div>
+              <h3 className="text-sm font-semibold text-neutral-900">{tx.matches(matching.length)}</h3>
+              <p className="text-xs text-neutral-500 mb-2">{tx.matchesNote}</p>
+              {table(matching, false)}
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-neutral-900">{tx.other(other.length)}</h3>
+              <p className="text-xs text-neutral-500 mb-2">{tx.otherNote}</p>
+              {!offerReady && <p id="offer-off" className="mb-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{tx.notReady}</p>}
+              {other.length > 0 && (
+                <div className="mb-2 flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm text-neutral-700">
+                    <input type="checkbox" disabled={offerable.length === 0 || busy !== null} checked={offerable.length > 0 && selected.length === offerable.length}
+                      onChange={(e) => setTicked(e.target.checked ? offerable : [])} />
+                    {tx.selectAll}
+                  </label>
+                  <button className={`${act} bg-primary text-white`} disabled={busy !== null || selected.length === 0} aria-describedby={offerReady ? undefined : "offer-off"} onClick={() => offer("bulk", selected)}>
+                    {busy === "bulk" && <Loader2 className="inline w-3 h-3 animate-spin mr-1" />}{tx.offerSelected(selected.length)}
+                  </button>
+                </div>
+              )}
+              {table(other, true)}
+            </div>
+          </div>
+        )}
       </section>
 
       <section>

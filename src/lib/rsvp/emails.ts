@@ -83,6 +83,8 @@ export async function sendRequestEmail(params: {
   partySize?: number;
   token?: string;
   alsoSend?: boolean;
+  /** kind "virtual" only: the household is offered online attendance (targeted events). */
+  offer?: boolean;
 }): Promise<boolean> {
   const { kind, patient, event } = params;
   if (!patient.email) return false;
@@ -92,7 +94,7 @@ export async function sendRequestEmail(params: {
       const title = lang === "es" ? event.titleEs : event.titleEn;
       const html = await render(
         RsvpRequestEmail({
-          kind, lang,
+          kind, lang, offer: params.offer,
           firstName: patient.contactProfile?.firstName ?? "",
           eventTitle: title,
           eventDate: formatEventDate(event.eventDate, lang),

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { withRsvpPeople } from "@/lib/rsvp/capacity";
+import { visibleRsvps } from "@/lib/rsvp/virtual-visibility";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import EventsDisplay from "@/components/admin/EventDisplay";
@@ -22,7 +23,8 @@ export default async function AdminEventsPage() {
     },
     include: {
       _count: {
-        select: { rsvps: { where: { cancelledAt: null } } },
+        // the table and its CSV export both read this count
+        select: { rsvps: { where: { cancelledAt: null, ...visibleRsvps(admin.can) } } },
       },
     },
   });

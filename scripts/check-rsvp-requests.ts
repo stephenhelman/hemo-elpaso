@@ -10,6 +10,9 @@
  *  - the call list shows only households with no email; calls are logged with codes only
  *  - "also send to" adds only confirmed adults; every action is logged with ids only
  *  - the modal flows render in both languages
+ *  - targeted events: requests sort by condition and age group; families who don't match are offered virtual (one email
+ *    each, their language, the links, no reason); the offer is off without the switch and both links; people without
+ *    canManageEvents never see an online RSVP of a condition-targeted event; no call list holds a family that didn't match
  */
 import "./_load-env";
 import "./_react-global";
@@ -41,6 +44,14 @@ import RsvpModal from "../src/components/rsvp/RsvpModal";
 import { rsvpModalTranslation } from "../src/translation/rsvpModal";
 import { rsvpPageTranslation } from "../src/translation/rsvpPage";
 import type { EventRsvpView } from "../src/lib/review/event-view";
+import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
+import { eligiblePeople, householdMatchesTargeting, isTargetedEvent } from "../src/lib/households/eligibility";
+import { offerVirtual, virtualOfferReady } from "../src/lib/rsvp/virtual-offer";
+import { visibleCheckIns, visibleRsvps } from "../src/lib/rsvp/virtual-visibility";
+import { activeHeadcount } from "../src/lib/rsvp/eligibility";
+import RequestsManager, { type RequestRow } from "../src/components/admin/requests/RequestsManager";
+import { requestsPageText } from "../src/translation/requestsPage";
+import { ORG_NAME } from "../src/lib/brand";
 
 const tag = `req${Date.now()}`;
 const MEET = "https://meet.google.com/abc-defg-hij";
@@ -77,14 +88,14 @@ async function mkPatient(o: { email?: string | null; phone?: string | null; revi
   patients.push(p.id);
   return p;
 }
-async function mkEvent(o: { maxCapacity?: number | null; allow?: boolean; virtual?: boolean; deadline?: Date | null; targetConditions?: string[] } = {}) {
+async function mkEvent(o: { maxCapacity?: number | null; allow?: boolean; virtual?: boolean; deadline?: Date | null; targetConditions?: string[]; targetAgeGroups?: string[] } = {}) {
   n++;
   const e = await prisma.event.create({
     data: {
       slug: `${tag}-e${n}`, titleEn: `Event ${n}`, titleEs: `Evento ${n}`, eventDate: new Date(Date.now() + 14 * 864e5), location: "Hall", status: "published",
       maxCapacity: o.maxCapacity ?? null, allowUninvitedRequests: o.allow ?? true, rsvpDeadline: o.deadline ?? null,
       virtualEnabled: o.virtual ?? false, meetUrl: o.virtual ? MEET : null, youtubeUrl: o.virtual ? YT : null,
-      ...(o.targetConditions ? { targeting: { create: { targetConditions: o.targetConditions, targetAgeGroups: [], targetInterests: [] } } } : {}),
+      ...(o.targetConditions || o.targetAgeGroups ? { targeting: { create: { targetConditions: o.targetConditions ?? [], targetAgeGroups: o.targetAgeGroups ?? [], targetInterests: [] } } } : {}),
     },
   });
   events.push(e.id);
@@ -594,7 +605,218 @@ test("modal, RSVP page and registration strings exist in both languages with the
 });
 
 test("the admin screens and routes are gated by canManageEvents / canManageUsers", () => {
-  for (const f of ["src/app/api/admin/events/[id]/requests/[requestId]/route.ts", "src/app/api/admin/events/[id]/call-log/route.ts", "src/app/api/admin/events/[id]/invitations/[invId]/attendance/route.ts"]) assert.ok(readFileSync(f, "utf8").includes('requirePermission("canManageEvents")'), f);
+  for (const f of ["src/app/api/admin/events/[id]/requests/[requestId]/route.ts", "src/app/api/admin/events/[id]/requests/offer-virtual/route.ts", "src/app/api/admin/events/[id]/call-log/route.ts", "src/app/api/admin/events/[id]/invitations/[invId]/attendance/route.ts"]) assert.ok(readFileSync(f, "utf8").includes('requirePermission("canManageEvents")'), f);
   assert.ok(readFileSync("src/app/api/admin/patients/[id]/contact-prefs/route.ts", "utf8").includes('requirePermission("canManageUsers")'));
   assert.ok(readFileSync("src/app/admin/events/[id]/requests/page.tsx", "utf8").includes('admin.can("canManageEvents")'));
+});
+
+// ── targeted events: sorting requests and offering virtual ───────────────────
+/** A household with these diagnoses (the primary's) and, optionally, a child. */
+async function mkFamily(o: { diagnoses?: string[]; child?: { diagnoses?: string[] }; lang?: "en" | "es"; email?: string | null; phone?: string | null } = {}) {
+  const p = await mkPatient({ lang: o.lang, email: o.email, phone: o.phone });
+  await prisma.patient.update({ where: { id: p.id }, data: { primaryDiagnoses: o.diagnoses ?? [] } });
+  if (o.child) await prisma.householdMember.create({ data: { patientId: p.id, firstName: "Kid", lastName: "Test", relationship: "child", ageGroup: "6_12", status: "not_required", statedDiagnoses: o.child.diagnoses ?? [] } });
+  return p;
+}
+/** An open request, as a household that wasn't invited makes it. */
+async function ask(eventId: string, patientId: string): Promise<string> {
+  const r = await rsvpOrRequest({ eventId, patientId, source: "modal", selection: SEL });
+  assert.equal(r.kind, "request");
+  return (r as { requestId: string }).requestId;
+}
+const matches = async (eventId: string, patientId: string) => {
+  const [e, p] = await Promise.all([
+    prisma.event.findUniqueOrThrow({ where: { id: eventId }, include: { targeting: true } }),
+    prisma.patient.findUniqueOrThrow({ where: { id: patientId }, include: { householdMembers: true } }),
+  ]);
+  return householdMatchesTargeting(eligiblePeople(p.primaryDiagnoses, p.householdMembers), e.targeting);
+};
+
+test("which events are targeted: a condition or an age group", () => {
+  assert.equal(isTargetedEvent(null), false);
+  assert.equal(isTargetedEvent({ targetConditions: [], targetAgeGroups: [] }), false);
+  assert.equal(isTargetedEvent({ targetConditions: [], targetAgeGroups: ["not_an_age"] }), false);
+  assert.equal(isTargetedEvent({ targetConditions: ["hemophilia_a"], targetAgeGroups: [] }), true);
+  assert.equal(isTargetedEvent({ targetConditions: [], targetAgeGroups: ["6_12"] }), true);
+});
+
+test("requests sort into matching and not matching by condition and by age group; the offer refuses the matching ones", async () => {
+  const admin = await board();
+  const byCondition = await mkEvent({ virtual: true, targetConditions: ["hemophilia_a"] });
+  const byAge = await mkEvent({ virtual: true, targetAgeGroups: ["6_12"] });
+  const both = await mkEvent({ virtual: true, targetConditions: ["hemophilia_a"], targetAgeGroups: ["6_12"] });
+  const primaryHasIt = await mkFamily({ diagnoses: ["hemophilia_a"] });
+  const childHasIt = await mkFamily({ child: { diagnoses: ["hemophilia_a"] } });
+  const childWithout = await mkFamily({ child: {} });
+  const neither = await mkFamily({ diagnoses: ["von_willebrand"] });
+
+  assert.deepEqual(await Promise.all([primaryHasIt, childHasIt, childWithout, neither].map((p) => matches(byCondition.id, p.id))), [true, true, false, false]);
+  // any member in the age group is enough: the whole household matches
+  assert.deepEqual(await Promise.all([primaryHasIt, childHasIt, childWithout, neither].map((p) => matches(byAge.id, p.id))), [false, true, true, false]);
+  // condition and age group must be the same person
+  assert.deepEqual(await Promise.all([primaryHasIt, childHasIt, childWithout, neither].map((p) => matches(both.id, p.id))), [false, true, false, false]);
+
+  for (const [ev, ok, no] of [[byCondition, primaryHasIt, neither], [byAge, childWithout, neither]] as const) {
+    const [a, b] = [await ask(ev.id, ok.id), await ask(ev.id, no.id)];
+    const results = await offerVirtual({ eventId: ev.id, requestIds: [a, b], adminId: admin, recordingsOn: true });
+    assert.deepEqual(results.map((r) => (r.ok ? "offered" : r.code)), ["MATCHES", "offered"]);
+    assert.equal((await prisma.rsvpRequest.findUniqueOrThrow({ where: { id: a } })).status, "pending", "a matching request is left alone");
+  }
+  const plain = await mkEvent({ virtual: true });
+  const r = await offerVirtual({ eventId: plain.id, requestIds: [await ask(plain.id, neither.id)], adminId: admin, recordingsOn: true });
+  assert.deepEqual(r.map((x) => !x.ok && x.code), ["NOT_TARGETED"]);
+});
+
+test("bulk offer: confirms each as virtual, one email each in their language with the links, and never says why", async () => {
+  const admin = await board();
+  const ev = await mkEvent({ virtual: true, maxCapacity: 1, targetConditions: ["hemophilia_a"] });
+  const en = await mkFamily({ lang: "en" }), es = await mkFamily({ lang: "es", diagnoses: ["von_willebrand"] });
+  const noEmail = await mkFamily({ email: null, phone: "9155550120" });
+  const ids = [await ask(ev.id, en.id), await ask(ev.id, es.id), await ask(ev.id, noEmail.id)];
+  sent.length = 0;
+  const results = await offerVirtual({ eventId: ev.id, requestIds: ids, adminId: admin, recordingsOn: true });
+  assert.deepEqual(results.map((r) => (r.ok ? r.emailSent : r.code)), [true, true, "NO_EMAIL"]);
+
+  for (const [i, p] of [[0, en], [1, es]] as const) {
+    assert.equal((await prisma.rsvpRequest.findUniqueOrThrow({ where: { id: ids[i] } })).status, "confirmed_virtual");
+    const rsvp = await prisma.rsvp.findFirstOrThrow({ where: { eventId: ev.id, patientId: p.id }, include: { attendees: true } });
+    assert.equal(rsvp.attendanceType, "virtual");
+    assert.ok(rsvp.attendees.length > 0, "attendee rows exist");
+    assert.equal((await prisma.invitation.findUniqueOrThrow({ where: { eventId_patientId: { eventId: ev.id, patientId: p.id } } })).attendanceType, "virtual");
+  }
+  assert.equal(await activeHeadcount(ev.id), 0, "virtual takes no seat");
+  assert.equal((await prisma.rsvpRequest.findUniqueOrThrow({ where: { id: ids[2] } })).status, "pending", "no email: left for a phone call");
+
+  assert.equal(sent.length, 2, "one email per family offered");
+  const OFFER = {
+    en: "In-person spots at this meeting are reserved for the families it was planned for. We'd love for you to join us online:",
+    es: "Los lugares en persona de esta reunión están reservados para las familias para quienes se planeó. Nos encantaría que nos acompañe en línea:",
+  };
+  const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&#x27;/g, "'").replace(/\s+/g, " ");
+  for (const [p, lang] of [[en, "en"], [es, "es"]] as const) {
+    const mine = sent.filter((m) => [m.to].flat().includes(p.email!));
+    assert.equal(mine.length, 1, `${lang}: exactly one`);
+    const { html, subject } = mine[0];
+    assert.ok(html.includes(MEET) && html.includes(YT) && !html.includes("/api/checkin-qr/"), `${lang}: the links, no QR`);
+    const body = text(html);
+    assert.ok(body.includes(OFFER[lang]), `${lang}: the offer wording`);
+    assert.ok(body.indexOf(OFFER[lang]) < body.indexOf(lang === "es" ? "Sus enlaces" : "Your links"), `${lang}: followed by the links`);
+    assert.ok(!body.includes(OFFER[lang === "es" ? "en" : "es"]), `${lang}: one language`);
+    // the organization's own name and addresses are not about this family
+    const words = `${subject} ${body}`.split(ORG_NAME).join("").replace(/\S+@\S+|https?:\/\/\S+|\S*hemoelpaso\S*/gi, "");
+    assert.ok(!/eligib|elegib|requisit|diagn|h(a)?emophil|hemofil|willebrand|bleeding|sangrado|coagula|\bcondition|condici[oó]n|\bage\b|\bedad\b|qualif|califica|\bmatch/i.test(words), `${lang}: no eligibility or diagnosis words`);
+  }
+  // an ordinary virtual confirmation keeps its own wording
+  sent.length = 0;
+  await sendRequestEmail({ kind: "virtual", patient: en, event: ev, partySize: 1 });
+  assert.ok(!text(sent[0].html).includes(OFFER.en));
+
+  // the offer's own audit row: request, event and outcome only
+  const rows = await prisma.auditLog.findMany({ where: { resourceId: { in: ids }, action: "RSVP_REQUEST_CONFIRMED" } });
+  assert.equal(rows.length, 2);
+  for (const r of rows) assert.deepEqual(r.changes, { eventId: ev.id, requestId: r.resourceId, outcome: "offered" });
+
+  // offering again does nothing
+  sent.length = 0;
+  const again = await offerVirtual({ eventId: ev.id, requestIds: [ids[0]], adminId: admin, recordingsOn: true });
+  assert.deepEqual(again.map((r) => !r.ok && r.code), ["NOT_OPEN"]);
+  assert.equal(sent.length, 0);
+});
+
+test("no offer without the virtual switch, the recordings toggle and both links", async () => {
+  const links = { meetUrl: MEET, youtubeUrl: YT };
+  assert.equal(virtualOfferReady({ virtualEnabled: true, ...links }, true), true);
+  assert.equal(virtualOfferReady({ virtualEnabled: false, ...links }, true), false);
+  assert.equal(virtualOfferReady({ virtualEnabled: true, ...links }, false), false);
+  assert.equal(virtualOfferReady({ virtualEnabled: true, meetUrl: null, youtubeUrl: YT }, true), false);
+  assert.equal(virtualOfferReady({ virtualEnabled: true, meetUrl: MEET, youtubeUrl: null }, true), false);
+
+  const admin = await board();
+  const off = await mkEvent({ virtual: false, targetConditions: ["hemophilia_a"] });
+  const on = await mkEvent({ virtual: true, targetConditions: ["hemophilia_a"] });
+  const fam = await mkFamily();
+  const [a, b] = [await ask(off.id, fam.id), await ask(on.id, fam.id)];
+  sent.length = 0;
+  assert.deepEqual((await offerVirtual({ eventId: off.id, requestIds: [a], adminId: admin, recordingsOn: true })).map((r) => !r.ok && r.code), ["VIRTUAL_OFF"]);
+  assert.deepEqual((await offerVirtual({ eventId: on.id, requestIds: [b], adminId: admin, recordingsOn: false })).map((r) => !r.ok && r.code), ["RECORDINGS_OFF"]);
+  assert.deepEqual((await offerVirtual({ eventId: off.id, requestIds: [b], adminId: admin, recordingsOn: true })).map((r) => !r.ok && r.code), ["NOT_FOUND"], "another event's request");
+  assert.equal(sent.length, 0);
+  assert.equal((await declineRequest({ requestId: a, reason: "NOT_ELIGIBLE_FOR_EVENT", adminId: admin })).ok, true, "declining still works with the switch off");
+});
+
+test("the requests page splits targeted events, and the offer is disabled with its reason until virtual is ready", () => {
+  const row = (id: string, o: Partial<RequestRow> = {}): RequestRow => ({
+    id, name: `Name ${id}`, status: "pending", source: "modal", createdAt: new Date().toISOString(), language: "en", partySize: 1,
+    matchesTargeting: false, phoneOnly: false, noEmail: false, inPersonBlock: null, virtualBlock: null, canWaitlist: true, ...o,
+  });
+  const router = { push() {}, replace() {}, refresh() {}, back() {}, forward() {}, prefetch() {} };
+  const render_ = (rows: RequestRow[], targeted: boolean, offerReady: boolean) => unescapeHtml(renderToString(createElement(
+    AppRouterContext.Provider, { value: router },
+    createElement(RequestsManager, { eventId: "e", rows, history: [], capacity: { max: null, taken: 0, remaining: null }, virtual: { enabled: offerReady, recordingsOn: true }, targeted, offerReady }),
+  )));
+  const t = requestsPageText.en;
+  const rows = [row("m1", { matchesTargeting: true }), row("o1"), row("o2"), row("o3", { noEmail: true, phoneOnly: true })];
+  const buttons = (html: string) => html.match(new RegExp(`<button[^>]*>${t.offer}</button>`, "g")) ?? [];
+
+  const off = render_(rows, true, false);
+  assert.ok(off.includes(t.matches(1)) && off.includes(t.other(3)), "both groups, counted");
+  assert.ok(off.indexOf("Name m1") < off.indexOf(t.other(3)) && off.indexOf("Name o1") > off.indexOf(t.other(3)), "each in its group");
+  assert.ok(off.includes(t.notReady) && /add the Meet and YouTube links/.test(off));
+  assert.equal(buttons(off).length, 2);
+  assert.ok(buttons(off).every((b) => b.includes('disabled=""')), "disabled");
+  assert.ok(off.includes(t.noEmail) && off.includes(">Decline</button>"));
+
+  const on = render_(rows, true, true);
+  assert.ok(!on.includes(t.notReady));
+  assert.ok(buttons(on).every((b) => !b.includes('disabled=""')), "enabled");
+  assert.equal(on.split(t.noEmail).length - 1, 1, "only the family with no email is a phone call");
+
+  const plain = render_(rows, false, true);
+  assert.ok(!plain.includes(t.offer) && !plain.includes(t.other(3)) && !plain.includes(t.noEmail), "untargeted: unchanged");
+  assert.ok(plain.includes("Confirm virtual"));
+  for (const k of Object.keys(requestsPageText.en)) assert.ok(k in requestsPageText.es, `ES ${k}`);
+});
+
+test("without canManageEvents, online RSVPs of a condition-targeted event are not counted or listed; in person ones are", async () => {
+  const admin = await board();
+  const events_ = {
+    condition: await mkEvent({ virtual: true, targetConditions: ["hemophilia_a"] }),
+    age: await mkEvent({ virtual: true, targetAgeGroups: ["6_12"] }),
+    open: await mkEvent({ virtual: true }),
+  };
+  for (const [kind, ev] of Object.entries(events_)) {
+    const inPerson = await mkFamily({ diagnoses: ["hemophilia_a"] }), online = await mkFamily();
+    await confirmRequest({ requestId: await ask(ev.id, inPerson.id), type: "in_person", adminId: admin, recordingsOn: true });
+    await confirmRequest({ requestId: await ask(ev.id, online.id), type: "virtual", adminId: admin, recordingsOn: true });
+    for (const p of [inPerson, online]) await prisma.checkIn.create({ data: { eventId: ev.id, patientId: p.id, attendeeRole: "patient", sessionToken: generateToken(), sessionExpiresAt: new Date(Date.now() + 864e5) } });
+
+    for (const manages of [true, false]) {
+      const can = (perm: string) => manages && perm === "canManageEvents";
+      const seen = kind === "condition" && !manages ? [inPerson.id] : [inPerson.id, online.id].sort();
+      const rsvps = await prisma.rsvp.findMany({ where: { eventId: ev.id, ...visibleRsvps(can) } });
+      assert.deepEqual(rsvps.map((r) => r.patientId).sort(), seen, `${kind} rsvps, manages=${manages}`);
+      const counted = await prisma.event.findUniqueOrThrow({ where: { id: ev.id }, include: { _count: { select: { rsvps: { where: { cancelledAt: null, ...visibleRsvps(can) } } } } } });
+      assert.equal(counted._count.rsvps, seen.length, `${kind} count, manages=${manages}`);
+      const checkIns = await prisma.checkIn.findMany({ where: { ...(await visibleCheckIns(can, ev.id)), eventId: ev.id } });
+      assert.deepEqual(checkIns.map((c) => c.patientId).sort(), seen, `${kind} check-ins, manages=${manages}`);
+    }
+  }
+});
+
+test("call lists never hold a family that asked and didn't match a targeted event", async () => {
+  const admin = await board();
+  for (const target of [{ targetConditions: ["hemophilia_a"] }, { targetAgeGroups: ["6_12"] }]) {
+    const ev = await mkEvent({ virtual: true, ...target });
+    const phone = (i: number) => ({ email: null, phone: `915555013${i}` });
+    const matchingOnline = await mkFamily({ ...phone(1), diagnoses: ["hemophilia_a"], child: {} });
+    const otherOnline = await mkFamily(phone(2));
+    const exception = await mkFamily(phone(3));
+    await confirmRequest({ requestId: await ask(ev.id, matchingOnline.id), type: "virtual", adminId: admin, recordingsOn: true });
+    await confirmRequest({ requestId: await ask(ev.id, otherOnline.id), type: "virtual", adminId: admin, recordingsOn: true });
+    await confirmRequest({ requestId: await ask(ev.id, exception.id), type: "in_person", adminId: admin, recordingsOn: true });
+    const ids = (await eventCallList(ev.id, { recordingsOn: true })).map((r) => r.patientId);
+    assert.ok(ids.includes(matchingOnline.id), "matching, confirmed online: called");
+    assert.ok(!ids.includes(otherOnline.id), "offered online: never on a call list");
+    assert.ok(ids.includes(exception.id), "confirmed in person: called like anyone attending");
+  }
 });

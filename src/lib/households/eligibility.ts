@@ -26,6 +26,13 @@ export function eligiblePeople(
   return out;
 }
 
+const MATCHABLE_AGE_GROUPS = ["0_5", "6_12", "13_17", "18_plus"];
+const targetedAges = (ages: string[] | undefined) => (ages ?? []).filter((a) => MATCHABLE_AGE_GROUPS.includes(a));
+
+/** Does the event target anyone in particular (a condition or an age group)? Then a household can fail to match it. */
+export const isTargetedEvent = (targeting: { targetConditions: string[]; targetAgeGroups: string[] } | null | undefined): boolean =>
+  (targeting?.targetConditions.length ?? 0) > 0 || targetedAges(targeting?.targetAgeGroups).length > 0;
+
 /**
  * A household matches if ANY eligible person satisfies the targeting:
  * diagnosis overlap (if conditions are targeted) AND age group (if targeted),
@@ -36,9 +43,7 @@ export function householdMatchesTargeting(
   targeting: { targetConditions: string[]; targetAgeGroups: string[] } | null | undefined,
 ): boolean {
   const conds = targeting?.targetConditions ?? [];
-  const ages = (targeting?.targetAgeGroups ?? []).filter((a) =>
-    ["0_5", "6_12", "13_17", "18_plus"].includes(a),
-  );
+  const ages = targetedAges(targeting?.targetAgeGroups);
   if (conds.length === 0 && ages.length === 0) return true;
   return people.some(
     (p) =>

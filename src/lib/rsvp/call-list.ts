@@ -5,12 +5,15 @@ import { isFeatureEnabled } from "@/lib/features";
 import { formatEventDate, formatEventTime } from "@/lib/datetime";
 import { matchPatientsForEvent } from "@/lib/invitations/match";
 import { currentConsents } from "@/lib/patients/query";
+import { eligiblePeople, householdMatchesTargeting, isTargetedEvent } from "@/lib/households/eligibility";
 import { isCallOutcome, type AttendanceType, type CallOutcome } from "./request-rules";
 
 /**
  * The call list: households with NO email who need their invitation or their confirmation by phone.
  * (Households with an email get emails.) A household that withdrew contact consent is never listed for an invitation. Calls are logged by hand (the
  * "Called" button) or by the board dialer (lib/dialer), which writes the same invitation_call_logs rows (source "dialer").
+ * Targeted events: a household that asked to attend and doesn't match is never listed (below), so no list shows who
+ * didn't match. Any future call list must do the same.
  */
 export interface CallListRow {
   patientId: string;
@@ -28,7 +31,7 @@ export interface CallListRow {
 }
 
 export async function eventCallList(eventId: string, opts: { recordingsOn?: boolean } = {}): Promise<CallListRow[]> {
-  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  const event = await prisma.event.findUnique({ where: { id: eventId }, include: { targeting: true } });
   if (!event) return [];
   const virtualOk = event.virtualEnabled && !!event.meetUrl && !!event.youtubeUrl && (opts.recordingsOn ?? (await isFeatureEnabled("recordings")));
 
@@ -69,6 +72,18 @@ export async function eventCallList(eventId: string, opts: { recordingsOn?: bool
       id: r.patientId, ...name(r.patient), phone: r.patient.contactProfile?.phone ?? null, lang: r.patient.preferredLanguage, familySize: r.partySize,
       purpose: "confirmation", type: r.status === "confirmed_virtual" && virtualOk ? "virtual" : "in_person", confirmFor: [],
     });
+  }
+
+  if (isTargetedEvent(event.targeting)) {
+    // The "Doesn't match" group of the requests page: open requests, and those confirmed online. One the officers confirmed
+    // in person is attending like anyone else and still gets its call.
+    const asked = await prisma.rsvpRequest.findMany({
+      where: { eventId, patientId: { in: Array.from(cands.keys()) }, status: { in: ["waiting_household_review", "pending", "waitlisted", "confirmed_virtual"] } },
+      select: { patientId: true, patient: { select: { primaryDiagnoses: true, householdMembers: true } } },
+    });
+    for (const r of asked) {
+      if (!householdMatchesTargeting(eligiblePeople(r.patient.primaryDiagnoses, r.patient.householdMembers), event.targeting)) cands.delete(r.patientId);
+    }
   }
 
   const ids = Array.from(cands.keys());

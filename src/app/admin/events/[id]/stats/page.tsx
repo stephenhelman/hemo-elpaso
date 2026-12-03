@@ -1,4 +1,5 @@
 import { notFound, redirect } from "next/navigation";
+import { visibleCheckIns, visibleRsvps } from "@/lib/rsvp/virtual-visibility";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { canSeeAttendeeContact, maskAttendeeContact } from "@/lib/attendee-contact";
 import { prisma } from "@/lib/db";
@@ -28,8 +29,9 @@ export default async function EventStatsPage({ params }: Props) {
   const event = await prisma.event.findUnique({
     where: { id: params.id },
     include: {
-      rsvps: true,
+      rsvps: { where: visibleRsvps(admin.can) },
       checkIns: {
+        where: await visibleCheckIns(admin.can, params.id),
         include: {
           patient: {
             include: {

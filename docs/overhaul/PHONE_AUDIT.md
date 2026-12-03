@@ -446,3 +446,17 @@ Nothing here is on the phone line yet.
 - <https://www.twilio.com/en-us/changelog/a2p-10dlc-campaign-registration-will-require-privacy-policy-and->
 - <https://commlawgroup.com/2025/texas-senate-bill-140-registration-and-compliance-requirements-for-telephone-solicitation/>
 - <https://www.ecomm-alliance.org/downloads/texas_sb_140_webinar.pdf>
+
+## Targeted events and call lists (`feat/targeted-virtual-offer`)
+
+**Rule for every future call list** (reminders, texts, a conference line, an exported sheet): for a targeted event
+(condition and/or age group) it must leave out households who asked to attend, didn't match, and were offered online
+attendance or are still waiting for a decision. `eventCallList` (`src/lib/rsvp/call-list.ts`) does this today, and the
+board's number-free list (Admin → Call list) is built on it. The President or Vice President call a family with no email
+from the requests page, by hand.
+
+## Future work
+
+- **An event "audience" setting:** families with kids, couples, men, women. Not built. Couples can be worked out from
+  household relationships (`spouse_partner`). Men and women need sex recorded, which doesn't exist yet: that is a new
+  field, a consent and privacy-policy question, and a form change before any matching.
