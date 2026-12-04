@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseAllowlist, resolveEmailMode, splitByAllowlist, type EmailMode } from "@/lib/email/mode";
 import { blockedByWithdrawal, isEssentialEmail } from "@/lib/email/policy";
+import { mailingAddress, withMailingAddress } from "@/lib/email/mailing-address";
 
 /**
  * The ONE way code-built emails (registration confirmation, invitations, RSVP
@@ -171,7 +172,9 @@ export interface DeliverParams {
 export type DeliverResult = { ok: true; id: string; captured: boolean } | { ok: false; errorName: string; status?: number };
 
 /** Send (live), capture, or send only allowlisted addresses (allowlist), per EMAIL_MODE. Never throws on a Resend error: it returns it. */
-export async function deliverEmail(p: DeliverParams): Promise<DeliverResult> {
+export async function deliverEmail(params: DeliverParams): Promise<DeliverResult> {
+  // HOEP's postal address in the footer of every email, once it is set (./mailing-address)
+  const p = { ...params, html: withMailingAddress(params.html, await mailingAddress()) };
   const m = mode();
   if (m === "capture") { capture(p, "capture"); return { ok: true, id: "captured", captured: true }; }
 

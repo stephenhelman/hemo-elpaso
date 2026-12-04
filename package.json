@@ -43,6 +43,7 @@
     "check:event-slug": "tsx --test scripts/check-event-slug.ts",
     "check:rsvp-requests": "tsx scripts/db-guard.ts && tsx --test scripts/check-rsvp-requests.ts",
     "check:email-guard": "tsx scripts/db-guard.ts && tsx --test scripts/check-email-guard.ts",
+    "check:email-address": "tsx --test scripts/check-email-address.ts",
     "check:review": "tsx scripts/db-guard.ts && tsx --test scripts/check-review.ts",
     "check:address": "tsx --test scripts/check-address.ts",
     "check:portal": "tsx scripts/db-guard.ts && tsx --test scripts/check-portal.ts",

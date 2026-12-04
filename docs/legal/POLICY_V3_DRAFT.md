@@ -79,6 +79,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
 - **Text-message consent and sign-in codes:** the `sms` consent (`consent.ts`, in v3 and v4) still says texts include
   "sign-in codes" (ES: "códigos para iniciar sesión"). The Privacy Policy now says they are sent by email. Correct it
   in the next consent version; never edit a published version in place.
+- **Mailing address** (once the board approves it; until then emails only, from the Sanity setting): the policy already has
+  the place for it. Set `PLACEHOLDERS.ADDRESS` in `src/content/legal/meta.ts`, which adds it to the contact line; the
+  same text in both languages. It is a separate setting from the one for emails, because policy text changes only with a
+  deploy and a new date.
 - **General calls from a household record** (`feat/dialer-household-call`): the Calls from our board paragraph says we
   keep who called, when and the result. Add the reason:
   - EN: "We keep who called, when, the general reason, such as a follow-up or a registration question, and the result,

@@ -53,6 +53,20 @@ Do all four, then switch "Phone line" on.
 
 Withdrawn contact consent blocks invitations and every other non-essential email (`src/lib/email/policy.ts`). RSVP confirmation and reminder emails for an RSVP the person keeps still go out unless the RSVP is cancelled.
 
+## HOEP's mailing address in emails
+
+One setting: **Admin → Studio → Site settings → "Mailing address (emails)"**. Set it only after the board has approved an
+address (a PO box).
+
+1. Type the address on one line, exactly as it should read.
+2. Publish. Within about a minute every email the website sends shows it: in the footer under HOEP's name, or at the end
+   of the short notices. Nothing needs to be deployed.
+3. Send yourself a test (Settings → Email Templates → send test) and check it.
+
+Empty the field and publish to remove it. If the setting can't be read, emails still go out, without it. It does not
+appear on the website's pages or in the Privacy Policy, and it is not added to Auth0's sign-in code emails (Auth0 sends
+those) or to mail you write by hand.
+
 ## Events: who can do what
 
 Settings → Permissions has two event permissions.
