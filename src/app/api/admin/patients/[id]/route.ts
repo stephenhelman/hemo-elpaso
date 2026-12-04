@@ -97,7 +97,7 @@ export async function PATCH(req: NextRequest, { params }: Ctx) {
   return NextResponse.json({ ok: true });
 }
 
-/** Deletion request: hard delete; RSVPs, check-ins and consents cascade. Signed confidentiality pledges are kept. */
+/** Deletion request: hard delete; RSVPs, check-ins and consents cascade. Signed confidentiality pledges are kept (7 years, lib/retention.ts). */
 export async function DELETE(req: NextRequest, { params }: Ctx) {
   const { admin, error } = await requirePermission("canManageUsers");
   if (error) return error;

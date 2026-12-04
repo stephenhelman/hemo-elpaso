@@ -10,6 +10,7 @@ import { CALL_RECORD_DAYS } from "@/lib/phone/definitions";
  *   - email delivery records: 1 year; access (audit) logs: 3 years
  *   - call records (the board dialer's, and every call list entry, logged by hand or by the dialer): 1 year
  *     (dialer calls that never reached the phone provider: 1 day)
+ *   - signed confidentiality pledges: 7 years after the member left the board
  *   - households with no activity for 3 years: LISTED for the board (never deleted automatically)
  * Everything here logs counts only: no names, emails or ids.
  */
@@ -19,6 +20,8 @@ export const AUDIT_LOG_DAYS = 3 * 365;
 export const INACTIVE_YEARS = 3;
 /** A merged-away record is kept as a tombstone (no personal data) this long, then deleted. */
 export const MERGED_TOMBSTONE_DAYS = 365;
+/** Calendar years a signed pledge is kept after the member leaves the board. */
+export const PLEDGE_RETENTION_YEARS = 7;
 
 const DAY = 864e5;
 /** Cleared values keep their column non-null/unique but can never match a real link. */
@@ -103,6 +106,22 @@ export async function purgeEmailChangeRequests(now = new Date()) {
   const cutoff = new Date(now.getTime() - DAY);
   const res = await prisma.emailChangeRequest.deleteMany({ where: { OR: [{ expiresAt: { lt: cutoff } }, { usedAt: { lt: cutoff } }] } });
   return { emailChangeRequests: res.count };
+}
+
+/**
+ * Signed confidentiality pledges: deleted 7 years after leftAt (the day the member left the board, or the record was
+ * deleted). A pledge whose record is gone but which has no date is dated today, because the deletion day is not stored
+ * anywhere else, and counts from there. Someone on the board now keeps every pledge, an older voided one included.
+ * Counts only.
+ */
+export async function purgeOldPledges(now = new Date()) {
+  const dated = await prisma.confidentialityPledge.updateMany({ where: { patientId: null, leftAt: null }, data: { leftAt: now } });
+  const cutoff = new Date(now);
+  cutoff.setUTCFullYear(cutoff.getUTCFullYear() - PLEDGE_RETENTION_YEARS);
+  const res = await prisma.confidentialityPledge.deleteMany({
+    where: { leftAt: { lt: cutoff }, OR: [{ patientId: null }, { patient: { boardRoles: { none: { active: true } } } }] },
+  });
+  return { pledgesDated: dated.count, pledges: res.count };
 }
 
 /** Marker written by "Mark contacted" (an audit row; no schema change). */

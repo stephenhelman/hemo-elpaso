@@ -27,7 +27,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Registering in person.** At an event, a board member may register your household for you, entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and the event. We don’t send you a confirmation email or text for this.",
+        text: "**Registering in person.** At an event, a board member may register your household for you, entering what you tell them. They read you each consent and write down your spoken answer (we don’t audio-record it), with their name as witness and the event. We don’t send you a confirmation email or text for this.",
       },
       {
         t: "p",
@@ -49,7 +49,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Limits on repeat calls.** {STATUS:phone_system} So one caller can’t keep our board members’ phones ringing, we limit how often a number can ring them in a day. For each call that rings someone we keep a one-way code made from the caller’s number (not the number) for up to 2 days, and a call id, a count and the time for 1 year. Callers who hide their number share one limit. Over the limit, the call goes to voicemail. These records hold no number, so we can’t look them up by it; they are deleted on schedule.",
+        text: "**Limits on repeat calls.** {STATUS:phone_system} So one caller can’t keep our board members’ phones ringing, we limit how often a number can ring them in a day. For each call that rings someone we keep a one-way code made from the caller’s number (not the number) for up to 2 days, and a call id, a count and the time for 1 year. Callers who hide their number share one limit. Over the limit, the call goes to voicemail. The code is made from your number with a secret key, so we treat it as information about you. We delete it within 2 days, and we delete the code and any call records we can match if you ask.",
       },
       {
         t: "p",
@@ -65,7 +65,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Board members who answer calls.** For board members who answer the phone line, we keep the number they give us for calls (confirmed by a call to it), the languages they speak and when they are available. The administrator’s own number is also kept to test menu changes. We remove a number when the member leaves the board or asks us to, and the other settings when their record is deleted. Their signed pledge is kept permanently (see “How long we keep it”).",
+        text: "**Board members who answer calls.** For board members who answer the phone line, we keep the number they give us for calls (confirmed by a call to it), the languages they speak and when they are available. The administrator’s own number is also kept to test menu changes. We remove a number when the member leaves the board or asks us to, and the other settings when their record is deleted. Their signed pledge is kept for 7 years after the member leaves the board (see “How long we keep it”).",
       },
       { t: "p", text: "**Site announcements.** {STATUS:site_announcements} If you close an announcement, your browser remembers that on your device. It isn’t sent to us." },
       { t: "p", text: "**Photos at events:** we publish photos only of people who consented to photo use." },
@@ -83,7 +83,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**When you sign in to your family page.** {STATUS:family_portal} You sign in with Google, Apple, Facebook, or a one-time code we email to you. The service (or the code email) gives us your email address, and we use it to find your household. We keep a record of which sign-in is linked to your household. If we can’t find your household, we keep that sign-in record for up to 30 days so the board can help you. We never receive your password for those services. A cookie keeps you signed in. Each adult in a household who has confirmed their own details can sign in with the email they confirmed with. Each adult manages their own consents and information, and parents and guardians manage their children’s information. No one sees another adult’s consents or health information.",
+        text: "**When you sign in to your family page.** {STATUS:family_portal} You sign in with Google, Apple, Facebook, or a one-time code we email to you. The service (or the code email) gives us your email address, and we use it to find your household. We keep a record of which sign-in is linked to your household. If we can’t find your household, we keep that sign-in record for up to 30 days so the board can help you. We never receive your password for those services. If you sign in with Google or another account provider, that company may learn that you used HOEP’s site. You can use an email code instead. A cookie keeps you signed in. Each adult in a household who has confirmed their own details can sign in with the email they confirmed with. Each adult manages their own consents and information, and parents and guardians manage their children’s information. No one sees another adult’s consents or health information.",
       },
       {
         t: "p",
@@ -205,7 +205,7 @@ export const privacy: LegalDoc = {
           ["Voicemail recordings {STATUS:phone_system}", "No more than {VOICEMAIL_RETENTION}, then deleted"],
           ["Call records (who called, when and the result; for our phone line, number and length), including calls logged by hand, and the time and length of a deleted voicemail, and which menu option and language it was left on", "1 year"],
           ["Ring-limit records {STATUS:phone_system}", "A one-way code of your number: up to 2 days. Call id, count and time: 1 year"],
-          ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept permanently, including after the member leaves the board or asks us to delete their record"],
+          ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept for 7 years after the member leaves the board, even if they ask us to delete their record"],
           ["Published photos", "Until we remove them, including on request"],
           ["Event recordings {STATUS:recordings}", "Until removed, including on request"],
           ["Live caption audio {STATUS:live_captions}", "Not saved by HOEP; held by the speech service only while processing"],
@@ -255,7 +255,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y el evento. No le enviamos correo ni mensaje de texto de confirmación por esto.",
+        text: "**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra (no la grabamos), con el nombre de quien la presenció y el evento. No le enviamos correo ni mensaje de texto de confirmación por esto.",
       },
       {
         t: "p",
@@ -277,7 +277,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Límite de llamadas repetidas.** {STATUS:phone_system} Para que una misma persona no haga sonar sin parar los teléfonos de la junta, limitamos cuántas veces puede sonar un número en un día. Por cada llamada que hace sonar a alguien guardamos, hasta 2 días, un código irreversible hecho con el número de quien llama (no el número) y, 1 año, un identificador de la llamada, un conteo y la hora. Quienes ocultan su número comparten un solo límite. Si se pasa del límite, la llamada pasa a mensaje de voz. Estos registros no contienen el número, así que no podemos buscarlos con él; se borran según el calendario.",
+        text: "**Límite de llamadas repetidas.** {STATUS:phone_system} Para que una misma persona no haga sonar sin parar los teléfonos de la junta, limitamos cuántas veces puede sonar un número en un día. Por cada llamada que hace sonar a alguien guardamos, hasta 2 días, un código protegido con clave hecho con el número de quien llama (no el número) y, 1 año, un identificador de la llamada, un conteo y la hora. Quienes ocultan su número comparten un solo límite. Si se pasa del límite, la llamada pasa a mensaje de voz. El código se hace con su número y una clave secreta, así que lo tratamos como información sobre usted. Lo borramos en un máximo de 2 días, y si nos lo pide borramos el código y los registros de llamadas que podamos relacionar con usted.",
       },
       {
         t: "p",
@@ -293,7 +293,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Miembros de la junta que contestan llamadas.** De los miembros de la junta que contestan la línea guardamos el número que nos dan para las llamadas (confirmado con una llamada), los idiomas que hablan y cuándo están disponibles. También guardamos el número propio de quien administra el sitio para probar cambios del menú. Quitamos un número cuando la persona deja la junta o nos lo pide, y los demás datos cuando se elimina su registro. Su compromiso firmado se conserva de forma permanente (vea “Cuánto tiempo la conservamos”).",
+        text: "**Miembros de la junta que contestan llamadas.** De los miembros de la junta que contestan la línea guardamos el número que nos dan para las llamadas (confirmado con una llamada), los idiomas que hablan y cuándo están disponibles. También guardamos el número propio de quien administra el sitio para probar cambios del menú. Quitamos un número cuando la persona deja la junta o nos lo pide, y los demás datos cuando se elimina su registro. Su compromiso firmado se conserva durante 7 años después de que la persona deje la junta (vea “Cuánto tiempo la conservamos”).",
       },
       { t: "p", text: "**Anuncios del sitio.** {STATUS:site_announcements} Si cierra un anuncio, su navegador lo recuerda en su dispositivo. Esa información no se nos envía." },
       { t: "p", text: "**Fotos en los eventos:** solo publicamos fotos de las personas que dieron su consentimiento para el uso de fotos." },
@@ -311,7 +311,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Cuando inicia sesión en su página familiar.** {STATUS:family_portal} Usted inicia sesión con Google, Apple, Facebook, o con un código de un solo uso que le enviamos por correo. El servicio (o el correo con el código) nos da su dirección de correo, y la usamos para encontrar su hogar. Guardamos un registro de qué inicio de sesión está vinculado a su hogar. Si no encontramos su hogar, conservamos ese registro hasta 30 días para que la junta pueda ayudarle. Nunca recibimos su contraseña de esos servicios. Una cookie mantiene su sesión abierta. Cada adulto de un hogar que haya confirmado sus propios datos puede iniciar sesión con el correo con el que confirmó. Cada adulto administra sus propios consentimientos e información, y los padres y tutores administran la información de sus hijos. Nadie ve los consentimientos ni la información de salud de otro adulto.",
+        text: "**Cuando inicia sesión en su página familiar.** {STATUS:family_portal} Usted inicia sesión con Google, Apple, Facebook, o con un código de un solo uso que le enviamos por correo. El servicio (o el correo con el código) nos da su dirección de correo, y la usamos para encontrar su hogar. Guardamos un registro de qué inicio de sesión está vinculado a su hogar. Si no encontramos su hogar, conservamos ese registro hasta 30 días para que la junta pueda ayudarle. Nunca recibimos su contraseña de esos servicios. Si inicia sesión con Google u otro proveedor de cuentas, esa empresa puede saber que usó el sitio de HOEP. Puede usar un código por correo electrónico en su lugar. Una cookie mantiene su sesión abierta. Cada adulto de un hogar que haya confirmado sus propios datos puede iniciar sesión con el correo con el que confirmó. Cada adulto administra sus propios consentimientos e información, y los padres y tutores administran la información de sus hijos. Nadie ve los consentimientos ni la información de salud de otro adulto.",
       },
       {
         t: "p",
@@ -432,8 +432,8 @@ export const privacy: LegalDoc = {
           ["Mensajes del formulario de contacto", "En el correo de HOEP hasta que el asunto se resuelva"],
           ["Grabaciones de mensajes de voz {STATUS:phone_system}", "No más de {VOICEMAIL_RETENTION}; después se borran"],
           ["Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado, y la opción del menú y el idioma en que se dejó", "1 año"],
-          ["Registros del límite de llamadas {STATUS:phone_system}", "Código irreversible de su número: hasta 2 días. Identificador, conteo y hora: 1 año"],
-          ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro"],
+          ["Registros del límite de llamadas {STATUS:phone_system}", "Código protegido con clave de su número: hasta 2 días. Identificador, conteo y hora: 1 año"],
+          ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan durante 7 años después de que la persona deje la junta, incluso si pide que eliminemos su registro"],
           ["Fotos publicadas", "Hasta que las retiremos, incluso si usted lo solicita"],
           ["Grabaciones de eventos {STATUS:recordings}", "Hasta que se retiren, incluso si usted lo solicita"],
           ["Audio de los subtítulos en vivo {STATUS:live_captions}", "HOEP no lo guarda; el servicio de voz lo conserva solo mientras lo procesa"],

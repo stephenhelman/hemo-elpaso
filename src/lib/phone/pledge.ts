@@ -1,6 +1,6 @@
 /**
  * Signing the confidentiality pledge (text: content/legal/pledge.ts). A board member signs their own, by typing their
- * name. Kept permanently with the version, the language it was read in, the date and a snapshot of who signed (name,
+ * name. Kept for 7 years after the signer leaves the board (lib/retention.ts), with the version, the language it was read in, the date and a snapshot of who signed (name,
  * HOEP email, hash of the text); never edited, only voided or marked as left (./members.ts). All four officers are told.
  */
 import { createHash } from "crypto";

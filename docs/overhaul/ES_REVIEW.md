@@ -2849,3 +2849,19 @@ In the "Text messages" paragraph, one sentence changed.
 | EN | ES |
 | --- | --- |
 | Texts include event reminders and announcements. Sign-in codes are sent by email, not by text. | Los mensajes incluyen recordatorios de eventos y avisos. Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto. |
+
+## Privacy Policy v3: corrections before the board meets (docs/policy-v3-corrections)
+
+Published in `src/content/legal/privacy.ts` and `pledge.ts` (version 2). English controls. These replace the earlier
+wording listed above for the same places.
+
+| Where | EN | ES |
+| --- | --- | --- |
+| Limits on repeat calls: the code | a one-way code made from the caller’s number (unchanged) | un código protegido con clave hecho con el número de quien llama |
+| Limits on repeat calls: last two sentences | The code is made from your number with a secret key, so we treat it as information about you. We delete it within 2 days, and we delete the code and any call records we can match if you ask. | El código se hace con su número y una clave secreta, así que lo tratamos como información sobre usted. Lo borramos en un máximo de 2 días, y si nos lo pide borramos el código y los registros de llamadas que podamos relacionar con usted. |
+| Ring-limit row | A one-way code of your number: up to 2 days. Call id, count and time: 1 year (unchanged) | Código protegido con clave de su número: hasta 2 días. Identificador, conteo y hora: 1 año |
+| Registering in person | They read you each consent and write down your spoken answer (we don’t audio-record it), with their name as witness and the event. | Le lee cada consentimiento y anota su respuesta de palabra (no la grabamos), con el nombre de quien la presenció y el evento. |
+| Family sign-in (added) | If you sign in with Google or another account provider, that company may learn that you used HOEP’s site. You can use an email code instead. | Si inicia sesión con Google u otro proveedor de cuentas, esa empresa puede saber que usó el sitio de HOEP. Puede usar un código por correo electrónico en su lugar. |
+| Board members who answer calls | Their signed pledge is kept for 7 years after the member leaves the board (see “How long we keep it”). | Su compromiso firmado se conserva durante 7 años después de que la persona deje la junta (vea “Cuánto tiempo la conservamos”). |
+| Pledge retention row | Kept for 7 years after the member leaves the board, even if they ask us to delete their record | Se conservan durante 7 años después de que la persona deje la junta, incluso si pide que eliminemos su registro |
+| pledge.retention | HOEP keeps this signed pledge for 7 years after you leave the board. | HOEP conserva este compromiso firmado durante 7 años después de que usted deje la junta. |

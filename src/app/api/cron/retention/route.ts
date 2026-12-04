@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs } from "@/lib/retention";
+import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs, purgeOldPledges } from "@/lib/retention";
 import { purgeUnmatchedIdentities } from "@/lib/identity/admin";
 import { runVoicemailRetention } from "@/lib/phone/voicemail";
 import { purgeCallRecords } from "@/lib/phone/call-records";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
  * Deletes only what the Privacy Policy says: expired event links/QR codes, old email logs, old audit logs, unmatched sign-in records after 30 days, merge tombstones after 12 months.
  * Voicemail: deleted at the phone provider after 30 days, then marked here. Call records: deleted at the provider after
  * 1 year, and so are our own call records (the board dialer's and the call lists'). Ring limits (new menu): the caller hash goes after
- * a day, the row after a year. Failures are retried the next day and make the run answer 500 so it shows up in the logs.
+ * a day, the row after a year. Signed confidentiality pledges: 7 years after the member left the board. Failures are retried the next day and make the run answer 500 so it shows up in the logs.
  * It NEVER deletes households: those are listed on /admin/inactive-households for the President/VP.
  * Logs counts only.
  */
@@ -50,8 +50,9 @@ async function runRecordRetention() {
     const merged = await purgeMergedTombstones(); // merge tombstones: 12 months
     const emailChanges = await purgeEmailChangeRequests(); // used / expired email-change links
     const boardCalls = await purgeBoardCallRecords(); // dialer records and call list entries: 1 year
-    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...boardCalls });
-    return { tokens, logs, signIns, merged, emailChanges, boardCalls };
+    const pledges = await purgeOldPledges(); // signed pledges: 7 years after leaving the board
+    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...boardCalls, ...pledges });
+    return { tokens, logs, signIns, merged, emailChanges, boardCalls, pledges };
   } catch {
     console.error("retention: failed");
     return null;

@@ -14,7 +14,7 @@ For board use only, not published. Every request is handled by the President or 
 | --- | --- |
 | See my information | Open the household in the admin. Send a plain summary of what's on file. Leave out board notes and logs |
 | Correct it | Edit the household record. Confirm back to them |
-| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept permanently: say so in your reply. A board member's phone duty numbers are removed and their My phone settings go with the record. The pledge stays, and plain ids remain in the phone menu's version history and in the audit log. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
+| Delete everything | Delete the household in the admin (removes the record, members, consents, RSVPs and check-ins). A board member's signed confidentiality pledges are kept for 7 years after they leave the board, then deleted by the daily job: say so in your reply. A board member's phone duty numbers are removed and their My phone settings go with the record. The pledge stays for its 7 years, and plain ids remain in the phone menu's version history and in the audit log. Delete their messages from HOEP inboxes. Delete their voicemails (below; this is separate). Ask Resend to delete their sent emails. Remove any photos they identify. Confirm back, noting backups expire within \[backup window\] |
 | Delete my voicemails | See "Deleting a caller's voicemails" below. Confirm back |
 | Remove one household member | Use Remove member on the household page. Confirm back |
 | Remove a photo | Find it in the event's photos and delete it (unapprove is not enough). Check social media posts too. Confirm back |
@@ -44,7 +44,7 @@ Do all four, then switch "Phone line" on.
 | Runbook step | Admin action |
 | --- | --- |
 | See / correct | Admin → Patients → open the household (edit form, household panel, consent history) |
-| Delete everything | Patients → household → "Delete" panel (type DELETE). Cascades to members, consents, RSVPs, check-ins. Signed confidentiality pledges are kept |
+| Delete everything | Patients → household → "Delete" panel (type DELETE). Cascades to members, consents, RSVPs, check-ins. Signed confidentiality pledges are kept (7 years after leaving the board) |
 | Remove one household member | Household panel → "Remove member" |
 | Remove a photo | Event → Photos → trash icon (deletes both sizes from storage). Deleting a whole event now deletes all its photos and flyers too |
 | Stop contacting me | Patients → household → untick "Data and contact" consent and save (records a withdrawal). Then "Cancel RSVP" next to each upcoming RSVP if they ask (no email is sent) |
@@ -133,12 +133,27 @@ Voicemail is not linked to a household, so deleting a household does not delete 
 6. Call records (number, time, length) stay at Twilio for up to 1 year. If the person asks for those to go too, ask the
    developer to delete them through Twilio. This includes the call a board member made to return their message
    (a callback): callback attempts are in the same call log at Twilio, which holds their number, even though our own
-   record of that attempt carries no number and, once the message is deleted, nothing that identifies them. The
-   ring-limit rows hold no number: there is nothing to find or delete, and they leave on schedule within a year.
+   record of that attempt carries no number and, once the message is deleted, nothing that identifies them. **Delete the
+   ring-limit rows first** (next section): they are matched through the provider's call ids.
 7. Confirm back and log the request (date, type, done by; no health details).
 
 If a message must be kept (a complaint, an incident, a legal request), ask the attorney before day 29: the daily job
 deletes it, and there is no "keep" button.
+
+## Deleting a caller's ring-limit records
+
+The Privacy Policy says we delete the code made from a caller's number, and any call records we can match, if they ask.
+**No page or script does this, and none recomputes the code**, so the Voicemail page's "Find a caller's messages" does not
+find these rows. The developer does it by hand, after the request is confirmed (step 1 above):
+
+1. In Twilio's call logs, find the incoming calls **from** the caller's number and note each call id (`CA…`). President or
+   Vice President, as the console owner and user.
+2. In the database, delete the `phone_ring_attempts` rows whose `callSid` is one of those ids. This works for as long as
+   the row exists (1 year), including after the code was cleared.
+3. Only then delete the call records at Twilio. Once those are gone, a row can no longer be matched.
+
+Calls made with the number hidden can't be matched; their code is cleared within 2 days anyway. Deleting a row also
+frees that call from the caller's daily limit.
 
 ## Voicemail: day to day
 
@@ -188,8 +203,7 @@ phone menu switch**. Whatever is first wins.
   `src/lib/phone/ring-limits.ts` (a code change); there is no switch to turn it off.
 - **What is kept:** for each call that rang someone, a row with the call's id, a count and the time, and the caller's
   KEYED HASH (never the number). The hash is cleared after a day; the row is deleted after a year, with the other call
-  records. We can't look a caller up by number from it after that day, so a request to delete "my calls" is answered from
-  the provider's call records and the voicemail page (above); the ring-limit row holds nothing to find them by.
+  records. On request, see "Deleting a caller's ring-limit records" (by hand, through the provider's call ids).
 - **Rotation** is a counter per line and language (no personal data). Nothing to do.
 
 ## Board members who answer the phone line
