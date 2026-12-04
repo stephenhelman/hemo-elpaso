@@ -6,7 +6,7 @@ Prepared 2026-11-19 from the code on `main` at `063afb5`. **Read-only audit: no 
 
 - Everything marked with a file path was read in the code. Things that live in a dashboard (Neon, Resend, Vercel, Auth0, Cloudflare, DeepL, Sanity) cannot be seen from the repo; they are collected in [section 9](#9-things-to-verify-outside-the-code).
 - "Health information" below means the stated bleeding-disorder diagnoses (`DIAGNOSIS_VALUES` in `src/lib/patients/diagnoses.ts`). Nothing else collected is clinical.
-- Status of the data: `CLAUDE.md` says the app is **not yet deployed to production**, and `docs/overhaul/RESTORE.md` says the database holds mock data only. This inventory describes what the code will collect and keep once real people use it.
+- Status of the data: the app is live in production (`.claude/CLAUDE.md`). Parts of this inventory were written before that (see the date above); `docs/overhaul/RESTORE.md` describes the earlier mock data.
 - Public sign-up (`/register-info`, public RSVP form) is **switched off** unless `REGISTRATION_OPEN=true` (`src/lib/registration.ts`). When it is off, the only way personal data enters is: board members add people by phone, invitation links, the contact form, and board invitations.
 - Recommendations are collected in [section 8](#8-recommendations). They are proposals for Stephen and the board to decide, not changes already made.
 
@@ -32,7 +32,7 @@ Form: `src/components/register-info/RegisterInfoForm.tsx` → `POST /api/registe
 | Consent: store my info and contact me | Required | No | consent type `data_and_contact` |
 | Consent: photos/video | Optional | No | consent type `media` |
 | Honeypot field, Turnstile token | System | No | Used to reject bots, **not stored** |
-| Derived/system: `source` (web/phone), `createdAt`, `possibleDuplicateOfId`, `emailOptOut`, `role` | System | No | Duplicate detection matches on email or phone (`findDuplicateRootId`) and only flags, never merges |
+| Derived/system: `source` (web/phone/in_person), `createdAt`, `possibleDuplicateOfId`, `emailOptOut`, `role`; for households registered at an event, `registeredByPatientId` (the board member) and `registeredAtEventId` | System | No | Duplicate detection matches on email or phone (`findDuplicateRootId`) and only flags, never merges. The door screen also warns on name + address and on members' emails |
 
 ### 1b. Household members (entered by the primary)
 
@@ -49,7 +49,7 @@ Same forms; rules in `src/lib/households/members.ts`. Table `household_members`.
 | **Adults (18+):** `confirmByPhone` | Alternative to email | No | Board phones them instead |
 | Status, confirm token hash, expiry, `confirmedAt` | System | No | `not_required` (minor), `pending`, `confirmed`, `declined`, `expired` |
 
-The primary can never enter diagnoses for another adult (enforced in `validateMembers`).
+The primary can never enter diagnoses for another adult (enforced in `validateMembers`). The one case where a board member types an adult's diagnoses is registration at the door, where an adult who is present states their own (`src/lib/door/register.ts`); for an absent adult they are refused.
 
 ### 1c. Adult household member confirming for themselves
 
@@ -74,7 +74,7 @@ Page `/confirm/[token]` (`src/app/(public)/confirm/[token]/page.tsx`) → `POST 
 | `rsvp_attendees`: one row per person attending, `checkedInAt` | `prisma/schema.prisma:739` | Primary + household members | System | No |
 | `invitations`: status, `sentAt`, sender (board user), token hash | `prisma/schema.prisma:343` | Primary | System | No |
 | `check_ins`: time, headcount, guests checked in, **`checkedInBy` = the board member's email**, session token | `src/lib/checkin.ts` | Primary; board member | System | No |
-| Walk-in: first/last name, email, phone, address, language, headcount, verbal consents | `POST /api/admin/checkin/walkin` | Primary (no household, no diagnoses) | Name + (email or phone) + data consent | No |
+| Registration at the door (a board member enters what the family says, at an event): the same fields as "Register for Information", household members and diagnoses included (diagnoses only with `canViewPHI`), consents read aloud, and the RSVP. Adults who are present confirm for themselves and may state their own diagnoses, which the board member enters (only with `canViewPHI`), recorded in person with the board member as witness; no health information is accepted for an absent adult, who gets the emailed link or a call within 30 days | `POST /api/admin/door/register` (board only; `canManageEvents` and `canManageUsers`) | Primary and household | Same as the public form | Yes (primary's own, minors' and present adults' own) |
 
 ### 1e. Contact-form sender (not stored in the database)
 
@@ -307,7 +307,7 @@ All sent through Resend. Code-built emails go through `sendLoggedEmail` (`src/li
 | Registration confirmation (`REGISTRATION_INFO_CONFIRMATION`) | Someone submits `/register-info` with an email. Board can resend from the patient page | The registrant | Generic thank-you with first name. No diagnosis or household detail | No | Kind/status only |
 | Member confirmation (`MEMBER_CONFIRMATION`) | Registration with an adult household member who has an email; board "resend" | **The adult household member** (an address the registrant typed, not the person themselves) | Their first name, the registrant's first name, a `/confirm/<token>` link | No | Kind/status only |
 | Event invitation (`EVENT_INVITATION`) | Board clicks **Send** on an event's invitations page (`src/lib/invitations/send.ts`). Rechecks at send time: data-and-contact consent granted, has email, not opted out | Matched, consenting patients | First name, event title/date/time/location, description (first 500 chars), `/rsvp/<token>` link, unsubscribe link. For targeted events, recipients are chosen by diagnosis match, but match reasons are never in the email | **Yes** (`/api/unsubscribe?token=…`, HMAC-signed; sets `emailOptOut`, invitations only). No `List-Unsubscribe` header | Kind/status only |
-| RSVP confirmation (`RSVP_CONFIRMATION`) | RSVP "yes" via link, public form or board "Add RSVP" (not for walk-ins); "email me my QR again" | The RSVPing patient | First name, event details, party size, QR image URL, `/rsvp/<token>` link | No (transactional) | Kind/status only |
+| RSVP confirmation (`RSVP_CONFIRMATION`) | RSVP "yes" via link, public form or board "Add RSVP" (never for an RSVP entered at the door); "email me my QR again" | The RSVPing patient | First name, event details, party size, QR image URL, `/rsvp/<token>` link | No (transactional) | Kind/status only |
 | RSVP reminder (`RSVP_REMINDER`) | Daily cron 14:00 UTC, for events happening tomorrow (Mountain Time) | Active RSVPs with an email | Same as confirmation, with a new token | No | Kind/status only |
 | RSVP cancellation (`RSVP_CANCELLATION`) | RSVP cancelled by the patient or board | The patient | Event details | No | Kind/status only |
 | Board role assigned (`BOARD_ROLE_ASSIGNED`) | Board role assigned or invitation (`src/lib/board/assign.ts:104`) | The board member | Name, role, org mailbox, dashboard link | No | **Yes, with recipient address and subject** (`email-service.ts`) |
@@ -325,18 +325,18 @@ Not sent today (code or templates still exist): check-in confirmation, event pub
 
 ### 7a. Types and how they are recorded
 
-Table `consent_records` (`prisma/schema.prisma:361`): `patientId` **or** `householdMemberId`, `type`, `granted`, `textVersion`, `method` (`web` or `phone`), `recordedByBoardUserId` (set for phone), `phoneNumber` (texting consent only: the number the yes was given for; changing the number appends a refusal, method `system`), `createdAt`. **Append-only:** a database trigger rejects UPDATE; a change is a new row, and the newest row per type wins (`currentConsents` in `src/lib/patients/query.ts`). Rows disappear only when their patient or member is deleted.
+Table `consent_records` (`prisma/schema.prisma:361`): `patientId` **or** `householdMemberId`, `type`, `granted`, `textVersion`, `method` (`web`, `phone`, `portal`, `board`, `merge`, `system` or `in_person`), `recordedByBoardUserId` (set for phone, board and in-person entries: for `in_person` it is the witness), `phoneNumber` (texting consent only: the number the yes was given for; changing the number appends a refusal, method `system`), `createdAt`. **Append-only:** a database trigger rejects UPDATE; a change is a new row, and the newest row per type wins (`currentConsents` in `src/lib/patients/query.ts`). Rows disappear only when their patient or member is deleted.
 
 | Type | Whose | Required? | Stored when |
 | --- | --- | --- | --- |
 | `data_and_contact` | Primary (speaks for the primary and listed minors) | Required to register | Every registration; also on board edits |
 | `media` | Primary (primary and minors) | Optional | Every registration, as granted true/false |
-| `age_guardian_attestation` | Primary | Required on the web form when a household is entered | Only stored as granted true. Not recorded for walk-ins (no household) |
-| `data_and_contact` | Adult member, for themselves | Required to confirm | On `/confirm/[token]` or board phone-confirm |
+| `age_guardian_attestation` | Primary | Required on the web form when a household is entered | Only stored as granted true. Asked aloud at the door and recorded with method `in_person` |
+| `data_and_contact` | Adult member, for themselves | Required to confirm | On `/confirm/[token]`, board phone-confirm, or in person at the door |
 | `media` | Adult member | Optional | Same |
 | `adult_attestation` | Adult member ("I am 18 or older") | Required | Same |
 
-Phone and walk-in consents are recorded with method `phone` and the board user's id; the board member ticks the boxes on the person's behalf after hearing their answer. No separate evidence of the verbal consent is stored.
+Phone consents are recorded with method `phone`, and consents given at the door with method `in_person`, each with the board user's id; the board member ticks the boxes on the person's behalf after hearing their answer (at the door, after reading the versioned text aloud in the family's language). No separate evidence of the verbal consent is stored. Older walk-in registrations are recorded with method `phone`.
 
 ### 7b. Current wording: version `v1` (`CONSENT_TEXT_VERSION` in `src/content/consent.ts`)
 

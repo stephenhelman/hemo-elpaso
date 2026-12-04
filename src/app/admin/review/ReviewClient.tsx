@@ -1,5 +1,6 @@
 "use client";
 
+import { doorTranslation } from "@/translation/door";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -71,7 +72,8 @@ export default function ReviewClient() {
                   <div>
                     <Link className="font-semibold underline" href={home(r.id)}>{r.name}</Link>
                     <p className="text-sm text-neutral-600">{r.email ?? "no email"} · {r.phone ?? "no phone"}</p>
-                    <p className="text-xs text-neutral-500">Registered {formatNumericDate(r.createdAt, locale)} · {r.source === "phone" ? "by phone" : "online"}</p>
+                    <p className="text-xs text-neutral-500">Registered {formatNumericDate(r.createdAt, locale)} · {r.source === "in_person" ? doorTranslation[locale].how.in_person : r.source === "phone" ? "by phone" : "online"}</p>
+                    {r.registeredAt && <p className="text-xs text-neutral-700">{doorTranslation[locale].registeredBy(r.registeredAt.by, locale === "es" ? r.registeredAt.eventEs : r.registeredAt.eventEn)}</p>}
                   </div>
                   <span className={`text-xs font-semibold rounded-full px-2 py-1 ${r.status === "on_hold" ? "bg-red-100 text-red-900" : "bg-neutral-100 text-neutral-800"}`}>
                     {r.status === "on_hold" ? `On hold: ${HOLD_REASON_LABEL[r.holdReason as keyof typeof HOLD_REASON_LABEL]?.[locale] ?? r.holdReason}` : "Pending review"}

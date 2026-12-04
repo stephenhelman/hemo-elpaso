@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { listDuplicatePairs } from "@/lib/identity/duplicates";
 import { PATIENT_ONLY } from "@/lib/patients/query";
+import { REGISTERED_SELECT, registeredAt, type RegisteredAt } from "@/lib/door/registered";
 import { isOutcomeFor, type DialOutcome } from "@/lib/dialer/rules";
 import { reviewFlags, type ReviewFlags } from "./rules";
 
@@ -18,6 +19,8 @@ export interface ReviewRow {
   duplicates: { id: string; name: string; reasons: string[] }[];
   /** The stored free-text address of an unstructured one, shown so the officer can fix it on a call. */
   unstructuredAddress: string | null;
+  /** Registered at an event by a board member (source "in_person"). */
+  registeredAt: RegisteredAt | null;
   /** The latest call from this queue (the board dialer). The full list is the household's review history. */
   lastCall: { at: string; outcome: DialOutcome | null } | null;
 }
@@ -32,7 +35,7 @@ export async function loadReviewQueue(): Promise<ReviewRow[]> {
       where: waiting,
       orderBy: { createdAt: "asc" },
       select: {
-        id: true, email: true, createdAt: true, source: true, reviewStatus: true, reviewHoldReason: true,
+        id: true, email: true, createdAt: true, source: true, reviewStatus: true, reviewHoldReason: true, ...REGISTERED_SELECT,
         contactProfile: { select: { firstName: true, lastName: true, phone: true, addressLine1: true, city: true, zipCode: true } },
         householdMembers: { where: { status: "pending" }, select: { id: true } },
       },
@@ -67,7 +70,7 @@ export async function loadReviewQueue(): Promise<ReviewRow[]> {
     return {
       id: r.id,
       name: `${cp?.firstName ?? ""} ${cp?.lastName ?? ""}`.trim() || "—",
-      email: r.email, phone: cp?.phone ?? null, createdAt: r.createdAt.toISOString(), source: r.source,
+      email: r.email, phone: cp?.phone ?? null, createdAt: r.createdAt.toISOString(), source: r.source, registeredAt: registeredAt(r),
       status: r.reviewStatus === "on_hold" ? "on_hold" : "pending_review", holdReason: r.reviewHoldReason,
       flags, duplicates, unstructuredAddress: flags.unstructuredAddress ? cp?.addressLine1 ?? null : null,
       lastCall: lastCall.get(r.id) ?? null,

@@ -21,6 +21,11 @@ export interface MemberDraft {
   email: string;
   confirmByPhone: boolean;
   diagnoses: string[];
+  // Door registration only: an adult who is there confirms for themselves.
+  presentHere?: boolean;
+  consentData?: boolean;
+  consentMedia?: boolean;
+  adultAttestation?: boolean;
 }
 
 let uidSeq = 0;
@@ -65,13 +70,22 @@ export default function HouseholdSection({
   members,
   onChange,
   showDiagnoses = true,
+  copy,
+  adultSlot,
+  complete = memberComplete,
 }: {
   locale: "en" | "es";
   members: MemberDraft[];
   onChange: (m: MemberDraft[]) => void;
   showDiagnoses?: boolean;
+  /** Wording that replaces the shared strings (the door screen speaks to the board member, with usted). */
+  copy?: Partial<Record<"householdSize" | "membersHeading" | "membersHint" | "incomplete", string>>;
+  /** Replaces the email block of an adult. */
+  adultSlot?: (m: MemberDraft, patch: (p: Partial<MemberDraft>) => void) => React.ReactNode;
+  /** What counts as a finished person, when adultSlot asks for something else. */
+  complete?: (m: MemberDraft) => boolean;
 }) {
-  const t = householdTranslation[locale];
+  const t = { ...householdTranslation[locale], ...copy };
   const size = members.length + 1;
 
   const resize = (n: number) => {
@@ -155,7 +169,9 @@ export default function HouseholdSection({
                         patch(i, {
                           ageGroup: e.target.value,
                           // never carry health info across an age change to adult
-                          ...(isAdultGroup(e.target.value) ? { diagnoses: [] } : { email: "", confirmByPhone: false }),
+                          // nor an adult's own answer to a child
+                          ...(isAdultGroup(e.target.value) ? { diagnoses: [] } : { email: "", confirmByPhone: false, presentHere: false, consentData: false, consentMedia: false, adultAttestation: false }),
+                          ...(adult && !isAdultGroup(e.target.value) ? { diagnoses: [] } : {}),
                         })
                       }>
                       <option value="">{t.choose}</option>
@@ -166,7 +182,9 @@ export default function HouseholdSection({
                   </div>
                 </div>
 
-                {adult && (
+                {adult && adultSlot?.(m, (p) => patch(i, p))}
+
+                {adult && !adultSlot && (
                   <div className="space-y-2">
                     <div>
                       <label className="block text-xs font-medium text-neutral-600 mb-1">{t.email} *</label>
@@ -217,7 +235,7 @@ export default function HouseholdSection({
           <Plus className="w-4 h-4" /> {t.add}
         </button>
       )}
-      {!householdComplete(members) && <p className="text-xs text-amber-700">{t.incomplete}</p>}
+      {!members.every(complete) && <p className="text-xs text-amber-700">{t.incomplete}</p>}
     </div>
   );
 }

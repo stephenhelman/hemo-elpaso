@@ -1,10 +1,11 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { MAX_PARTY } from "@/lib/checkin-constants";
 
 type Tx = Prisma.TransactionClient;
 
 export const MAX_GUESTS = 10;
-export const MAX_PARTY = 30;
+export { MAX_PARTY };
 
 /** Who is coming on an RSVP: the primary, chosen household members, and unlisted guests. */
 export type AttendeeSelection = { primary: boolean; memberIds: string[]; guests: number };

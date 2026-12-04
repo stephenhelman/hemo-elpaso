@@ -14,8 +14,15 @@ export async function GET(req: NextRequest) {
   const noPhotosOnly = sp.get("noPhotos") === "1";
   if (!eventId) return NextResponse.json({ error: "eventId required" }, { status: 400 });
   const digits = q.replace(/\D/g, "");
+  // the family just saved at the door goes first, even past the first 60 (not while searching or filtering)
+  const pin = !q && !noPhotosOnly ? sp.get("pin") : null;
 
-  const all = await prisma.rsvp.findMany({
+  const include = {
+    patient: { select: { contactProfile: true, consentRecords: { where: { type: "media" }, orderBy: { createdAt: "desc" as const }, take: 1, select: { granted: true } } } },
+    attendees: { include: ATTENDEE_WITH_MEMBER, orderBy: { createdAt: "asc" as const } },
+  };
+  const pinned = pin ? await prisma.rsvp.findFirst({ where: { id: pin, eventId, cancelledAt: null }, include }) : null;
+  const listed = await prisma.rsvp.findMany({
     where: {
       eventId,
       cancelledAt: null,
@@ -31,14 +38,12 @@ export async function GET(req: NextRequest) {
           }
         : {}),
     },
-    include: {
-      patient: { select: { contactProfile: true, consentRecords: { where: { type: "media" }, orderBy: { createdAt: "desc" }, take: 1, select: { granted: true } } } },
-      attendees: { include: ATTENDEE_WITH_MEMBER, orderBy: { createdAt: "asc" } },
-    },
+    include,
     orderBy: { rsvpDate: "asc" },
     // the NO PHOTOS rule is evaluated in code, so the filtered list is not cut off at 60
     take: noPhotosOnly ? 500 : 60,
   });
+  const all = pinned ? [pinned, ...listed.filter((r) => r.id !== pinned.id)] : listed;
   const checkIns = await prisma.checkIn.findMany({
     where: { eventId, patientId: { in: all.map((r) => r.patientId) } },
     select: { id: true, patientId: true, headcount: true, guestsCheckedIn: true },
