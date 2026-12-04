@@ -28,6 +28,8 @@ import { currentSmsConsent, smsNeedsReconsent } from "@/lib/consent/sms";
 import { confirmationStatus } from "@/lib/patients/query";
 import { getBoardLocale } from "@/lib/board/locale";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
+import { doorTranslation } from "@/translation/door";
+import { REGISTERED_SELECT, registeredAt } from "@/lib/door/registered";
 import { formatNumericDate, formatNumericDateTime } from "@/lib/datetime";
 
 export default async function PatientDetailPage({ params }: { params: { id: string } }) {
@@ -47,11 +49,13 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
       rsvps: { include: { event: { select: { titleEn: true, titleEs: true, eventDate: true, endDate: true } } }, orderBy: { rsvpDate: "desc" } },
       checkIns: { select: { id: true, checkInTime: true, event: { select: { titleEn: true, titleEs: true } } }, orderBy: { checkInTime: "desc" } },
       possibleDuplicateOf: { include: { contactProfile: true } },
+      ...REGISTERED_SELECT,
       possibleDuplicates: { include: { contactProfile: true } },
       emailLogs: { where: { templateType: "REGISTRATION_INFO_CONFIRMATION" }, orderBy: { sentAt: "desc" }, take: 1, select: { status: true } },
     },
   });
   if (!p) notFound();
+  const inPerson = registeredAt(p);
 
   // Every detail view is audit-logged (ids only).
   await auditPatient(admin.id, AuditAction.PATIENT_VIEWED, p.id, "Patient detail viewed");
@@ -85,8 +89,9 @@ export default async function PatientDetailPage({ params }: { params: { id: stri
       <div>
         <h1 className="text-3xl font-display font-bold text-neutral-900">{nm(p)}</h1>
         <p className="text-xs text-neutral-400 mt-1">
-          {t.detailsViewed} · {p.source} · {formatNumericDate(p.createdAt, locale)}
+          {t.detailsViewed} · {p.source === "in_person" ? doorTranslation[locale].how.in_person : p.source} · {formatNumericDate(p.createdAt, locale)}
         </p>
+        {inPerson && <p className="text-sm text-neutral-700 mt-1">{doorTranslation[locale].registeredBy(inPerson.by, locale === "es" ? inPerson.eventEs : inPerson.eventEn)}</p>}
       </div>
 
       {(() => {

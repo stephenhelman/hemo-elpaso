@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { CheckCircle, Loader2, Search, Undo2 } from "lucide-react";
+import { doorTranslation } from "@/translation/door";
 import CheckInPeople, { checkInHeadcount, defaultCheckInSelection, type CheckInPerson, type CheckInSelection } from "@/components/admin/CheckInPeople";
 
 interface Guest {
@@ -15,7 +16,11 @@ interface Guest {
  * Guest-list mode: search this event's RSVPs by name or phone. Each household shows its people with a
  * checkbox (checked by default) and a per-person NO PHOTOS badge; one tap checks in the selected people.
  */
-export default function GuestList({ eventId, onChange, initialNoPhotosOnly = false }: { eventId: string; onChange: () => void; initialNoPhotosOnly?: boolean }) {
+export default function GuestList({ eventId, onChange, initialNoPhotosOnly = false, highlightRsvpId = null, locale = "en" }: {
+  eventId: string; onChange: () => void; initialNoPhotosOnly?: boolean;
+  /** The family just saved at the door: listed first and marked. */
+  highlightRsvpId?: string | null; locale?: "en" | "es";
+}) {
   const [q, setQ] = useState("");
   const [guests, setGuests] = useState<Guest[]>([]);
   const [sels, setSels] = useState<Record<string, CheckInSelection>>({});
@@ -23,12 +28,12 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
   const [noPhotosOnly, setNoPhotosOnly] = useState(initialNoPhotosOnly);
 
   const load = useCallback(async (query: string) => {
-    const res = await fetch(`/api/admin/checkin/guests?eventId=${eventId}&q=${encodeURIComponent(query)}${noPhotosOnly ? "&noPhotos=1" : ""}`);
+    const res = await fetch(`/api/admin/checkin/guests?eventId=${eventId}&q=${encodeURIComponent(query)}${noPhotosOnly ? "&noPhotos=1" : ""}${highlightRsvpId ? `&pin=${encodeURIComponent(highlightRsvpId)}` : ""}`);
     if (!res.ok) return;
     const list: Guest[] = (await res.json()).guests ?? [];
     setGuests(list);
     setSels(Object.fromEntries(list.map((g) => [g.rsvpId, defaultCheckInSelection(g.people, g.guestCount, g.guestsCheckedIn)])));
-  }, [eventId, noPhotosOnly]);
+  }, [eventId, noPhotosOnly, highlightRsvpId]);
 
   useEffect(() => { const t = setTimeout(() => load(q), 250); return () => clearTimeout(t); }, [q, load]);
 
@@ -67,7 +72,8 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
           const sel = sels[g.rsvpId] ?? { attendeeIds: [], guests: 0 };
           const pending = g.people.some((p) => !p.checkedIn) || g.guestCount > g.guestsCheckedIn;
           return (
-            <div key={g.rsvpId} className="p-4 space-y-3">
+            <div key={g.rsvpId} className={`p-4 space-y-3 ${g.rsvpId === highlightRsvpId ? "bg-amber-50 ring-2 ring-inset ring-amber-400" : ""}`}>
+              {g.rsvpId === highlightRsvpId && <p className="inline-block rounded-full bg-amber-200 px-2 py-0.5 text-xs font-semibold text-amber-900">{doorTranslation[locale].justSaved}</p>}
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-neutral-900">{g.name}</p>

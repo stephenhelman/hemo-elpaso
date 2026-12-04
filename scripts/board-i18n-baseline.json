@@ -472,9 +472,6 @@
   "QR code not recognised or RSVP cancelled": 1,
   "This QR code is for \"{…}\", not this event": 1
  },
- "src/app/api/admin/checkin/walkin/route.ts": {
-  "Event not found": 1
- },
  "src/app/api/admin/duplicates/dismiss/route.ts": {
   "Not found": 1
  },
@@ -797,21 +794,6 @@
   "Offer virtual attendance": 1,
   "Requests from uninvited households: allowed": 1,
   "YouTube link": 1
- },
- "src/components/admin/WalkInForm.tsx": {
-  "Add &amp; check in": 1,
-  "Check the {…} field": 1,
-  "Email": 1,
-  "Enter a phone number or an email.": 1,
-  "Failed": 1,
-  "First name *": 1,
-  "Language": 1,
-  "Last name *": 1,
-  "Optional: they agreed to photos/video.": 1,
-  "People here": 1,
-  "Phone": 1,
-  "They agreed (verbally) to HOEP storing their information and contacting them. Required.": 1,
-  "Walk-in checked in": 1
  },
  "src/components/admin/invitations/InvitationsManager.tsx": {
   "(online)": 1,

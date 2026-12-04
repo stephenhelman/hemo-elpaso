@@ -8,7 +8,11 @@ import { prisma } from "@/lib/db";
 import { isDialStatus, isOutcomeFor, type DialOutcome, type DialStatus } from "@/lib/dialer/rules";
 
 export type ReviewHistoryEntry =
-  | { kind: "status"; at: string; by: string | null; status: string; reason: string | null }
+  | {
+      kind: "status"; at: string; by: string | null; status: string; reason: string | null;
+      /** Set on the first entry of a household registered at an event. */
+      inPerson?: { eventEn: string | null; eventEs: string | null };
+    }
   | {
       kind: "call"; at: string; by: string | null; outcome: DialOutcome | null; dialStatus: DialStatus | null; durationSeconds: number | null;
       /** Set when an adult member was called rather than the primary. */
@@ -36,10 +40,21 @@ export async function loadReviewHistory(householdId: string): Promise<ReviewHist
   const names = new Map(people.map((p) => [p.id, nameOf(p.contactProfile)]));
   const by = (v: string | null) => (v ? names.get(v) ?? null : null);
 
+  const eventIdOf = (c: (typeof changes)[number]) => {
+    const d = (c.changes ?? {}) as { via?: unknown; eventId?: unknown };
+    return d.via === "in_person" ? String(d.eventId ?? "") : null;
+  };
+  const eventIds = changes.map(eventIdOf).filter((v): v is string => !!v);
+  const events = new Map((eventIds.length ? await prisma.event.findMany({ where: { id: { in: eventIds } }, select: { id: true, titleEn: true, titleEs: true } }) : []).map((e) => [e.id, e]));
+
   const entries: ReviewHistoryEntry[] = [
     ...changes.map((c) => {
       const d = (c.changes ?? {}) as { status?: unknown; reasonCode?: unknown };
-      return { kind: "status" as const, at: c.createdAt.toISOString(), by: by(c.patientId), status: String(d.status ?? ""), reason: typeof d.reasonCode === "string" ? d.reasonCode : null };
+      const eventId = eventIdOf(c);
+      return {
+        kind: "status" as const, at: c.createdAt.toISOString(), by: by(c.patientId), status: String(d.status ?? ""), reason: typeof d.reasonCode === "string" ? d.reasonCode : null,
+        ...(eventId !== null ? { inPerson: { eventEn: events.get(eventId)?.titleEn ?? null, eventEs: events.get(eventId)?.titleEs ?? null } } : {}),
+      };
     }),
     ...calls.map((c) => ({
       kind: "call" as const, at: c.createdAt.toISOString(), by: by(c.userId),

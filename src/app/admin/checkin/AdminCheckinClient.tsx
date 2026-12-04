@@ -10,18 +10,24 @@ import {
 } from "lucide-react";
 import QrScanner from "@/components/admin/QrScanner";
 import GuestList from "@/components/admin/GuestList";
-import WalkInForm from "@/components/admin/WalkInForm";
+import { doorTranslation } from "@/translation/door";
 import { Lang } from "@/types";
 import { formatEventDate } from "@/lib/datetime";
 
 interface Props {
   locale: Lang;
   preselectedEventId: string | null;
-  initialTab?: "scan" | "guests" | "walkin";
+  initialTab?: "scan" | "guests";
   noPhotosOnly?: boolean;
+  /** Door registration needs canManageEvents (this page) and canManageUsers. */
+  canRegister?: boolean;
+  /** Ended by the public rule but still open at the door: the public events list no longer has them. */
+  lateEvents?: { id: string; titleEn: string; titleEs: string; eventDate: string; location: string }[];
+  /** The RSVP just saved at the door. */
+  highlightRsvpId?: string | null;
 }
 
-export default function AdminCheckinClient({ locale, preselectedEventId, initialTab = "scan", noPhotosOnly = false }: Props) {
+export default function AdminCheckinClient({ locale, preselectedEventId, initialTab = "scan", noPhotosOnly = false, canRegister = false, lateEvents = [], highlightRsvpId = null }: Props) {
   const [events, setEvents] = useState<any[]>([]);
   const [selectedEvent, setSelectedEvent] = useState<string | null>(
     preselectedEventId,
@@ -30,26 +36,25 @@ export default function AdminCheckinClient({ locale, preselectedEventId, initial
   const [loading, setLoading] = useState(true);
   const [selectedEventData, setSelectedEventData] = useState<any>(null);
   const [totals, setTotals] = useState<any>(null);
-  const [tab, setTab] = useState<"scan" | "guests" | "walkin">(initialTab);
+  const [tab, setTab] = useState<"scan" | "guests">(initialTab);
 
   useEffect(() => {
     // Fetch upcoming events
     fetch("/api/events")
       .then((res) => res.json())
       .then((data) => {
-        setEvents(data.upcoming || []);
+        const list = [...lateEvents, ...((data.upcoming || []) as typeof lateEvents).filter((e) => !lateEvents.some((l) => l.id === e.id))];
+        setEvents(list);
 
         // If preselected, find and set the event data
         if (preselectedEventId) {
-          const event = data.upcoming.find(
-            (e: any) => e.id === preselectedEventId,
-          );
+          const event = list.find((e) => e.id === preselectedEventId);
           setSelectedEventData(event);
         }
 
         setLoading(false);
       });
-  }, [preselectedEventId]);
+  }, [preselectedEventId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!selectedEvent) return;
@@ -161,7 +166,7 @@ export default function AdminCheckinClient({ locale, preselectedEventId, initial
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-          {/* Left: scan / guest list / walk-in */}
+          {/* Left: scan / guest list / register at the door */}
           <div className="space-y-4">
             {selectedEventData && (
               <div className="bg-primary-50 rounded-xl border border-primary-200 p-4">
@@ -171,17 +176,21 @@ export default function AdminCheckinClient({ locale, preselectedEventId, initial
                 </p>
               </div>
             )}
-            <div className="flex gap-2">
-              {([["scan", "Scan QR"], ["guests", "Guest list"], ["walkin", "Walk-in"]] as const).map(([k, label]) => (
+            <div className="flex flex-wrap gap-2">
+              {([["scan", "Scan QR"], ["guests", "Guest list"]] as const).map(([k, label]) => (
                 <button key={k} onClick={() => setTab(k)}
                   className={`px-4 py-2 rounded-lg text-sm font-semibold ${tab === k ? "bg-primary text-white" : "border border-neutral-300 text-neutral-700"}`}>
                   {label}
                 </button>
               ))}
+              {canRegister && (
+                <Link href={`/admin/patients/new?event=${selectedEvent}&from=checkin`} className="px-4 py-2 rounded-lg text-sm font-semibold border border-primary text-primary">
+                  {doorTranslation[locale].title}
+                </Link>
+              )}
             </div>
             {tab === "scan" && <QrScanner eventId={selectedEvent} onScanSuccess={handleScanSuccess} />}
-            {tab === "guests" && <GuestList eventId={selectedEvent} onChange={handleScanSuccess} initialNoPhotosOnly={noPhotosOnly} />}
-            {tab === "walkin" && <WalkInForm eventId={selectedEvent} onDone={handleScanSuccess} />}
+            {tab === "guests" && <GuestList eventId={selectedEvent} onChange={handleScanSuccess} initialNoPhotosOnly={noPhotosOnly} highlightRsvpId={highlightRsvpId} locale={locale} />}
           </div>
 
           {/* Right: checked-in list */}

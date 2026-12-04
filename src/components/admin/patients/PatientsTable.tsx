@@ -7,6 +7,7 @@ import toast from "react-hot-toast";
 import { Download, Loader2 } from "lucide-react";
 import { householdTranslation } from "@/translation/household";
 import { adminPatientsTranslation } from "@/translation/adminPatients";
+import { doorTranslation } from "@/translation/door";
 import { DIAGNOSIS_VALUES, diagnosisLabels } from "@/lib/patients/diagnoses";
 import type { Lang } from "@/types";
 import { formatNumericDate } from "@/lib/datetime";
@@ -263,7 +264,7 @@ export default function PatientsTable({
                 <td className="px-4 py-3 whitespace-nowrap">
                   {cs.data}: {tri(r.consentData)}<br />{cs.media}: {tri(r.consentMedia)}
                 </td>
-                <td className="px-4 py-3">{r.source}</td>
+                <td className="px-4 py-3">{r.source === "in_person" ? doorTranslation[locale].how.in_person : r.source}</td>
                 <td className="px-4 py-3 whitespace-nowrap">{formatNumericDate(r.createdAt, locale)}</td>
               </tr>
             ))}

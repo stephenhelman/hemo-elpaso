@@ -195,6 +195,29 @@ test("production build: /admin/patients/new renders (it used the same client-mod
   notBroken(html, "patients/new");
 });
 
+test("production build: the door screen and check-in render for President; a reviewer gets neither the page nor its routes", async () => {
+  const event = await prisma.event.create({ data: { slug: `${tag}-door`, titleEn: `Door ${tag}`, titleEs: "Puerta", eventDate: new Date(Date.now() + 864e5), location: "X", status: "published" } });
+  events.push(event.id);
+  const rsvp = await prisma.rsvp.create({ data: { eventId: event.id, patientId: houseId, attendeeCount: 1, attendees: { create: [{ isPrimary: true }] } } });
+  const door = `/admin/patients/new?event=${event.id}&from=checkin`;
+  const res = await get(door, president);
+  const html = await res.text();
+  assert.equal(res.status, 200, `status ${res.status}\n${serverLog.slice(-1500)}`);
+  notBroken(html, "door");
+  assert.ok(html.includes("Search by name or phone first"), "the door screen opens on search");
+  const checkin = await get(`/admin/checkin?event=${event.id}&tab=guests&family=${rsvp.id}`, president);
+  assert.equal(checkin.status, 200);
+  notBroken(await checkin.text(), "checkin");
+  const guests = await (await get(`/api/admin/checkin/guests?eventId=${event.id}&pin=${rsvp.id}`, president)).json();
+  assert.equal(guests.guests[0].rsvpId, rsvp.id, "the saved family is pinned first");
+  const post = (cookie: string) => fetch(`${BASE}/api/admin/door/search`, { method: "POST", headers: { cookie, "content-type": "application/json" }, body: JSON.stringify({ eventId: event.id, q: `Fam${tag}` }) });
+  const found = await post(president);
+  assert.equal(found.status, 200);
+  assert.ok(!/diagnos|hemophilia|willebrand/i.test(await found.text()), "search carries no health information");
+  assert.equal((await post(secretary)).status, 403);
+  assert.ok(!(await (await get(door, secretary)).text()).includes("Search by name or phone first"));
+});
+
 test("production build: /admin/review/[id] renders and its data route answers, without diagnoses", async () => {
   const res = await get(`/admin/review/${houseId}`, president);
   const html = await res.text();

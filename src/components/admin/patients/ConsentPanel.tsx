@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 import { BOARD_REASONS, isFamilyAsked, type BoardReason } from "@/lib/consent/board-rules";
+import { doorTranslation } from "@/translation/door";
 
 export interface ConsentHistoryRow { id: string; when: string; granted: boolean; method: string; version: string; reason: string | null }
 export interface ConsentLine { type: string; current: boolean | null; history: ConsentHistoryRow[]; /** texting: a yes is on file, but not for the number on file now */ needsReconsent?: boolean }
@@ -75,7 +76,7 @@ function Line({ patientId, memberId, line, locale }: { patientId: string; member
           <thead className="text-left uppercase text-neutral-500"><tr><th className="py-1">{t.when}</th><th>{t.value}</th><th>{t.method}</th><th>{t.version}</th><th>{t.why}</th></tr></thead>
           <tbody className="divide-y divide-neutral-100">
             {line.history.map((h) => (
-              <tr key={h.id}><td className="py-1">{h.when}</td><td>{h.granted ? t.on : t.off}</td><td>{h.method}</td><td>{h.version}</td><td>{h.reason === "PHONE_CHANGED" ? t.phoneChanged : h.reason ? (t.reasons[h.reason as BoardReason] ?? h.reason) : "—"}</td></tr>
+              <tr key={h.id}><td className="py-1">{h.when}</td><td>{h.granted ? t.on : t.off}</td><td>{h.method === "in_person" ? doorTranslation[locale].how.in_person : h.method}</td><td>{h.version}</td><td>{h.reason === "PHONE_CHANGED" ? t.phoneChanged : h.reason ? (t.reasons[h.reason as BoardReason] ?? h.reason) : "—"}</td></tr>
             ))}
           </tbody>
         </table>

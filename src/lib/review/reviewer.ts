@@ -10,6 +10,7 @@ import { AuditAction } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { PATIENT_ONLY } from "@/lib/patients/query";
+import { REGISTERED_SELECT, registeredAt, type RegisteredAt } from "@/lib/door/registered";
 import { isUnstructuredAddress } from "./rules";
 
 export interface ReviewerActor { id: string; can: (p: "canManageUsers" | "canReviewRegistrations") => boolean }
@@ -20,6 +21,7 @@ export const isReviewerOnly = (a: ReviewerActor) => a.can("canReviewRegistration
 export interface ReviewerMember { id: string; firstName: string | null; lastName: string | null; relationship: string; ageGroup: string; status: string; confirmByPhone: boolean }
 export interface ReviewerHousehold {
   id: string; name: string; email: string | null; phone: string | null; language: "en" | "es"; createdAt: string; source: string;
+  registeredAt: RegisteredAt | null;
   status: string; holdReason: string | null;
   address: { line1: string; line2: string | null; city: string | null; state: string | null; zip: string | null; unstructured: boolean } | null;
   /** "Affected member listed: yes/no". The diagnoses themselves are never loaded. */
@@ -33,7 +35,7 @@ export async function loadReviewerHousehold(id: string): Promise<ReviewerHouseho
     prisma.patient.findFirst({
       where: { id, ...PATIENT_ONLY },
       select: {
-        id: true, email: true, preferredLanguage: true, createdAt: true, source: true, reviewStatus: true, reviewHoldReason: true,
+        id: true, email: true, preferredLanguage: true, createdAt: true, source: true, reviewStatus: true, reviewHoldReason: true, ...REGISTERED_SELECT,
         contactProfile: { select: { firstName: true, lastName: true, phone: true, addressLine1: true, addressLine2: true, city: true, state: true, zipCode: true } },
         householdMembers: {
           where: { status: { notIn: ["declined", "expired"] } }, orderBy: { createdAt: "asc" },
@@ -47,7 +49,7 @@ export async function loadReviewerHousehold(id: string): Promise<ReviewerHouseho
   const cp = p.contactProfile;
   return {
     id: p.id, name: `${cp?.firstName ?? ""} ${cp?.lastName ?? ""}`.trim() || "—", email: p.email, phone: cp?.phone ?? null,
-    language: p.preferredLanguage === "es" ? "es" : "en", createdAt: p.createdAt.toISOString(), source: p.source,
+    language: p.preferredLanguage === "es" ? "es" : "en", createdAt: p.createdAt.toISOString(), source: p.source, registeredAt: registeredAt(p),
     status: p.reviewStatus, holdReason: p.reviewHoldReason,
     address: cp?.addressLine1 ? { line1: cp.addressLine1, line2: cp.addressLine2, city: cp.city, state: cp.state, zip: cp.zipCode, unstructured: isUnstructuredAddress(cp) } : null,
     affectedMemberListed: none === 0,

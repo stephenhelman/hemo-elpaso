@@ -4,6 +4,7 @@ import { formatInSiteZone } from "@/lib/datetime";
 import { HOLD_REASON_LABEL } from "@/lib/review/rules";
 import type { ReviewHistoryEntry } from "@/lib/review/history";
 import { END_TEXT, OUTCOME_TEXT } from "@/translation/dialer";
+import { doorTranslation } from "@/translation/door";
 import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
 
 const STATUS: Record<string, string> = { pending_review: "Pending review", approved: "Approved", on_hold: "On hold" };
@@ -18,7 +19,9 @@ export default function ReviewHistory({ entries }: { entries: ReviewHistoryEntry
       {entries.map((e, i) => (
         <li key={`${e.at}-${i}`} className="py-2 text-sm text-neutral-800">
           <span className="text-neutral-500">{when(e.at, locale)}</span>{" · "}
-          {e.kind === "status" ? (
+          {e.kind === "status" && e.inPerson ? (
+            <strong>{doorTranslation[locale].registeredBy(e.by, locale === "es" ? e.inPerson.eventEs : e.inPerson.eventEn)}</strong>
+          ) : e.kind === "status" ? (
             <>Status: <strong>{STATUS[e.status] ?? e.status}</strong>{e.reason ? ` (${HOLD_REASON_LABEL[e.reason as keyof typeof HOLD_REASON_LABEL]?.[locale] ?? e.reason})` : ""}</>
           ) : (
             <>
@@ -27,7 +30,7 @@ export default function ReviewHistory({ entries }: { entries: ReviewHistoryEntry
               {e.durationSeconds ? ` · ${Math.floor(e.durationSeconds / 60)}:${String(e.durationSeconds % 60).padStart(2, "0")}` : ""}
             </>
           )}
-          {e.by ? <span className="text-neutral-500"> · {e.by}</span> : null}
+          {e.by && !(e.kind === "status" && e.inPerson) ? <span className="text-neutral-500"> · {e.by}</span> : null}
         </li>
       ))}
     </ul>

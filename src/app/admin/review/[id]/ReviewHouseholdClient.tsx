@@ -1,5 +1,6 @@
 "use client";
 
+import { doorTranslation } from "@/translation/door";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import toast from "react-hot-toast";
@@ -66,7 +67,8 @@ export default function ReviewHouseholdClient({ id }: { id: string }) {
         <p className="text-sm text-neutral-700">
           {h.address ? (h.address.unstructured ? <>Address (one line, fix on a call): <span className="font-mono">{h.address.line1}</span></> : [h.address.line1, h.address.line2, `${h.address.city ?? ""}, ${h.address.state ?? ""} ${h.address.zip ?? ""}`].filter(Boolean).join(", ")) : "No address"}
         </p>
-        <p className="text-xs text-neutral-500">Registered {formatNumericDate(h.createdAt, locale)} · {h.source === "phone" ? "by phone" : "online"}</p>
+        <p className="text-xs text-neutral-500">Registered {formatNumericDate(h.createdAt, locale)} · {h.source === "in_person" ? doorTranslation[locale].how.in_person : h.source === "phone" ? "by phone" : "online"}</p>
+        {h.registeredAt && <p className="text-xs text-neutral-700">{doorTranslation[locale].registeredBy(h.registeredAt.by, locale === "es" ? h.registeredAt.eventEs : h.registeredAt.eventEn)}</p>}
         <p className="text-sm text-neutral-700">Affected member listed: <strong>{h.affectedMemberListed ? "yes" : "no"}</strong></p>
       </div>
 
