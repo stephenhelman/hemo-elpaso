@@ -71,6 +71,19 @@ These go beyond the audit's draft, so that the policy says what the code does:
 
 ## Next version (notes; not published text)
 
+- **Registration at the door** (`feat/door-registration`): board members can register a household at an event. Pending the
+  attorney's answer (`ATTORNEY_QUESTIONS.md` 40).
+  - Add a paragraph. EN: "**Registering in person.** At an event, a board member may register your household for you,
+    entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and
+    the event. We don't send you a confirmation email or text for this."
+  - ES: "**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo
+    que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y
+    el evento. No le enviamos correo ni mensaje de texto de confirmación por esto."
+  - Where we say we email or call another adult once. EN: "If an adult is with you, they can confirm for themselves in
+    person, and may tell us their own health information, which the board member enters. Otherwise we email or call them
+    once."
+  - ES: "Si un adulto está con usted, puede confirmar sus datos en persona y, si quiere, darnos su propia información de
+    salud, que anota el miembro de la junta. Si no, le enviamos un correo o lo llamamos una sola vez."
 - **General calls from a household record** (`feat/dialer-household-call`): the Calls from our board paragraph says we
   keep who called, when and the result. Add the reason:
   - EN: "We keep who called, when, the general reason, such as a follow-up or a registration question, and the result,

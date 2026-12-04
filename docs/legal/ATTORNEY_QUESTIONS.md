@@ -80,3 +80,14 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
     families about an event that isn't aimed at any diagnosis. They see each family's name, language, household size, the
     event and the last call's result, never a phone number or health information. May non-officers see names and household
     size for this purpose? Does being listed (a family known to a bleeding-disorder organization) need anything more?
+
+## Added with registration at the door
+
+40. **Witnessed verbal consent.** At an event a board member reads each consent aloud, ticks the person's spoken answer
+    and is recorded as witness; nothing is signed and no recording is made. This covers health information (the person's
+    own and their minors'), the guardian statement for those minors, photos and video, text messages and the newsletter,
+    and adults who are present confirming for themselves, including their own health information, which the board
+    member types. Is witnessed verbal consent enough for health information and
+    for minors (including under Texas Health and Safety Code Chapter 181)? If not, what must we collect (a signature on
+    screen or paper, for example), and what must we do about consents already taken this way?
+

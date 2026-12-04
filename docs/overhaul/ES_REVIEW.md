@@ -2734,3 +2734,100 @@ Not in `privacy.ts` or `POLICY_V3_DRAFT.md`.
 | --- | --- | --- |
 | Invitations: adding a family that already answered | This family already answered for this event. | Esta familia ya respondió para este evento. |
 | Invitations: status | Requested | Solicitado |
+
+## Registration at the door (feat/door-registration)
+
+**NEEDS REVIEW.** Board screen, written in usted; the statement labels are read to the family. All in `translation/door.ts`. Consent statements themselves are the existing versioned text.
+
+| Key | English | Spanish |
+| --- | --- | --- |
+| `title` | Register at the door | Registrar en la entrada |
+| `back` | Back to check-in | Volver a la llegada |
+| `closed` | This event is closed for door registration | El registro en la entrada ya cerró para este evento |
+| `searchTitle` | Search by name or phone first | Busque primero por nombre o teléfono |
+| `searchPlaceholder` | Name or phone number | Nombre o número de teléfono |
+| `searching` | Searching… | Buscando… |
+| `noFamily` | No family found | No se encontró ninguna familia |
+| `registerNew` | Register a new family | Registrar una familia nueva |
+| `people` | {n} people | {n} personas |
+| `matchedMember` | Household member: {n} | Persona del hogar: {n} |
+| `hasRsvp` | Already has an RSVP ({n}) | Ya tiene confirmación ({n}) |
+| `hasVirtualRsvp` | Already has a virtual RSVP | Ya tiene confirmación virtual |
+| `choose` | Choose | Elegir |
+| `whoTitle` | Who is here? | ¿Quiénes están aquí? |
+| `whoHint` | Uncheck anyone who is not here. | Desmarque a quien no esté aquí. |
+| `guestsHint` | People with them who aren’t on the household list (0 to 10). | Personas que vienen con la familia y no están en la lista del hogar (0 a 10). |
+| `none` | Choose at least one person or guest. | Elija al menos una persona o un invitado. |
+| `addRsvp` | Add RSVP for this family | Agregar la confirmación de esta familia |
+| `switchNote` | Their virtual RSVP changes to in person. | Su confirmación virtual cambia a en persona. |
+| `otherSearch` | Search again | Buscar de nuevo |
+| `contact` | Contact | Contacto |
+| `firstName` | First name | Nombre |
+| `lastName` | Last name | Apellido |
+| `email` | Email | Correo electrónico |
+| `phone` | Phone | Teléfono |
+| `contactHint` | At least one of email or phone. | Al menos correo electrónico o teléfono. |
+| `canText` | Can this number get text messages? | ¿Este número puede recibir mensajes de texto? |
+| `canTextYes` | Yes | Sí |
+| `canTextNo` | No | No |
+| `canTextUnsure` | Not sure | No está seguro |
+| `address` | Mailing address (optional) | Dirección postal (opcional) |
+| `language` | Family’s language (consents are shown in it) | Idioma de la familia (los consentimientos se muestran en él) |
+| `household.householdSize` | Number of people in the household (including this person) | Número de personas en el hogar (contando a esta persona) |
+| `household.membersHeading` | Other people in the household | Otras personas en el hogar |
+| `household.membersHint` | Everyone else in the household. Each person needs a first name, a relationship and an age group. | Todas las demás personas del hogar. Cada una necesita nombre, parentesco y grupo de edad. |
+| `household.incomplete` | Complete every person in the household. An adult who is here must agree to both required statements. | Complete a cada persona del hogar. Un adulto que está presente debe aceptar las dos declaraciones obligatorias. |
+| `ownDxTitle` | Do you have a bleeding disorder, or are you a carrier or caregiver? (optional) | ¿Tiene usted un trastorno hemorrágico, o es portador o cuidador? (opcional) |
+| `ownDxHint` | Only the answer for this person. Others at the table may hear: offer to point instead. | Solo la respuesta de esta persona. Otros en la mesa pueden oír: ofrezca que señale en la pantalla. |
+| `adultEmail` | Email (optional if they are here) | Correo electrónico (opcional si está presente) |
+| `adultAwayEmail` | Not here: with an email we send the confirmation link. Without one, call them within 30 days. | No está presente: si tiene correo, le enviamos el enlace de confirmación. Si no, llame a esta persona dentro de 30 días. |
+| `presentHere` | Here now: confirms in person | Está presente: confirma en persona |
+| `consentTitle` | Consent | Consentimiento |
+| `readAloud` | Read each statement aloud and mark the answer. | Lea cada declaración en voz alta y marque la respuesta. |
+| `witness` | Consent is recorded as given in person, with you as witness. | El consentimiento se registra como dado en persona, con usted como testigo. |
+| `labels.confirm` | I confirm (required) | Confirmo (obligatorio) |
+| `labels.required` | I agree (required) | Acepto (obligatorio) |
+| `labels.optional` | I agree (optional) | Acepto (opcional) |
+| `needsPhone` | Needs a phone number. | Necesita un número de teléfono. |
+| `needsEmail` | Needs an email address. | Necesita un correo electrónico. |
+| `guests` | Guests not listed (0 to 10) | Invitados no listados (0 a 10) |
+| `partyNote` | The RSVP is for the whole household: {n} in total, in person. | La confirmación es para todo el hogar: {n} en total, en persona. |
+| `save` | Save and go to check-in | Guardar e ir a la llegada |
+| `saving` | Saving… | Guardando… |
+| `dupTitle` | This may already be registered | Puede que ya esté registrada |
+| `dupReason.email` | Same email | Mismo correo |
+| `dupReason.phone` | Same phone | Mismo teléfono |
+| `dupReason.name_address` | Same name and address | Mismo nombre y dirección |
+| `useFamily` | Use this family | Usar esta familia |
+| `anyway` | Register anyway | Registrar de todos modos |
+| `savedTitle` | Family registered | Familia registrada |
+| `callTitle` | Call to confirm within 30 days | Llamar para confirmar dentro de 30 días |
+| `callHint` | These adults have no email. Confirm them from the household record; otherwise they are removed after 30 days. | Estos adultos no tienen correo. Confírmelos desde el registro del hogar; si no, se eliminan después de 30 días. |
+| `emailedTitle` | Confirmation email sent to | Correo de confirmación enviado a |
+| `openRecord` | Open the household record | Abrir el registro del hogar |
+| `goCheckin` | Go to check-in | Ir a la llegada |
+| `justSaved` | Just saved | Recién guardada |
+| `how.web` | Online | En línea |
+| `how.phone` | By phone | Por teléfono |
+| `how.in_person` | In person | En persona |
+| `registeredBy` | Registered in person by {name} at {event} | Registrada en persona por {name} en {event} |
+| `errors.closed` | This event is closed for door registration | El registro en la entrada ya cerró para este evento |
+| `errors.party` | A party can have up to 30 people | Un grupo puede tener hasta 30 personas |
+| `errors.firstName` | Enter the first name. | Escriba el nombre. |
+| `errors.lastName` | Enter the last name. | Escriba el apellido. |
+| `errors.email` | Enter a valid email address. | Escriba un correo electrónico válido. |
+| `errors.emailHidden` | That email address has hidden characters. Type it again. | Ese correo tiene caracteres ocultos. Escríbalo de nuevo. |
+| `errors.phone` | Enter a valid phone number. | Escriba un número de teléfono válido. |
+| `errors.contact` | Enter an email or a phone number. | Escriba un correo electrónico o un teléfono. |
+| `errors.address` | Check the address. | Revise la dirección. |
+| `errors.flyerDelivery` | That flyer choice isn’t available. | Esa opción de volantes no está disponible. |
+| `errors.familySize` | A household can have up to 12 people. | Un hogar puede tener hasta 12 personas. |
+| `errors.members` | Complete every person in the household, and check their email addresses. | Complete a cada persona del hogar y revise sus correos electrónicos. |
+| `errors.presentConsent` | An adult who is here must agree to data and contact and confirm they are 18 or older. | Un adulto presente debe aceptar datos y contacto y confirmar que tiene 18 años o más. |
+| `errors.absentDiagnoses` | Health information can only come from an adult who is here. | La información de salud solo puede darla un adulto que esté presente. |
+| `errors.consentDataAndContact` | The data and contact consent is required. | El consentimiento de datos y contacto es obligatorio. |
+| `errors.consentSms` | Text messages need a phone number. | Los mensajes de texto necesitan un número de teléfono. |
+| `errors.consentNewsletter` | The newsletter needs an email address. | El boletín necesita un correo electrónico. |
+| `errors.attestation` | The age and guardianship statement is required. | La declaración sobre edad y tutela es obligatoria. |
+| `errors.guests` | Guests must be 0 to 10. | Los invitados deben ser de 0 a 10. |
+| `errors.selection` | Choose at least one person or guest (guests 0 to 10). | Elija al menos una persona o un invitado (invitados de 0 a 10). |
