@@ -347,7 +347,13 @@ model Patient {
   statedDiagnoses       String[]          @default([]) // PHI. Household union (primary + minors + confirmed adults), recomputed on every write
   primaryDiagnoses      String[]          @default([]) // PHI. The primary person's own
   householdMembers      HouseholdMember[]
-  source                String            @default("web") // web | phone
+  source                String            @default("web") // web | phone | in_person
+  // Registered at the door (lib/door): the board member who entered the household, and at which event. null otherwise.
+  registeredByPatientId String?
+  registeredBy          Patient?          @relation("PatientRegisteredBy", fields: [registeredByPatientId], references: [id], onDelete: SetNull)
+  householdsRegistered  Patient[]         @relation("PatientRegisteredBy")
+  registeredAtEventId   String?
+  registeredAtEvent     Event?            @relation("RegisteredAtEvent", fields: [registeredAtEventId], references: [id], onDelete: SetNull)
   possibleDuplicateOfId String?
   possibleDuplicateOf   Patient?          @relation("PatientDuplicate", fields: [possibleDuplicateOfId], references: [id], onDelete: SetNull)
   possibleDuplicates    Patient[]         @relation("PatientDuplicate")
@@ -436,7 +442,7 @@ model ConsentRecord {
   type                  String // data_and_contact | media | age_guardian_attestation
   granted               Boolean
   textVersion           String
-  method                String // web | phone
+  method                String // web | phone | portal | board | merge | system | in_person
   recordedByBoardUserId String?
   recordedBy            Patient?         @relation("ConsentRecorder", fields: [recordedByBoardUserId], references: [id], onDelete: SetNull)
   reasonCode            String? // board changes only (method "board"): FAMILY_ASKED_PHONE | FAMILY_ASKED_EMAIL | FAMILY_ASKED_IN_PERSON | OTHER; "MERGE" for merge-appended refusals; "PHONE_CHANGED" (method "system")
@@ -626,6 +632,7 @@ model Event {
   sponsors             EventSponsor[]
   invitations          Invitation[]
   rsvpRequests         RsvpRequest[]
+  householdsRegistered Patient[]                  @relation("RegisteredAtEvent")
 
   // Sanity sponsor document ids shown on the public event page (public listing only; the Sponsor model above is the private CRM)
   sponsorSanityIds String[] @default([])

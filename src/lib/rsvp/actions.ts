@@ -1,4 +1,4 @@
-import { AuditAction } from "@prisma/client";
+import { AuditAction, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { generateToken, hashToken } from "@/lib/tokens";
 import { decryptCheckInToken, encryptCheckInToken } from "@/lib/crypto/checkin-token";
@@ -6,9 +6,8 @@ import { checkRsvpEligibility, type RsvpBlock } from "./eligibility";
 import { eventHasEnded } from "./window";
 import { sendRsvpEmail } from "./emails";
 import { rsvpGate } from "@/lib/review/service";
-import { applyAttendees, parseSelection, selectableMembers, selectionTotal, type AttendeeSelection } from "./attendees";
+import { applyAttendees, MAX_PARTY, parseSelection, selectableMembers, selectionTotal, type AttendeeSelection } from "./attendees";
 
-const MAX_PARTY_LEGACY = 30;
 // "public" = the retired anonymous event-page form (old rows only). "portal" = a signed-in household. "link" = an emailed RSVP link.
 export type RsvpSource = "invite" | "public" | "manual" | "portal" | "link" | "request";
 
@@ -23,6 +22,37 @@ async function audit(actorId: string | null, action: AuditAction, rsvpId: string
   await prisma.auditLog.create({
     data: { patientId: actorId, action, resourceType: "Rsvp", resourceId: rsvpId, details },
   });
+}
+
+/** A new (or reactivated) RSVP's columns and its raw check-in token (returned once; only the hash and cipher are stored). */
+export function newRsvpData(p: { partySize: number; source: string; attendanceType: "in_person" | "virtual" }) {
+  const token = generateToken();
+  return {
+    token,
+    data: {
+      status: "confirmed",
+      attendeeCount: p.partySize,
+      source: p.source,
+      checkInTokenHash: hashToken(token),
+      checkInTokenEnc: encryptCheckInToken(token),
+      cancelledAt: null,
+      reminderSent: false,
+      rsvpDate: new Date(),
+      attendanceType: p.attendanceType,
+    },
+  };
+}
+
+/** The RSVP row and its attendee rows, inside the caller's transaction (door registration writes more in the same one). */
+export async function writeRsvp(
+  tx: Prisma.TransactionClient,
+  p: { existingId: string | null; eventId: string; patientId: string; data: ReturnType<typeof newRsvpData>["data"]; sel: AttendeeSelection },
+) {
+  const row = p.existingId
+    ? await tx.rsvp.update({ where: { id: p.existingId }, data: p.data })
+    : await tx.rsvp.create({ data: { eventId: p.eventId, patientId: p.patientId, ...p.data } });
+  await applyAttendees(tx, row.id, p.sel);
+  return row;
 }
 
 /**
@@ -64,7 +94,7 @@ export async function rsvpYes(params: {
     sel = parseSelection(params.selection, members.map((m) => m.id));
   } else {
     const n = Math.floor(params.partySize ?? 0);
-    sel = Number.isInteger(n) && n >= 1 && n <= MAX_PARTY_LEGACY ? { primary: true, memberIds: [], guests: n - 1 } : null;
+    sel = Number.isInteger(n) && n >= 1 && n <= MAX_PARTY ? { primary: true, memberIds: [], guests: n - 1 } : null;
   }
   if (!sel) return { ok: false, code: "NOT_FOUND", error: "Choose at least one person (guests 0 to 10)", status: 400 };
   const partySize = selectionTotal(sel);
@@ -115,25 +145,8 @@ export async function rsvpYes(params: {
     return { ok: true, rsvpId: existing!.id, token: null, created: false };
   }
 
-  const token = generateToken();
-  const data = {
-    status: "confirmed",
-    attendeeCount: partySize,
-    source: params.source,
-    checkInTokenHash: hashToken(token),
-    checkInTokenEnc: encryptCheckInToken(token),
-    cancelledAt: null,
-    reminderSent: false,
-    rsvpDate: new Date(),
-    attendanceType,
-  };
-  const rsvp = await prisma.$transaction(async (tx) => {
-    const row = existing
-      ? await tx.rsvp.update({ where: { id: existing.id }, data })
-      : await tx.rsvp.create({ data: { eventId: params.eventId, patientId: params.patientId, ...data } });
-    await applyAttendees(tx, row.id, sel!);
-    return row;
-  });
+  const { token, data } = newRsvpData({ partySize, source: params.source, attendanceType });
+  const rsvp = await prisma.$transaction((tx) => writeRsvp(tx, { existingId: existing?.id ?? null, eventId: params.eventId, patientId: params.patientId, data, sel: sel! }));
 
   await markInvitation(params.eventId, params.patientId, "rsvp_yes");
   await audit(params.actorId ?? params.patientId, AuditAction.RSVP_CREATED, rsvp.id, `RSVP yes via ${params.source}, party of ${partySize}`);

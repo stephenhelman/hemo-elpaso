@@ -238,6 +238,8 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     tx.auditLog.updateMany({ where: { patientId: dropId }, data: { patientId: keepId } }),
     tx.invitation.updateMany({ where: { sentByBoardUserId: dropId }, data: { sentByBoardUserId: keepId } }),
     tx.invitation.updateMany({ where: { removedByBoardUserId: dropId }, data: { removedByBoardUserId: keepId } }),
+    // households this person registered at the door
+    tx.patient.updateMany({ where: { registeredByPatientId: dropId }, data: { registeredByPatientId: keepId } }),
   ]);
   other.phoneDutyNumbers = await repointDutyOwner(tx, dropId, keepId);
   other.phoneBackupLists = await repointBackups(tx, dropId, keepId);
@@ -271,6 +273,8 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     where: { id: keepId },
     data: {
       email: ins.email.primary,
+      // registered at the door: the survivor's own record of it, else the other's (the pair stays together)
+      ...(keep.registeredByPatientId || keep.registeredAtEventId ? {} : { registeredByPatientId: drop.registeredByPatientId, registeredAtEventId: drop.registeredAtEventId }),
       boardLanguage: keep.boardLanguage ?? drop.boardLanguage, // one person: the survivor's choice, else the other's
       emailOptOut: keep.emailOptOut || drop.emailOptOut, // an unsubscribe is never undone by a merge
       wantsToVolunteer: keep.wantsToVolunteer || drop.wantsToVolunteer,
@@ -315,7 +319,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   await tx.patient.update({
     where: { id: dropId },
     data: {
-      role: "merged", mergedIntoId: keepId, mergedAt: now,
+      role: "merged", mergedIntoId: keepId, mergedAt: now, registeredByPatientId: null, registeredAtEventId: null,
       email: null, auth0Id: null, boardLanguage: null, possibleDuplicateOfId: null, familySize: 1,
       primaryDiagnoses: [], statedDiagnoses: [],
       emergencyContactName: null, emergencyContactPhone: null, emergencyContactRelationship: null,

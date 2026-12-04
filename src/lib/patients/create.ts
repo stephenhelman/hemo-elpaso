@@ -1,6 +1,6 @@
-import { AuditAction } from "@prisma/client";
+import { AuditAction, type Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { CONSENT_TEXT_VERSION, type ConsentType } from "@/content/consent";
+import { CONSENT_TEXT_VERSION, type ConsentType, type MemberConsentType } from "@/content/consent";
 import { sanitizeDiagnoses } from "./diagnoses";
 import { addressColumns, parseAddress, type Address } from "@/lib/address/validate";
 import { defaultFlyerDelivery, isFlyerDelivery, validateFlyerDelivery, type FlyerDelivery } from "@/lib/flyers";
@@ -68,13 +68,12 @@ export type ValidationResult =
  */
 export function validatePatientInput(
   i: PatientInput,
-  opts: { requireConsent: boolean; household?: boolean } = { requireConsent: true },
+  opts: { requireConsent: boolean } = { requireConsent: true },
 ): ValidationResult {
   // Edits (requireConsent:false) don't touch the household: members are managed
   // through their own actions, and familySize is derived (1 + members).
-  // `household:false` (door walk-ins) registers just the one person.
   const editing = !opts.requireConsent;
-  const withHousehold = opts.household !== false && !editing;
+  const withHousehold = !editing;
   const firstName = cleanText(i.firstName, 100);
   const lastName = cleanText(i.lastName, 100);
   if (!firstName) return { ok: false, field: "firstName" };
@@ -181,15 +180,52 @@ export type PendingMemberInvite = {
  * Adults with an email get a hashed confirmation token (valid 30 days); the raw
  * tokens are returned so the caller can email them.
  */
-export async function createPatient(
-  v: ValidatedPatient,
-  ctx: {
-    source: "web" | "phone";
-    method: "web" | "phone";
-    recordedByBoardUserId?: string | null;
-  },
-) {
+export async function createPatient(v: ValidatedPatient, ctx: HouseholdContext) {
   const duplicateOfId = await findDuplicateRootId(v.email, v.phone);
+  const household = prepareHousehold(v, ctx);
+  const patientId = await prisma.$transaction((tx) => household.write(tx, duplicateOfId));
+
+  await prisma.auditLog.create({
+    data: {
+      patientId: ctx.recordedByBoardUserId ?? null,
+      action: AuditAction.PATIENT_CREATED,
+      resourceType: "Patient",
+      resourceId: patientId,
+      details: `Patient created via ${ctx.source} with ${v.members.length} household member(s)${duplicateOfId ? " (possible duplicate flagged)" : ""}`,
+    },
+  });
+
+  if (ctx.recordedByBoardUserId) {
+    await prisma.auditLog.create({
+      data: {
+        patientId: ctx.recordedByBoardUserId, actorType: "board", action: AuditAction.REVIEW_STATUS_CHANGED, resourceType: "Patient", resourceId: patientId,
+        details: "Review status (new) -> approved: household added by an officer",
+        changes: { householdId: patientId, from: null, status: "approved", reasonCode: null },
+      },
+    });
+  }
+
+  return { id: patientId, duplicateOfId, invites: household.invites, memberIds: household.memberIds };
+}
+
+/** An adult who is at the door: their own answers, given in person. */
+export type PresentAdult = { email: string | null; media: boolean; diagnoses: string[] };
+
+export interface HouseholdContext {
+  source: "web" | "phone" | "in_person";
+  method: "web" | "phone" | "in_person";
+  recordedByBoardUserId?: string | null;
+  /** Door registration: the event the household was registered at. */
+  registeredAtEventId?: string | null;
+  /** Door registration: positions in v.members of the adults who are present and confirm for themselves, with their answers. */
+  presentAdults?: Map<number, PresentAdult>;
+}
+
+/**
+ * The rows of a new household, and a `write` that creates them inside the caller's transaction. The tokens of adults who
+ * still have to confirm are made here; `invites` is complete (member ids filled in) once `write` has run.
+ */
+export function prepareHousehold(v: ValidatedPatient, ctx: HouseholdContext) {
 
   const consents: { type: ConsentType; granted: boolean }[] = [
     { type: "data_and_contact", granted: v.consentDataAndContact },
@@ -201,7 +237,24 @@ export async function createPatient(
 
   const expires = new Date(Date.now() + CONFIRM_TOKEN_DAYS * 24 * 60 * 60 * 1000);
   const invites: PendingMemberInvite[] = [];
-  const memberRows = v.members.map((m) => {
+  const memberRows = v.members.map((m, i) => {
+    const present = ctx.presentAdults?.get(i);
+    if (present) {
+      return {
+        id: randomUUID(),
+        firstName: m.firstName,
+        lastName: m.lastName,
+        relationship: m.relationship,
+        ageGroup: m.ageGroup,
+        statedDiagnoses: present.diagnoses, // the adult's OWN answer, given in person (the board member is the witness on their consents)
+        email: present.email,
+        confirmByPhone: false,
+        status: "confirmed",
+        confirmedAt: new Date(),
+        confirmTokenHash: null,
+        confirmTokenExpiresAt: null,
+      };
+    }
     let tokenHash: string | null = null;
     if (m.status === "pending" && m.email) {
       const rawToken = generateToken();
@@ -223,7 +276,7 @@ export async function createPatient(
     };
   });
 
-  const patientId = await prisma.$transaction(async (tx) => {
+  const write = async (tx: Prisma.TransactionClient, duplicateOfId: string | null) => {
     const patient = await tx.patient.create({
       data: {
         auth0Id: null,
@@ -236,6 +289,7 @@ export async function createPatient(
         primaryDiagnoses: v.diagnoses,
         statedDiagnoses: v.diagnoses, // recomputed below
         source: ctx.source,
+        ...(ctx.source === "in_person" ? { registeredByPatientId: ctx.recordedByBoardUserId ?? null, registeredAtEventId: ctx.registeredAtEventId ?? null } : {}),
         possibleDuplicateOfId: duplicateOfId,
         // Registration review: a web registration waits for review; a household an officer adds is approved by that officer.
         ...(ctx.recordedByBoardUserId
@@ -269,29 +323,21 @@ export async function createPatient(
       const h = hashToken(inv.rawToken);
       inv.memberId = patient.householdMembers.find((m) => m.confirmTokenHash === h)!.id;
     }
+    // each present adult's own answers, witnessed by the board member
+    const adultConsents = Array.from(ctx.presentAdults ?? []).flatMap(([i, a]) =>
+      ([["data_and_contact", true], ["media", a.media], ["adult_attestation", true]] as [MemberConsentType, boolean][]).map(([type, granted]) => ({
+        householdMemberId: memberRows[i].id,
+        type,
+        granted,
+        textVersion: CONSENT_TEXT_VERSION,
+        method: ctx.method,
+        recordedByBoardUserId: ctx.recordedByBoardUserId ?? null,
+      })),
+    );
+    if (adultConsents.length) await tx.consentRecord.createMany({ data: adultConsents });
     await recomputeHousehold(tx, patient.id);
     return patient.id;
-  });
+  };
 
-  await prisma.auditLog.create({
-    data: {
-      patientId: ctx.recordedByBoardUserId ?? null,
-      action: AuditAction.PATIENT_CREATED,
-      resourceType: "Patient",
-      resourceId: patientId,
-      details: `Patient created via ${ctx.source} with ${v.members.length} household member(s)${duplicateOfId ? " (possible duplicate flagged)" : ""}`,
-    },
-  });
-
-  if (ctx.recordedByBoardUserId) {
-    await prisma.auditLog.create({
-      data: {
-        patientId: ctx.recordedByBoardUserId, actorType: "board", action: AuditAction.REVIEW_STATUS_CHANGED, resourceType: "Patient", resourceId: patientId,
-        details: "Review status (new) -> approved: household added by an officer",
-        changes: { householdId: patientId, from: null, status: "approved", reasonCode: null },
-      },
-    });
-  }
-
-  return { id: patientId, duplicateOfId, invites, memberIds: memberRows.map((r) => r.id) };
+  return { write, invites, memberIds: memberRows.map((r) => r.id) };
 }
