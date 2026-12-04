@@ -87,7 +87,7 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 **A. Decisions and wording**
 - [ ] The board has approved policy v3 (`docs/legal/POLICY_V3_DRAFT.md`, including "Statements to confirm").
 - [ ] A Spanish speaker has reviewed the spoken lines and the new policy text (`ES_REVIEW.md`).
-- [ ] The attorney has answered, or the board has accepted as open, `ATTORNEY_QUESTIONS.md` 26, 28, 29 and 30.
+- [ ] The attorney has answered, or the board has accepted as open, `ATTORNEY_QUESTIONS.md` 26, 28, 29, 30, 31, 32, 34, 35, 36, 37 and 38 (the phone line; 33 and 39 are for board calls).
 - [ ] `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the deploy day (each legal page has its own date).\n- [ ] `RUNBOOK.md`, "Before switching the phone line on", is complete.
 
 **B. Deployed**

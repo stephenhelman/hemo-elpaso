@@ -14,6 +14,10 @@ const T = {
   es: { version: "Versión", effective: "Vigente desde", all: "Todas las páginas legales" },
 } as const;
 
+/** A section's anchor, from its heading ("Who can see it" → "who-can-see-it"), so a section can be linked to. */
+const sectionId = (heading: string) =>
+  heading.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
 /** "November 19, 2026" / "19 de noviembre de 2026" (the date is a calendar date: format in UTC). */
 export function formatLegalDate(iso: string, locale: "en" | "es") {
   return new Date(`${iso}T00:00:00Z`).toLocaleDateString(locale === "es" ? "es-US" : "en-US", {
@@ -63,7 +67,7 @@ export default async function LegalDocument({
 
         <div className="space-y-4 text-base leading-relaxed text-neutral-800">
           {page.blocks.map((b, i) => {
-            if (b.t === "h2") return <h2 key={i} className="legal-h2 pt-6 font-display text-xl font-semibold text-neutral-900">{b.text}</h2>;
+            if (b.t === "h2") return <h2 key={i} id={sectionId(b.text)} className="legal-h2 scroll-mt-24 pt-6 font-display text-xl font-semibold text-neutral-900">{b.text}</h2>;
             if (b.t === "p") return <p key={i}><RichText text={b.text} locale={locale} privacyEmail={privacyEmail} statuses={statuses} /></p>;
             if (b.t === "ul")
               return (

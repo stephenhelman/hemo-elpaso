@@ -1,11 +1,22 @@
 # Questions for the attorney
 
+**Status (2026-12-03).** No question has a recorded answer yet.
+
+- **Cover features that are live today:** 1, 2, 3, 4, 5, 7, 8, 15, 16, 18, 20, 23, 31, 40. Also 13 and 14 (family page:
+  the public privacy page shows it as available since November 24, 2026).
+- **Phone line (not yet announced):** 26, 28, 29, 30, 32 to 39. The phone switches were turned on November 28, 2026
+  and are being turned off until the board approves; the website still publishes the earlier number.
+- **Features not built or not switched on:** 9, 10, 11, 12, 19, 21, 22, 24, 25, 27, 41.
+- **Superseded:** 6, 17.
+
+The version written for the attorney, grouped by urgency, is `ATTORNEY_LETTER.md`. Keep the two in step.
+
 1. **Texas Health & Safety Code chapter 181.** Does HOEP's collection of self-reported diagnoses make it a "covered entity" under Texas's medical records privacy law? If so, what does it require of us (training for board members who handle the data, notices, breach procedures)?
 2. **HIPAA.** Confirm it doesn't apply, since HOEP isn't a health care provider or health plan and doesn't bill for care.
 3. **Children.** Is the parent/guardian attestation enough for children's information and photos, or is more needed?
 4. **Email.** Do event invitations count as commercial email under CAN-SPAM? If so, must they include a postal address, and is HOEP's unsubscribe link enough?
 5. **Browser-side services.** Is disclosure in this policy enough for the Cloudflare bot check, the Google map and the board sign-in service, or do we need a cookie notice?
-6. **Consent records.** Families who registered under consent version v1 (before this policy existed): do they need to re-confirm under v2?
+6. **Consent records.** *Superseded: only a test household was ever registered under v1, so no family needs to re-confirm.* Families who registered under consent version v1 (before this policy existed): do they need to re-confirm under v2?
 7. **Breach notification.** What would Texas law require us to do, and by when, if this information were exposed?
 8. **Bilingual policies.** Should the English and Spanish versions both be legally binding, and what happens if they differ?
 
@@ -21,7 +32,7 @@ Context: `docs/overhaul/PHASE0_DRAFTS.md` has the draft wording these questions 
 14. **Terms of use.** Wording for the "Your family page" clause (sign-in links are personal; HOEP may suspend access for misuse).
 15. **Sign-in emails.** Is a one-time sign-in link a transactional message the person requested (sent even if they withdrew contact consent), or a message that needs consent? We plan to treat it as transactional.
 16. **Social sign-in.** If families may sign in with Google, Facebook or Apple through Auth0, is naming those providers in the provider table enough, or is a cookie or tracking notice needed? Builds on question 5.
-17. **Text messages (later phase).** Before we send sign-in codes by text through Twilio Verify: what consent wording is required (TCPA), how must STOP and help replies be handled, and must Twilio be listed as a provider in the policy?
+17. **Text messages (later phase).** *Superseded: families sign in with Google, Apple, Facebook or a one-time code sent by email; no sign-in codes are sent by text. Text opt-in wording and STOP/HELP are question 23.* Before we send sign-in codes by text through Twilio Verify: what consent wording is required (TCPA), how must STOP and help replies be handled, and must Twilio be listed as a provider in the policy?
 18. **Invitation logging.** We will log every automatic match and every manual removal (with a required reason code) in the access log, using ids only, and show a per-event report to the President and Vice President. Are there concerns about keeping this for 3 years, about removal reasons, or about excluding a household from an invitation by hand?
 19. **Existing households.** The policy says that if a change affects how we use information already given, we will ask for consent again. Do verification and family sign-in count? Households registered under consent v2 (policy written before these features): what must we send them, and when can the 60-day window start for them?
 
@@ -91,3 +102,6 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
     for minors (including under Texas Health and Safety Code Chapter 181)? If not, what must we collect (a signature on
     screen or paper, for example), and what must we do about consents already taken this way?
 
+## Added with door registration follow-up (2026-12-03)
+
+41. May a board member who is not the President or Vice President ask at an event whether a family is affected by a bleeding disorder, and record a diagnosis the family states, if they can't view it after saving and have signed the confidentiality pledge? Does witnessed verbal consent cover this (see 40), including for minors and under Texas Health and Safety Code Chapter 181? Is the yes / no / not sure answer itself health information?

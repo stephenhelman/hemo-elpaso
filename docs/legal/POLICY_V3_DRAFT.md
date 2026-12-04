@@ -9,10 +9,10 @@ The counting paragraph goes right after "When you visit the website". Nothing el
 Children and Age Policy stay at version 2. In the text-message paragraph, only the sentence about sign-in codes changes (they are sent by email); the rest waits for texting (phase 3).
 
 **Before publishing:** the board approves the wording below; Spanish is reviewed (`ES_REVIEW.md`); the attorney
-questions on the phone line are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26 to 31 and "Added with the
-phone line"); and `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the day the text is deployed (the
-Terms and the Children and Age Policy keep their own dates). `RUNBOOK.md`, "Before switching the phone line on", is the
-checklist.
+questions on the phone line are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26, 28, 29, 30, 31, 32, 34, 35,
+36, 37 and 38; 33 and 39 are for board calls); and `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is
+the day the text is deployed (the Terms and the Children and Age Policy keep their own dates). `RUNBOOK.md`, "Before
+switching the phone line on", is the checklist.
 
 **Counting actions:** the paragraph reads "Not yet available" until the `analytics_events` toggle is on, so the page can
 be published before the board approves it. After approval, turn the toggle on and set
