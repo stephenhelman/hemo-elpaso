@@ -3,15 +3,16 @@
 What v3 adds to v2 (`POLICY_V2_DRAFT.md`): the phone line as built through phase 6 (menu options, calls that ring the
 person on duty and then backups, limits on repeat calls, the closed notice, voicemail, the confidentiality pledge and
 callbacks), what we keep about board members who answer, "How long we keep it" rows for ring-limit records and for signed
-pledges (kept permanently), and a paragraph about counting actions on public pages.
+pledges (kept permanently), a paragraph about counting actions on public pages, and registration in person at
+an event (a new paragraph before "Adults in your household", and one sentence in that paragraph).
 The counting paragraph goes right after "When you visit the website". Nothing else changes. The Terms of Use and the
-Children and Age Policy stay at version 2. The text-message paragraph is unchanged until texting is built (phase 3).
+Children and Age Policy stay at version 2. In the text-message paragraph, only the sentence about sign-in codes changes (they are sent by email); the rest waits for texting (phase 3).
 
 **Before publishing:** the board approves the wording below; Spanish is reviewed (`ES_REVIEW.md`); the attorney
-questions on the phone line are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26 to 31 and "Added with the
-phone line"); and `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the day the text is deployed (the
-Terms and the Children and Age Policy keep their own dates). `RUNBOOK.md`, "Before switching the phone line on", is the
-checklist.
+questions on the phone line are answered or accepted as open (`ATTORNEY_QUESTIONS.md` 26, 28, 29, 30, 31, 32, 34, 35,
+36, 37 and 38; 33 and 39 are for board calls); and `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is
+the day the text is deployed (the Terms and the Children and Age Policy keep their own dates). `RUNBOOK.md`, "Before
+switching the phone line on", is the checklist.
 
 **Counting actions:** the paragraph reads "Not yet available" until the `analytics_events` toggle is on, so the page can
 be published before the board approves it. After approval, turn the toggle on and set
@@ -68,22 +69,20 @@ These go beyond the audit's draft, so that the policy says what the code does:
   collected on the family page or on personal links. Counting is switched off until the toggle and the Vercel setting
   above are both on. The counts planned include which event page an RSVP was sent from, by its web-address name, which
   the board writes: it must name no person or condition.
+- **Registration in person** (published with `feat/door-registration` already live): registration at the door is done by
+  the President or Vice President, the household is approved as it is entered, and an adult who is there confirms in
+  person and may state their own diagnosis. The paragraph says "a board member"; today only those two can. The attorney
+  question is `ATTORNEY_QUESTIONS.md` 40 (witnessed verbal consent), still open.
 
 ## Next version (notes; not published text)
 
-- **Registration at the door** (`feat/door-registration`): board members can register a household at an event. Pending the
-  attorney's answer (`ATTORNEY_QUESTIONS.md` 40).
-  - Add a paragraph. EN: "**Registering in person.** At an event, a board member may register your household for you,
-    entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and
-    the event. We don't send you a confirmation email or text for this."
-  - ES: "**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo
-    que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y
-    el evento. No le enviamos correo ni mensaje de texto de confirmación por esto."
-  - Where we say we email or call another adult once. EN: "If an adult is with you, they can confirm for themselves in
-    person, and may tell us their own health information, which the board member enters. Otherwise we email or call them
-    once."
-  - ES: "Si un adulto está con usted, puede confirmar sus datos en persona y, si quiere, darnos su propia información de
-    salud, que anota el miembro de la junta. Si no, le enviamos un correo o lo llamamos una sola vez."
+- **Text-message consent and sign-in codes:** the `sms` consent (`consent.ts`, in v3 and v4) still says texts include
+  "sign-in codes" (ES: "códigos para iniciar sesión"). The Privacy Policy now says they are sent by email. Correct it
+  in the next consent version; never edit a published version in place.
+- **Mailing address** (once the board approves it; until then emails only, from the Sanity setting): the policy already has
+  the place for it. Set `PLACEHOLDERS.ADDRESS` in `src/content/legal/meta.ts`, which adds it to the contact line; the
+  same text in both languages. It is a separate setting from the one for emails, because policy text changes only with a
+  deploy and a new date.
 - **General calls from a household record** (`feat/dialer-household-call`): the Calls from our board paragraph says we
   keep who called, when and the result. Add the reason:
   - EN: "We keep who called, when, the general reason, such as a follow-up or a registration question, and the result,
@@ -92,6 +91,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
     el resultado, por ejemplo si lograron hablar con usted o le dejaron un mensaje."
 
 ## English (as published)
+
+**Registering in person.** At an event, a board member may register your household for you, entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and the event. We don’t send you a confirmation email or text for this.
+
+**Adults in your household** confirm their own information. If an adult is with you, they can confirm for themselves in person, and may tell us their own health information, which the board member enters. Otherwise we email or call them once. They decide for themselves whether to share health information and whether to consent. If they don’t confirm within 30 days, we delete what you entered about them.
 
 **Phone calls.** {STATUS:phone_system} When you call us, we and our phone provider receive your number, the time and length of the call, and the language and option you choose. Some options play a message instead of connecting you. Your call may ring several board members in turn; the first to accept it answers. We try the person on duty first, then up to three backups, one at a time, on their own phones. They see HOEP’s number, not yours, and your call connects only when they press 1. Board members who may answer your call first sign a confidentiality pledge. We don’t record live calls. If the phone line is switched off, your call goes to one board member or you hear an automated notice, and no message is taken. If we close the line for a short time (up to 14 days), every call goes to voicemail until the date you hear at the start of your call.
 
@@ -104,6 +107,8 @@ These go beyond the audit's draft, so that the policy says what the code does:
 **Returning your call.** {STATUS:phone_dialer} The President or Vice President may ask another board member to return your call. That person cannot hear your message or see your number. They have signed the confidentiality pledge, and our email to them says only that a callback is waiting. They see the menu option and language you used, nothing else about you, and they can’t add notes. They have up to 3 tries; we keep each try and its result, such as reached or no answer, with our call records for 1 year. If your number is hidden or outside the United States, the President or Vice President calls you back themselves. The phone provider’s own record of the call, which includes your number, follows its own 1-year schedule.
 
 **Board members who answer calls.** For board members who answer the phone line, we keep the number they give us for calls (confirmed by a call to it), the languages they speak and when they are available. The administrator’s own number is also kept to test menu changes. We remove a number when the member leaves the board or asks us to, and the other settings when their record is deleted. Their signed pledge is kept permanently (see “How long we keep it”).
+
+**Text messages.** {STATUS:sms} If you opt in, your mobile number and whether you agreed to texts. Texts include event reminders and announcements. Sign-in codes are sent by email, not by text. Reply STOP at any time.
 
 **Who can see it** (added, its own paragraph):
 
@@ -123,6 +128,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
 
 ## Español (borrador, por revisar)
 
+**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y el evento. No le enviamos correo ni mensaje de texto de confirmación por esto.
+
+**Los adultos de su hogar** confirman su propia información. Si un adulto está con usted, puede confirmar sus datos en persona y, si quiere, darnos su propia información de salud, que anota el miembro de la junta. Si no, le enviamos un correo o lo llamamos una sola vez. Cada persona decide por sí misma si comparte información de salud y si da su consentimiento. Si no confirma en 30 días, borramos lo que usted escribió sobre esa persona.
+
 **Llamadas telefónicas.** {STATUS:phone_system} Cuando nos llama, nosotros y nuestro proveedor telefónico recibimos su número, la hora y la duración de la llamada, y el idioma y la opción que elige. Algunas opciones reproducen un mensaje en lugar de comunicarle con alguien. Su llamada puede sonar a varios miembros de la junta, uno tras otro; contesta el primero que la acepte. Primero suena el teléfono de quien está de guardia y después, uno por uno, el de hasta tres suplentes, en sus propios teléfonos. Ven el número de HOEP, no el suyo, y su llamada se conecta solo cuando oprimen 1. Los miembros de la junta que pueden contestar su llamada firman antes un compromiso de confidencialidad. No grabamos las llamadas en vivo. Si la línea telefónica está desactivada, su llamada pasa a un miembro de la junta o usted escucha un aviso automático, y no se toman mensajes. Si cerramos la línea por poco tiempo (hasta 14 días), todas las llamadas pasan a mensaje de voz hasta la fecha que oirá al empezar su llamada.
 
 **Límite de llamadas repetidas.** {STATUS:phone_system} Para que una misma persona no haga sonar sin parar los teléfonos de la junta, limitamos cuántas veces puede sonar un número en un día. Por cada llamada que hace sonar a alguien guardamos, hasta 2 días, un código irreversible hecho con el número de quien llama (no el número) y, 1 año, un identificador de la llamada, un conteo y la hora. Quienes ocultan su número comparten un solo límite. Si se pasa del límite, la llamada pasa a mensaje de voz. Estos registros no contienen el número, así que no podemos buscarlos con él; se borran según el calendario.
@@ -134,6 +143,8 @@ These go beyond the audit's draft, so that the policy says what the code does:
 **Devolución de llamadas.** {STATUS:phone_dialer} La presidencia o la vicepresidencia pueden pedir a otro miembro de la junta que le devuelva la llamada. Esa persona no puede escuchar su mensaje ni ver su número. Ha firmado el compromiso de confidencialidad, y nuestro correo solo le avisa que hay una devolución de llamada pendiente. Ve la opción del menú y el idioma que usted usó, nada más sobre usted, y no puede agregar notas. Tiene hasta 3 intentos; conservamos cada intento y su resultado, por ejemplo si hablaron o no contestó, 1 año con nuestros registros de llamadas. Si su número está oculto o es de fuera de Estados Unidos, la presidencia o la vicepresidencia le devuelven la llamada. El registro de la llamada que guarda el proveedor telefónico, que incluye su número, sigue su propio calendario de 1 año.
 
 **Miembros de la junta que contestan llamadas.** De los miembros de la junta que contestan la línea guardamos el número que nos dan para las llamadas (confirmado con una llamada), los idiomas que hablan y cuándo están disponibles. También guardamos el número propio de quien administra el sitio para probar cambios del menú. Quitamos un número cuando la persona deja la junta o nos lo pide, y los demás datos cuando se elimina su registro. Su compromiso firmado se conserva de forma permanente (vea “Cuánto tiempo la conservamos”).
+
+**Mensajes de texto.** {STATUS:sms} Si usted acepta, su número de celular y si aceptó recibir mensajes. Los mensajes incluyen recordatorios de eventos y avisos. Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto. Responda STOP en cualquier momento para dejar de recibirlos.
 
 **Quién puede verla** (agregado, en su propio párrafo):
 

@@ -38,6 +38,13 @@ export const siteSettings = defineType({
     }),
     defineField({ name: "facebookLabel", type: "localizedString", description: "e.g. HOEP on Facebook" }),
     defineField({ name: "locationLabel", type: "localizedString", description: "e.g. El Paso, Texas" }),
+    defineField({
+      name: "mailingAddress",
+      title: "Mailing address (emails)",
+      type: "string",
+      description: "HOEP's postal address, shown in the footer of every email the website sends. Leave empty until the board has approved an address. It is not shown on the website pages.",
+      validation: (r) => r.max(200),
+    }),
     defineField({ name: "contactNote", type: "localizedText", description: "Small note under the contact details." }),
     defineField({ name: "footerText", type: "localizedString", description: "Footer line, e.g. 'All rights reserved.'" }),
     defineField({

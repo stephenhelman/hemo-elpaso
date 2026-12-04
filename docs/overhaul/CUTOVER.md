@@ -72,6 +72,11 @@ Then **Redeploy Production with "use existing build cache" unticked** (`NEXT_PUB
 
 **11. After 30 days:** remove the old Auth0 callback/logout/origin URLs, the old Sanity CORS origin and the old Turnstile hostname, and delete `NEXT_PUBLIC_BASE_URL`.
 
+## HOEP's mailing address (emails)
+
+- [ ] **Approve HOEP's mailing address** (board). Proposed: PO Box 641377, El Paso, TX 79904.
+- [ ] After approval, set it in Studio → Site settings (`RUNBOOK.md`, "HOEP's mailing address in emails") and send a test.
+
 ## When HOEP's Twilio number goes live (phone system)
 
 **(915) 539-7353 is an officer's personal number. It does not move to Twilio. Take it off the site when the new HOEP
@@ -82,7 +87,7 @@ number goes live** (after the phone menu, voicemail and policy v3 are live; see 
 **A. Decisions and wording**
 - [ ] The board has approved policy v3 (`docs/legal/POLICY_V3_DRAFT.md`, including "Statements to confirm").
 - [ ] A Spanish speaker has reviewed the spoken lines and the new policy text (`ES_REVIEW.md`).
-- [ ] The attorney has answered, or the board has accepted as open, `ATTORNEY_QUESTIONS.md` 26, 28, 29 and 30.
+- [ ] The attorney has answered, or the board has accepted as open, `ATTORNEY_QUESTIONS.md` 26, 28, 29, 30, 31, 32, 34, 35, 36, 37 and 38 (the phone line; 33 and 39 are for board calls).
 - [ ] `LEGAL_EFFECTIVE_DATES.privacy` in `src/content/legal/meta.ts` is the deploy day (each legal page has its own date).\n- [ ] `RUNBOOK.md`, "Before switching the phone line on", is complete.
 
 **B. Deployed**

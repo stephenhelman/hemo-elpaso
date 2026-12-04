@@ -2,9 +2,9 @@ import { LEGAL_EFFECTIVE_DATES } from "./meta";
 import type { LegalDoc } from "./types";
 
 /**
- * Privacy Policy v3: v2 (board-approved master policy, docs/legal/POLICY_V2_DRAFT.md) plus the phone line and the
- * counting of actions on public pages (docs/legal/POLICY_V3_DRAFT.md). English controls. Spanish is a working
- * translation awaiting native-speaker review (docs/overhaul/ES_REVIEW.md, "Legal v2" and "Privacy Policy v3").
+ * Privacy Policy v3: v2 (board-approved master policy, docs/legal/POLICY_V2_DRAFT.md) plus the phone line, the
+ * counting of actions on public pages and registration in person (docs/legal/POLICY_V3_DRAFT.md). English controls. Spanish
+ * is a working translation awaiting native-speaker review (docs/overhaul/ES_REVIEW.md, "Legal v2" and "Privacy Policy v3").
  * Versions 1 and 2 stay in git history. Never edit a published version in place: add the next version.
  *
  * Sections marked {STATUS:key} follow the feature toggle of that key (Admin > Settings > Feature toggles): they read
@@ -27,7 +27,11 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Adults in your household** confirm their own information. If you list someone 18 or older, we email or call them once. They decide for themselves whether to share health information and whether to consent. If they don’t confirm within 30 days, we delete what you entered about them.",
+        text: "**Registering in person.** At an event, a board member may register your household for you, entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and the event. We don’t send you a confirmation email or text for this.",
+      },
+      {
+        t: "p",
+        text: "**Adults in your household** confirm their own information. If an adult is with you, they can confirm for themselves in person, and may tell us their own health information, which the board member enters. Otherwise we email or call them once. They decide for themselves whether to share health information and whether to consent. If they don’t confirm within 30 days, we delete what you entered about them.",
       },
       { t: "p", text: "**When you RSVP or attend an event:** who in your household is coming, the number of guests, and who checked in." },
       {
@@ -87,7 +91,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Text messages.** {STATUS:sms} If you opt in, your mobile number and whether you agreed to texts. Texts include event reminders, announcements and sign-in codes. Reply STOP at any time.",
+        text: "**Text messages.** {STATUS:sms} If you opt in, your mobile number and whether you agreed to texts. Texts include event reminders and announcements. Sign-in codes are sent by email, not by text. Reply STOP at any time.",
       },
       {
         t: "p",
@@ -251,7 +255,11 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Los adultos de su hogar** confirman su propia información. Si usted incluye a alguien de 18 años o más, le enviamos un correo o lo llamamos una sola vez. Cada persona decide por sí misma si comparte información de salud y si da su consentimiento. Si no confirma en 30 días, borramos lo que usted escribió sobre esa persona.",
+        text: "**Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y el evento. No le enviamos correo ni mensaje de texto de confirmación por esto.",
+      },
+      {
+        t: "p",
+        text: "**Los adultos de su hogar** confirman su propia información. Si un adulto está con usted, puede confirmar sus datos en persona y, si quiere, darnos su propia información de salud, que anota el miembro de la junta. Si no, le enviamos un correo o lo llamamos una sola vez. Cada persona decide por sí misma si comparte información de salud y si da su consentimiento. Si no confirma en 30 días, borramos lo que usted escribió sobre esa persona.",
       },
       { t: "p", text: "**Cuando confirma su asistencia o asiste a un evento:** quién de su hogar va a asistir, el número de invitados y quién se registró a la entrada." },
       {
@@ -311,7 +319,7 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
-        text: "**Mensajes de texto.** {STATUS:sms} Si usted acepta, su número de celular y si aceptó recibir mensajes. Los mensajes incluyen recordatorios de eventos, avisos y códigos para iniciar sesión. Responda STOP en cualquier momento para dejar de recibirlos.",
+        text: "**Mensajes de texto.** {STATUS:sms} Si usted acepta, su número de celular y si aceptó recibir mensajes. Los mensajes incluyen recordatorios de eventos y avisos. Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto. Responda STOP en cualquier momento para dejar de recibirlos.",
       },
       {
         t: "p",
