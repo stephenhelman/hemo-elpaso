@@ -1896,7 +1896,7 @@ model PhoneMember {
   @@map("phone_members")
 }
 
-/// A signed confidentiality pledge (content/legal/pledge.ts). Kept permanently: it outlives the person's record. The
+/// A signed confidentiality pledge (content/legal/pledge.ts). It outlives the person's record: deleted 7 years after leftAt (lib/retention.ts). The
 /// signature is never edited; a pledge that no longer counts is voided. personName, orgEmail and textHash are the
 /// snapshot taken at signing.
 model ConfidentialityPledge {

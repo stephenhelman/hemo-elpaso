@@ -113,8 +113,8 @@ test("board calls about events: what callers see, its own paragraph under Who ca
 test("registering in person: a paragraph before the adults one, which says present adults confirm there; in the draft too", () => {
   const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
   for (const [lang, head, adults, wantReg, wantAdults] of [
-    ["en", /^\*\*Registering in person\.\*\*/, /^\*\*Adults in your household\*\*/, [/record your spoken answer, with their name as witness and the event/, /don’t send you a confirmation email or text/], [/If an adult is with you, they can confirm for themselves in person, and may tell us their own health information/, /Otherwise we email or call them once\./]],
-    ["es", /^\*\*Registro en persona\.\*\*/, /^\*\*Los adultos de su hogar\*\*/, [/anota su respuesta de palabra, con el nombre de quien la presenció y el evento/, /No le enviamos correo ni mensaje de texto de confirmación/], [/Si un adulto está con usted, puede confirmar sus datos en persona/, /Si no, le enviamos un correo o lo llamamos una sola vez\./]],
+    ["en", /^\*\*Registering in person\.\*\*/, /^\*\*Adults in your household\*\*/, [/write down your spoken answer \(we don’t audio-record it\), with their name as witness and the event/, /don’t send you a confirmation email or text/], [/If an adult is with you, they can confirm for themselves in person, and may tell us their own health information/, /Otherwise we email or call them once\./]],
+    ["es", /^\*\*Registro en persona\.\*\*/, /^\*\*Los adultos de su hogar\*\*/, [/anota su respuesta de palabra \(no la grabamos\), con el nombre de quien la presenció y el evento/, /No le enviamos correo ni mensaje de texto de confirmación/], [/Si un adulto está con usted, puede confirmar sus datos en persona/, /Si no, le enviamos un correo o lo llamamos una sola vez\./]],
   ] as const) {
     const own = units.filter((u) => u.doc === "privacy" && u.lang === lang);
     const at = own.findIndex((u) => head.test(u.text));

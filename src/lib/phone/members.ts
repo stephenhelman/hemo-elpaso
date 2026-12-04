@@ -171,7 +171,7 @@ export async function onOrgEmailChange(
   return true;
 }
 
-/** Left the board, or the record is being deleted: note when. Pledges are never deleted. */
+/** Left the board, or the record is being deleted: note when. The daily job deletes them 7 years later (lib/retention.ts). */
 export const markPledgesLeft = (db: Db, patientId: string, now = new Date()) =>
   db.confidentialityPledge.updateMany({ where: { patientId, leftAt: null }, data: { leftAt: now } });
 

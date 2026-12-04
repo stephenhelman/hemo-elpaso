@@ -14,11 +14,13 @@ The version written for the attorney, grouped by urgency, is `ATTORNEY_LETTER.md
 1. **Texas Health & Safety Code chapter 181.** Does HOEP's collection of self-reported diagnoses make it a "covered entity" under Texas's medical records privacy law? If so, what does it require of us (training for board members who handle the data, notices, breach procedures)?
 2. **HIPAA.** Confirm it doesn't apply, since HOEP isn't a health care provider or health plan and doesn't bill for care.
 3. **Children.** Is the parent/guardian attestation enough for children's information and photos, or is more needed?
+    *Interim position:* we rely on the parent or guardian statement (or the guardian’s permission), collect limited details about each child, and publish a child’s photo only with a parent’s or guardian’s photo consent.
 4. **Email.** Do event invitations count as commercial email under CAN-SPAM? If so, must they include a postal address, and is HOEP's unsubscribe link enough?
 5. **Browser-side services.** Is disclosure in this policy enough for the Cloudflare bot check, the Google map and the board sign-in service, or do we need a cookie notice?
 6. **Consent records.** *Superseded: only a test household was ever registered under v1, so no family needs to re-confirm.* Families who registered under consent version v1 (before this policy existed): do they need to re-confirm under v2?
 7. **Breach notification.** What would Texas law require us to do, and by when, if this information were exposed?
 8. **Bilingual policies.** Should the English and Spanish versions both be legally binding, and what happens if they differ?
+    *Interim position:* both languages are published; the Terms and the Children and Age Policy say English prevails if they differ, and the Privacy Policy page says nothing on this.
 
 ## Added 2026-11-23: family sign-in, verification, invitation logging
 
@@ -67,12 +69,14 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
 31. **Keeping signed pledges.** We keep a board member's signed confidentiality pledge permanently (their name, HOEP
     email, the pledge version and the dates they signed and left), and the Privacy Policy says so. Is that acceptable
     when the board member asks us to delete their record? If not, how long may we keep it, and what must we tell them?
+    *Interim position:* we keep a signed pledge for 7 years after the member leaves the board, even if they ask us to delete their record, then the daily job deletes it.
 
 ## Added with the phone line
 
 32. **Ring-limit hashing.** To limit repeat calls we keep a keyed one-way code of the caller's number for up to about 2
     days, and a call id, a count and the time for 1 year. The call id also appears in our phone provider's records, which
     hold the number. Is the code, or the call id, personal information we must act on in a deletion request?
+    *Interim position:* we treat the code as information about the caller: cleared within 2 days, and on request we delete the code and any call records we can match (by hand, `RUNBOOK.md`).
 33. **Callbacks by board members who aren't officers.** The President or Vice President may ask any pledged board member
     to return one message's call. They never see the number or hear the message, but they learn that this person called a
     bleeding-disorder organization once the person answers. Is the pledge plus access to that single assignment enough?
@@ -84,6 +88,7 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
     recording notice given there enough?
 37. **The pledge on fallback paths.** Today's fixed menu and the fallback number do not check that the person rung has
     signed the pledge. Our policy says people who may answer first sign it. Is the board's own assurance enough?
+    *Interim position:* we rely on the board’s own check: before the phone line is switched on, everyone who can be rung, the fallback number’s holder included, must have signed (`RUNBOOK.md`).
 38. **Early deletion of provider records.** Our provider keeps call records with callers' numbers for 1 year. If a caller
     asks for earlier deletion we delete them by number. A message left with a hidden number may not be matched. Is that
     acceptable, and what must we tell the caller?

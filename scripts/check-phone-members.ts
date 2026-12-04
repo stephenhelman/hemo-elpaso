@@ -26,6 +26,7 @@ import { backgroundSettled } from "../src/lib/background";
 import { NO_SETTINGS, canRing, orgEmailChanged, ringGaps, ringNumber, setupGaps, type MemberFacts } from "../src/lib/phone/eligibility";
 import { checkSettings, markPledgesLeft, memberFacts, myPhoneView, onOrgEmailChange, readSettings, saveMySettings } from "../src/lib/phone/members";
 import { checkSignature, pledgeTextHash, signPledge } from "../src/lib/phone/pledge";
+import { PLEDGE_RETENTION_YEARS } from "../src/lib/retention";
 import { ROUTING_KEY, readRouting, removeNumbersOf } from "../src/lib/phone/store";
 import { noticeLines, notifyNumbersRemoved } from "../src/lib/phone/notify";
 import { numberToRing } from "../src/lib/phone/service";
@@ -187,8 +188,8 @@ test("both languages have every line of the page and of the pledge", () => {
 
 test("the pledge text can't change under the same version, and an older version's text is kept as it was read", () => {
   // changed the wording? add a NEW version (everyone signs again) and record its hash here; never edit one listed
-  // version 1 gained the retention sentence before anyone in production had signed it
-  const known: Record<string, string> = { "1": "6eefbf453fa69f57", "2": "1a2f236f8aab01a4" };
+  // version 1 gained the retention sentence, and version 2 its 7-year one, before anyone in production had signed it
+  const known: Record<string, string> = { "1": "6eefbf453fa69f57", "2": "89623f479472410b" };
   assert.deepEqual(Object.keys(PLEDGE_TEXT_VERSIONS), Object.keys(known));
   for (const [version, want] of Object.entries(known)) {
     assert.equal(createHash("sha256").update(JSON.stringify(PLEDGE_TEXT_VERSIONS[version])).digest("hex").slice(0, 16), want, `version ${version}`);
@@ -208,14 +209,15 @@ test("the pledge text can't change under the same version, and an older version'
   assert.match(PLEDGE_TEXT.es.promises[3], /^Atender y hacer las llamadas donde/);
 });
 
-test("the pledge says it is kept permanently, in both languages and on the page", () => {
-  assert.equal(PLEDGE_TEXT.en.retention, "HOEP keeps this signed pledge permanently, including after you leave the board.");
-  assert.match(PLEDGE_TEXT.es.retention, /de forma permanente/);
+test("the pledge says it is kept for 7 years after leaving the board, in both languages and on the page", () => {
+  assert.equal(PLEDGE_TEXT.en.retention, "HOEP keeps this signed pledge for 7 years after you leave the board.");
+  assert.equal(PLEDGE_TEXT.es.retention, "HOEP conserva este compromiso firmado durante 7 años después de que usted deje la junta.");
+  assert.equal(PLEDGE_RETENTION_YEARS, 7, "what the pledge and the policy say");
   assert.ok(readFileSync("src/app/admin/my-phone/MyPhoneClient.tsx", "utf8").includes("{text.retention}"));
   const privacy = readFileSync("src/content/legal/privacy.ts", "utf8"), draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
   for (const [what, kept] of [
-    ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept permanently, including after the member leaves the board or asks us to delete their record"],
-    ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan de forma permanente, incluso después de que la persona deje la junta o pida que eliminemos su registro"],
+    ["Board members’ signed confidentiality pledges (name, HOEP email, pledge version and dates)", "Kept for 7 years after the member leaves the board, even if they ask us to delete their record"],
+    ["Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas)", "Se conservan durante 7 años después de que la persona deje la junta, incluso si pide que eliminemos su registro"],
   ]) {
     assert.ok(privacy.includes(`["${what}", "${kept}"]`), what);
     assert.ok(draft.includes(`| ${what} | ${kept} |`), what);
@@ -311,7 +313,7 @@ test("signing stores version, language, name and date once; the officers are tol
   assert.deepEqual(await signPledge(outsider, signature()), { ok: false, error: "not_board" });
 });
 
-// ───────────────────────── kept permanently ─────────────────────────
+// ───────────────────────── kept after leaving ─────────────────────────
 const pledgesOf = (personName: string) => prisma.confidentialityPledge.findMany({ where: { personName }, orderBy: { signedAt: "asc" } });
 
 test("signing takes a snapshot: the record's name, its HOEP email and the hash of the text read", async () => {

@@ -2,13 +2,14 @@
  * Retention job. Run: npm run check:retention   (db-guard refuses production; DEV database, throw-away rows deleted after)
  *  - tokens are cleared only for events that ended > 30 days ago
  *  - email logs > 1 year and audit logs > 3 years are deleted, newer ones kept
+ *  - signed pledges are deleted 7 years after the member left the board, not before and not while on the board
  *  - an inactive household is LISTED, an active one is not, and nothing is deleted
  */
 import "./_load-env";
 import assert from "node:assert/strict";
 import { test, after } from "node:test";
 import { prisma } from "../src/lib/db";
-import { clearEndedEventTokens, purgeOldLogs, listInactiveHouseholds, CLEARED_PREFIX } from "../src/lib/retention";
+import { clearEndedEventTokens, purgeOldLogs, purgeOldPledges, listInactiveHouseholds, CLEARED_PREFIX } from "../src/lib/retention";
 
 const DAY = 864e5;
 const ago = (d: number) => new Date(Date.now() - d * DAY);
@@ -19,6 +20,7 @@ const auditIds: string[] = [];
 const emailIds: string[] = [];
 
 after(async () => {
+  await prisma.confidentialityPledge.deleteMany({ where: { personName: { contains: tag } } });
   await prisma.event.deleteMany({ where: { id: { in: events } } });
   await prisma.patient.deleteMany({ where: { id: { in: patients } } });
   await prisma.auditLog.deleteMany({ where: { id: { in: auditIds } } });
@@ -96,4 +98,28 @@ test("inactive households are listed, active ones are not, nothing is deleted", 
   assert.ok(ids.includes(stale), "stale household listed");
   assert.ok(!ids.includes(fresh), "household with a recent RSVP is not listed");
   assert.equal(await prisma.patient.count({ where: { id: { in: [stale, fresh] } } }), 2, "nothing deleted");
+});
+
+test("signed pledges: deleted 7 years after leaving the board; kept before that, and while on the board", async () => {
+  const yearsAgo = (years: number, days = 0) => { const d = new Date(); d.setUTCFullYear(d.getUTCFullYear() - years); return new Date(d.getTime() - days * DAY); };
+  const onBoard = await mkPatient("onboard", ago(10));
+  await prisma.boardRole.create({ data: { patientId: onBoard, role: "BOARD_MEMBER_AT_LARGE", assignedBy: `${tag}@example.org` } });
+  const gone = await mkPatient("gone", ago(10));
+  const mk = (name: string, patientId: string | null, leftAt: Date | null) =>
+    prisma.confidentialityPledge.create({ data: { patientId, leftAt, version: "2", language: "en", signedName: name, personName: `${name} ${tag}` } });
+  const due = await mk("due", null, yearsAgo(7, 1));
+  const dueLinked = await mk("duelinked", gone, yearsAgo(7, 1));
+  const notYet = await mk("notyet", null, yearsAgo(7, -2));
+  const undated = await mk("undated", null, null);
+  const returned = await mk("returned", onBoard, yearsAgo(8));
+  const serving = await mk("serving", onBoard, null);
+
+  const now = new Date();
+  const out = await purgeOldPledges(now);
+  assert.ok(out.pledges >= 2 && out.pledgesDated >= 1);
+  const left = new Map((await prisma.confidentialityPledge.findMany({ where: { personName: { contains: tag } } })).map((p) => [p.id, p.leftAt]));
+  assert.deepEqual([due, dueLinked].map((p) => left.has(p.id)), [false, false], "past 7 years: deleted");
+  assert.deepEqual([notYet, returned, serving].map((p) => left.has(p.id)), [true, true, true]);
+  assert.equal(left.get(undated.id)?.getTime(), now.getTime(), "record gone, no date: counted from today");
+  assert.equal(left.get(serving.id), null);
 });

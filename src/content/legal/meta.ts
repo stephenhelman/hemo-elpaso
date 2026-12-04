@@ -3,7 +3,7 @@
  * Format: YYYY-MM-DD. Change only the date of the document whose text you are deploying.
  */
 export const LEGAL_EFFECTIVE_DATES = {
-  privacy: "2026-12-03", // ◀◀ SET TO THE DEPLOY DAY before merging: the privacy text changed again (registering in person)
+  privacy: "2026-12-03", // ◀◀ SET TO THE DEPLOY DAY before merging: the privacy text changed again (repeat calls, registering in person, sign-in, pledge retention)
   terms: "2026-11-28",
   children: "2026-11-28",
 } as const;
