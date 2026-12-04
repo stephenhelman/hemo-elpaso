@@ -5,7 +5,7 @@ import { ATTENDEE_WITH_MEMBER, mapPeople } from "@/lib/rsvp/people";
 
 /** Guest list: this event's ACTIVE RSVPs with their people, searchable by name or phone. */
 export async function GET(req: NextRequest) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const sp = new URL(req.url).searchParams;

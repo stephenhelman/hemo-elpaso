@@ -9,16 +9,19 @@ import { generateInvitations } from "@/lib/invitations/generate";
 import { eventTextFields } from "@/lib/events/text-fields";
 import { deleteEventStorage } from "@/lib/events/storage";
 import { cleanAgeGroups } from "@/lib/households/constants";
+import { acceptedInput, DELETE_BLOCKERS, editorMayEdit, eventRights, isUnusedDraft, withoutTargeting } from "@/lib/events/access";
 
 export async function PATCH(
   request: NextRequest,
   { params }: { params: { id: string } },
 ) {
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) return error;
 
-    const body = await request.json();
+    // Without canTargetEvents, status and targeting in the request are ignored: what is stored stays.
+    const rights = eventRights(admin!.can);
+    const body = acceptedInput(rights, await request.json());
     if (body.endDate && new Date(body.endDate) <= new Date(body.eventDate)) {
       return NextResponse.json({ error: "The end must be after the start" }, { status: 400 });
     }
@@ -26,8 +29,9 @@ export async function PATCH(
     const text = eventTextFields(body);
     if (!text.ok) return NextResponse.json({ error: text.error }, { status: 400 });
 
-    const current = await prisma.event.findUnique({ where: { id: params.id }, select: { virtualEnabled: true, meetUrl: true, youtubeUrl: true } });
+    const current = await prisma.event.findUnique({ where: { id: params.id }, select: { status: true, virtualEnabled: true, meetUrl: true, youtubeUrl: true } });
     if (!current) return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    if (!rights.target && !editorMayEdit(current.status)) return NextResponse.json({ error: "status_locked" }, { status: 403 });
     const settings = eventRequestSettings(body, { recordingsOn: await isFeatureEnabled("recordings"), current });
     if (!settings.ok) return NextResponse.json({ error: settings.error }, { status: 400 });
     if (virtualLinksMissing({ virtualEnabled: settings.data.virtualEnabled ?? current.virtualEnabled, meetUrl: settings.data.meetUrl === undefined ? current.meetUrl : settings.data.meetUrl, youtubeUrl: settings.data.youtubeUrl === undefined ? current.youtubeUrl : settings.data.youtubeUrl })) {
@@ -71,9 +75,11 @@ export async function PATCH(
       });
     }
 
-    // Re-run matching after edits: adds new matches as pending, never re-sends.
-    if (updatedEvent.status === "published") {
-      await generateInvitations(updatedEvent.id, { trigger: "edit", byBoardUserId: admin!.id }).catch(() => undefined);
+    // Matching on publish and after edits: adds new matches as pending, never re-sends. Only a canTargetEvents holder
+    // runs it, so an editor's change to a published event never invites anyone.
+    if (rights.target && updatedEvent.status === "published") {
+      const trigger = current.status === "published" ? "edit" : "publish";
+      await generateInvitations(updatedEvent.id, { trigger, byBoardUserId: admin!.id }).catch(() => undefined);
     }
 
     await prisma.auditLog.create({
@@ -86,7 +92,7 @@ export async function PATCH(
       },
     });
 
-    return NextResponse.json(updatedEvent);
+    return NextResponse.json(rights.target ? updatedEvent : withoutTargeting(updatedEvent));
   } catch (error) {
     console.error("Event update error:", error);
     return NextResponse.json(
@@ -101,12 +107,16 @@ export async function DELETE(
   { params }: { params: { id: string } },
 ) {
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) return error;
 
-    const event = await prisma.event.findUnique({ where: { id: params.id } });
+    const event = await prisma.event.findUnique({ where: { id: params.id }, include: { _count: { select: DELETE_BLOCKERS } } });
     if (!event) {
       return NextResponse.json({ error: "Event not found" }, { status: 404 });
+    }
+    // Deleting takes the RSVPs, check-ins and invitations with it: an editor may only delete a draft that has none.
+    if (!eventRights(admin!.can).target && !isUnusedDraft(event)) {
+      return NextResponse.json({ error: "delete_locked" }, { status: 403 });
     }
 
     // Storage first, then the rows: the rows are how we know what the folders are. A storage failure is logged

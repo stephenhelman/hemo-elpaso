@@ -53,6 +53,22 @@ Do all four, then switch "Phone line" on.
 
 Withdrawn contact consent blocks invitations and every other non-essential email (`src/lib/email/policy.ts`). RSVP confirmation and reminder emails for an RSVP the person keeps still go out unless the RSVP is cancelled.
 
+## Events: who can do what
+
+Settings → Permissions has two event permissions.
+
+- **Create and edit events** (President, Vice President, Secretary and Treasurer by default; admin@ can give it to any
+  board role): create events, which are always saved as **drafts**, and edit the details of draft and published events,
+  their flyers, recap and photos. Delete a draft that has no RSVPs, requests, check-ins or invitations. They can't
+  publish, unpublish or cancel, can't see or change who an event is for, and their edits never invite anyone.
+- **Event audience, publishing, invitations, requests, attendees and check-in** (President and Vice President only,
+  locked): everything else, including targeting, publishing, cancelling, deleting, invitations, requests, attendee
+  lists, check-in and door registration. They also need "Create and edit events" to open an event's edit page.
+
+**Publishing a draft someone else made:** Events → the draft → Edit. Check the details, set **Invitation targeting**
+and "Requests from uninvited households" first, then change Status to Published and save. Matching runs on that save;
+empty targeting matches every approved household. Nothing is sent until you send the invitations.
+
 ## Targeted events: sorting requests and offering virtual
 
 A targeted event has a target condition, a target age group, or both. It stays public and anyone may ask to attend.
@@ -249,7 +265,7 @@ The site cannot tell that the person behind the account changed, so this step is
   (Settings → Permissions → "Call families from the website").
 - **First sign the confidentiality pledge** (Admin → My phone). Without the current version the site refuses to call,
   officers included. A new pledge version means signing again.
-- Where: board members who don't manage events call from Admin → **Call list**: families to invite or confirm, with no
+- Where: board members who aren't the President or Vice President call from Admin → **Call list**: families to invite or confirm, with no
   phone numbers. The President and Vice President can also call from an event's invitation call list.
 - Events aimed at a condition are called only by the President or Vice President,
   because being on that list says something about a family's health. Draft and past events can't be called either.

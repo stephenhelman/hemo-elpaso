@@ -17,6 +17,7 @@ import PlacesAutocompleteInput from "@/components/form/PlacesAutocompleteInput";
 import SponsorPicker, { type SponsorOption } from "@/components/admin/SponsorPicker";
 import VirtualSettings from "@/components/admin/VirtualSettings";
 import { EVENT_SLUG_ERROR, EVENT_SLUG_HINT, EVENT_SLUG_MAX, slugFromTitle } from "@/lib/events/slug";
+import { acceptedInput } from "@/lib/events/access";
 
 const categoryOptions = [
   { value: "EDUCATION", label: "Educational Seminar" },
@@ -29,7 +30,7 @@ const categoryOptions = [
   { value: "FINANCIAL_ASSISTANCE", label: "Financial Assistance" },
 ];
 
-export default function NewEventPage({ sponsorOptions = [], recordingsOn = false }: { sponsorOptions?: SponsorOption[]; recordingsOn?: boolean }) {
+export default function NewEventPage({ sponsorOptions = [], recordingsOn = false, canTarget }: { sponsorOptions?: SponsorOption[]; recordingsOn?: boolean; canTarget: boolean }) {
   const router = useRouter();
   const locale = useBoardLocale();
   const [loading, setLoading] = useState(false);
@@ -65,7 +66,6 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
     meetUrl: "",
     youtubeUrl: "",
     isRecorded: false,
-    status: "draft",
 
     // Targeting
     targetConditions: [] as string[],
@@ -123,7 +123,8 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...formData,
+          // without canTargetEvents, the targeting defaults held by this form are not sent
+          ...acceptedInput({ edit: true, target: canTarget }, formData),
           eventDate: eventDateTime.toISOString(),
           // optional end (Mountain Time -> UTC ISO); without it the event is treated as ending 12h after it starts
           endDate: formData.endDate ? (fromSiteDatetimeLocal(formData.endDate)?.toISOString() ?? null) : null,
@@ -176,6 +177,10 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
       <h1 className="text-3xl font-display font-bold text-neutral-900 mb-8">
         Create New Event
       </h1>
+
+      <p role="status" className="mb-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">
+        {canTarget ? adminEventEditTranslation[locale].savesAsDraft : adminEventEditTranslation[locale].readyToPublish}
+      </p>
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* Basic Information */}
@@ -320,8 +325,8 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
             </select>
           </FormField>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <FormField label="Target Audience" required>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {canTarget && <FormField label="Target Audience" required>
               <select
                 required
                 value={formData.targetAudience}
@@ -335,7 +340,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
                 <option value="adults">Adults</option>
                 <option value="families">Families</option>
               </select>
-            </FormField>
+            </FormField>}
 
             <FormField label="Language" required>
               <select
@@ -347,20 +352,6 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
                 <option value="both">Both (EN/ES)</option>
                 <option value="en">English Only</option>
                 <option value="es">Spanish Only</option>
-              </select>
-            </FormField>
-
-            <FormField label="Status" required>
-              <select
-                required
-                value={formData.status}
-                onChange={(e) => updateFormData({ status: e.target.value })}
-                className={inputClass}
-              >
-                <option value="draft">Draft</option>
-                <option value="published">Published</option>
-                <option value="cancelled">Cancelled</option>
-                <option value="completed">Completed</option>
               </select>
             </FormField>
           </div>
@@ -397,7 +388,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
           </FormField>
 
           <FormField label="Requests and virtual attendance">
-            <VirtualSettings recordingsOn={recordingsOn} value={{ allowUninvitedRequests: formData.allowUninvitedRequests, virtualEnabled: formData.virtualEnabled, meetUrl: formData.meetUrl, youtubeUrl: formData.youtubeUrl }}
+            <VirtualSettings recordingsOn={recordingsOn} showRequests={canTarget} value={{ allowUninvitedRequests: formData.allowUninvitedRequests, virtualEnabled: formData.virtualEnabled, meetUrl: formData.meetUrl, youtubeUrl: formData.youtubeUrl }}
               onChange={(v) => updateFormData(v)} />
           </FormField>
         </Section>
@@ -409,7 +400,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
         </Section>
 
         {/* Targeting */}
-        <Section title="Targeting (Optional)">
+        {canTarget && <Section title="Targeting (Optional)">
           <FormField label="Target Conditions">
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -449,7 +440,7 @@ export default function NewEventPage({ sponsorOptions = [], recordingsOn = false
               onChange={(v) => setFormData((f) => ({ ...f, targetAgeGroups: v }))}
             />
           </FormField>
-        </Section>
+        </Section>}
 
         {/* Flyers */}
         <Section title="Event Flyers (Optional)">

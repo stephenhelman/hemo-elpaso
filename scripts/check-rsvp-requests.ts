@@ -13,7 +13,7 @@
  *  - the modal flows render in both languages
  *  - targeted events: requests sort by condition and age group; families who don't match are offered virtual (one email
  *    each, their language, the links, no reason); the offer is off without the switch and both links; people without
- *    canManageEvents never see an online RSVP of a condition-targeted event; no call list holds a family that didn't match
+ *    canTargetEvents never see an online RSVP of a condition-targeted event; no call list holds a family that didn't match
  */
 import "./_load-env";
 import "./_react-global";
@@ -610,10 +610,10 @@ test("modal, RSVP page and registration strings exist in both languages with the
   for (const k of ["eventNote", "phoneMode", "phoneModeNote", "successCall", "successEvent", "canText"]) assert.equal((reg.match(new RegExp(`\\b${k}:`, "g")) ?? []).length, 2, `${k} in EN and ES`);
 });
 
-test("the admin screens and routes are gated by canManageEvents / canManageUsers", () => {
-  for (const f of ["src/app/api/admin/events/[id]/requests/[requestId]/route.ts", "src/app/api/admin/events/[id]/requests/offer-virtual/route.ts", "src/app/api/admin/events/[id]/call-log/route.ts", "src/app/api/admin/events/[id]/invitations/[invId]/attendance/route.ts"]) assert.ok(readFileSync(f, "utf8").includes('requirePermission("canManageEvents")'), f);
+test("the admin screens and routes are gated by canTargetEvents / canManageUsers", () => {
+  for (const f of ["src/app/api/admin/events/[id]/requests/[requestId]/route.ts", "src/app/api/admin/events/[id]/requests/offer-virtual/route.ts", "src/app/api/admin/events/[id]/call-log/route.ts", "src/app/api/admin/events/[id]/invitations/[invId]/attendance/route.ts"]) assert.ok(readFileSync(f, "utf8").includes('requirePermission("canTargetEvents")'), f);
   assert.ok(readFileSync("src/app/api/admin/patients/[id]/contact-prefs/route.ts", "utf8").includes('requirePermission("canManageUsers")'));
-  assert.ok(readFileSync("src/app/admin/events/[id]/requests/page.tsx", "utf8").includes('admin.can("canManageEvents")'));
+  assert.ok(readFileSync("src/app/admin/events/[id]/requests/page.tsx", "utf8").includes('admin.can("canTargetEvents")'));
 });
 
 // ── targeted events: sorting requests and offering virtual ───────────────────
@@ -783,7 +783,7 @@ test("the requests page splits targeted events, and the offer is disabled with i
   for (const k of Object.keys(requestsPageText.en)) assert.ok(k in requestsPageText.es, `ES ${k}`);
 });
 
-test("without canManageEvents, online RSVPs of a condition-targeted event are not counted or listed; in person ones are", async () => {
+test("without canTargetEvents, online RSVPs of a condition-targeted event are not counted or listed; in person ones are", async () => {
   const admin = await board();
   const events_ = {
     condition: await mkEvent({ virtual: true, targetConditions: ["hemophilia_a"] }),
@@ -797,7 +797,7 @@ test("without canManageEvents, online RSVPs of a condition-targeted event are no
     for (const p of [inPerson, online]) await prisma.checkIn.create({ data: { eventId: ev.id, patientId: p.id, attendeeRole: "patient", sessionToken: generateToken(), sessionExpiresAt: new Date(Date.now() + 864e5) } });
 
     for (const manages of [true, false]) {
-      const can = (perm: string) => manages && perm === "canManageEvents";
+      const can = (perm: string) => manages && perm === "canTargetEvents";
       const seen = kind === "condition" && !manages ? [inPerson.id] : [inPerson.id, online.id].sort();
       const rsvps = await prisma.rsvp.findMany({ where: { eventId: ev.id, ...visibleRsvps(can) } });
       assert.deepEqual(rsvps.map((r) => r.patientId).sort(), seen, `${kind} rsvps, manages=${manages}`);

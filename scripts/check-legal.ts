@@ -287,8 +287,8 @@ test("event notices: quotes always, recording line only for recorded events with
   assert.ok(form.includes("notices.recorded") && form.includes("eventNotices.quotes"));
 });
 
-test("only canManageEvents holders can set the recorded flag (event routes are gated)", () => {
+test("only canEditEvents holders can set the recorded flag (event routes are gated)", () => {
   for (const f of ["src/app/api/admin/events/route.ts", "src/app/api/admin/events/[id]/route.ts"]) {
-    assert.ok(readFileSync(f, "utf8").includes('requirePermission("canManageEvents")'), f);
+    assert.ok(readFileSync(f, "utf8").includes('requirePermission("canEditEvents")'), f);
   }
 });

@@ -394,6 +394,15 @@ export const adminEventEditTranslation = {
     deleteConfirmBtn: "Delete",
     errorUpdate: "Failed to update event",
     errorDelete: "Failed to delete event",
+    subtitleDetails: "Update event details",
+    statusReadOnly: "Status",
+    readyToPublish: "Ready for the President or Vice President to publish",
+    savesAsDraft: "This event is saved as a draft. Publish it from its edit page.",
+    closedForEditors: "Only the President or Vice President can change a cancelled or completed event.",
+    errors: {
+      status_locked: "Only the President or Vice President can change a cancelled or completed event.",
+      delete_locked: "Only the President or Vice President can delete this event. You can delete a draft with no RSVPs, check-ins or invitations.",
+    } as Record<string, string>,
   },
   es: {
     backToEvents: "Volver a eventos",
@@ -439,6 +448,15 @@ export const adminEventEditTranslation = {
     deleteConfirmBtn: TERMS.Delete,
     errorUpdate: "Error al actualizar el evento",
     errorDelete: "Error al eliminar el evento",
+    subtitleDetails: "Actualice los detalles del evento",
+    statusReadOnly: "Estado",
+    readyToPublish: "Listo para que la presidencia o la vicepresidencia lo publique",
+    savesAsDraft: "Este evento se guarda como borrador. Publíquelo desde su página de edición.",
+    closedForEditors: "Solo la presidencia o la vicepresidencia pueden cambiar un evento cancelado o completado.",
+    errors: {
+      status_locked: "Solo la presidencia o la vicepresidencia pueden cambiar un evento cancelado o completado.",
+      delete_locked: "Solo la presidencia o la vicepresidencia pueden eliminar este evento. Usted puede eliminar un borrador sin confirmaciones, llegadas ni invitaciones.",
+    } as Record<string, string>,
   },
 };
 

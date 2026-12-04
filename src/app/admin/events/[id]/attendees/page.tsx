@@ -22,7 +22,7 @@ export default async function EventAttendeesPage({
 }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  if (!admin.can("canTargetEvents")) redirect("/admin/dashboard");
   const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({

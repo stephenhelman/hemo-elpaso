@@ -11,7 +11,8 @@ import { TERMS } from "@/translation/terms";
  */
 export const PERMISSION_CATALOG = [
   { key: "canViewAdminDashboard", category: "data", phi: false, label: { en: "View admin dashboard", es: "Ver el panel de administración" } },
-  { key: "canManageEvents", category: "data", phi: true, label: { en: "Manage events (invitations, attendees, check-in)", es: "Administrar eventos (invitaciones, asistentes, registro)" } },
+  { key: "canEditEvents", category: "data", phi: false, label: { en: "Create and edit events", es: "Crear y editar eventos" } },
+  { key: "canTargetEvents", category: "data", phi: true, label: { en: "Event audience, publishing, invitations, requests, attendees and check-in (health information)", es: "Público de eventos, publicación, invitaciones, solicitudes, asistentes y registro de llegada (información de salud)" } },
   { key: "canViewEventStats", category: "data", phi: false, label: { en: "View event statistics", es: "Ver estadísticas de eventos" } },
   { key: "canSelectForNewsletter", category: "data", phi: false, label: { en: "Select events for the newsletter", es: "Elegir eventos para el boletín" } },
   { key: "canApproveNewsletter", category: "data", phi: false, label: { en: "Approve the newsletter", es: "Aprobar el boletín" } },
@@ -94,24 +95,24 @@ export const OFFICER_ROLES: readonly BoardRoleKey[] = ["PRESIDENT", "VICE_PRESID
  */
 export const ROLE_PERMISSIONS: Record<BoardRoleKey, Permission[]> = {
   PRESIDENT: [
-    "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canManageEvents", "canViewEventStats",
+    "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canEditEvents", "canTargetEvents", "canViewEventStats",
     "canSelectForNewsletter", "canApproveNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials",
     "canApproveAssistance", "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates",
     "canViewAuditLogs", "canManageVolunteers", "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer",
     "canApprovePhoneMenu", "canRollBackPhoneMenu",
   ],
   VICE_PRESIDENT: [
-    "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canManageEvents", "canViewEventStats",
+    "canReviewVerification", "canEditSiteContent", "canViewAdminDashboard", "canEditEvents", "canTargetEvents", "canViewEventStats",
     "canSelectForNewsletter", "canViewPHI", "canManageUsers", "canViewFinancials", "canApproveAssistance",
     "canSendBulkEmails", "canSendIndividualEmails", "canManageEmailTemplates", "canViewAuditLogs", "canManageVolunteers",
     "canSwapPhoneDuty", "canListenVoicemail", "canUseDialer", "canRollBackPhoneMenu",
   ],
   SECRETARY: [
-    "canEditSiteContent", "canViewAdminDashboard", "canViewEventStats", "canManageMinutes", "canMarkMinutesPublic",
+    "canEditSiteContent", "canViewAdminDashboard", "canEditEvents", "canViewEventStats", "canManageMinutes", "canMarkMinutesPublic",
     "canSendIndividualEmails", "canManageVolunteers", "canReviewRegistrations",
   ],
   TREASURER: [
-    "canEditSiteContent", "canViewAdminDashboard", "canViewEventStats", "canViewFinancials", "canManageFinancials",
+    "canEditSiteContent", "canViewAdminDashboard", "canEditEvents", "canViewEventStats", "canViewFinancials", "canManageFinancials",
     "canReviewRegistrations",
   ],
   // Community at Large: populate when the roles are staffed.

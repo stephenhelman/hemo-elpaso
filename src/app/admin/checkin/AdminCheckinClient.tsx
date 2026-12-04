@@ -19,7 +19,7 @@ interface Props {
   preselectedEventId: string | null;
   initialTab?: "scan" | "guests";
   noPhotosOnly?: boolean;
-  /** Door registration needs canManageEvents (this page) and canManageUsers. */
+  /** Door registration needs canTargetEvents (this page) and canManageUsers. */
   canRegister?: boolean;
   /** Ended by the public rule but still open at the door: the public events list no longer has them. */
   lateEvents?: { id: string; titleEn: string; titleEs: string; eventDate: string; location: string }[];

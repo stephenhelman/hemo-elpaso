@@ -168,13 +168,13 @@ export default async function AdminDashboardPage() {
       </div>
 
       <div className="mb-8 grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Link
+        {admin.can("canEditEvents") && <Link
           href="/admin/events/new"
           className="p-6 rounded-xl border-2 border-dashed border-neutral-300 hover:border-primary hover:bg-primary-50 transition-colors text-center"
         >
           <Calendar className="w-8 h-8 text-neutral-400 mx-auto mb-2" />
           <h3 className="font-semibold text-neutral-900">{t.createEvent}</h3>
-        </Link>
+        </Link>}
 
         <Link
           href="/admin/patients"
@@ -237,7 +237,7 @@ export default async function AdminDashboardPage() {
               {upcomingEvents.map((event) => (
                 <Link
                   key={event.id}
-                  href={`/admin/events/${event.id}/edit`}
+                  href={admin.can("canEditEvents") ? `/admin/events/${event.id}/edit` : "/admin/events"}
                   className="block p-4 rounded-lg border border-neutral-200 hover:border-primary hover:bg-primary-50 transition-colors"
                 >
                   <h3 className="font-semibold text-neutral-900 mb-1">

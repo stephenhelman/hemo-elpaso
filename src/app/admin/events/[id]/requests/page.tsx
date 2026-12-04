@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 export default async function EventRequestsPage({ params }: { params: { id: string } }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  if (!admin.can("canTargetEvents")) redirect("/admin/dashboard");
 
   const event = await prisma.event.findUnique({ where: { id: params.id }, include: { targeting: true } });
   if (!event) notFound();

@@ -5,7 +5,7 @@ import { rsvpAtDoor } from "@/lib/door/register";
 /** "Add RSVP for this family" at the door. */
 export async function POST(req: NextRequest) {
   // door registration creates households AND enters RSVPs: both permissions (President and VP by default)
-  const events = await requirePermission("canManageEvents");
+  const events = await requirePermission("canTargetEvents");
   if (events.error) return events.error;
   const { admin, error } = await requirePermission("canManageUsers");
   if (error) return error;

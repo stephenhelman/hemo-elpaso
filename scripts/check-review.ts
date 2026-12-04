@@ -469,7 +469,7 @@ test("reviewer tier: Secretary and Treasurer hold canReviewRegistrations by defa
 test("a reviewer holds no health-information permission and no patient-management permission; President/VP are unchanged", () => {
   for (const role of ["SECRETARY", "TREASURER"] as const) {
     const r = reviewer(role);
-    for (const p of ["canViewPHI", "canManageUsers", "canReviewVerification", "canManageEvents", "canApproveAssistance", "canViewAuditLogs"] as const) assert.equal(r.perms.has(p), false, `${role} must not hold ${p}`);
+    for (const p of ["canViewPHI", "canManageUsers", "canReviewVerification", "canTargetEvents", "canApproveAssistance", "canViewAuditLogs"] as const) assert.equal(r.perms.has(p), false, `${role} must not hold ${p}`);
     assert.equal(isReviewerOnly(r), true);
   }
   for (const role of ["PRESIDENT", "VICE_PRESIDENT"] as const) {
@@ -494,7 +494,7 @@ test("a reviewer is let into the review routes, and refused everywhere that edit
   assert.ok(guarded.length >= 10);
   for (const f of guarded) {
     const text = readFileSync(f, "utf8");
-    if (f.includes("/search/") || f.includes("rsvp-options")) continue; // event-staff lookups (canManageEvents)
+    if (f.includes("/search/") || f.includes("rsvp-options")) continue; // event-staff lookups (canTargetEvents)
     assert.ok(!text.includes("canReviewRegistrations"), `${f} must not accept a reviewer`);
     assert.ok(text.includes('requirePermission("canManageUsers")'), `${f} needs canManageUsers`);
     assert.ok(!text.includes("requireAnyPermission"), `${f} names exactly one permission`);

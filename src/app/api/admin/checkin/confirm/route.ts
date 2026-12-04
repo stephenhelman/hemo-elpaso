@@ -8,7 +8,7 @@ import { checkInRsvp, undoAttendeeCheckIn, undoCheckIn } from "@/lib/checkin";
  * No attendeeIds/guests = everyone not yet in plus the RSVP's guest count.
  */
 export async function POST(req: NextRequest) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
   const b = await req.json().catch(() => ({}));
   const r = await checkInRsvp({
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
 
 /** Undo: ?attendeeId= undoes ONE person; ?checkInId= undoes the whole household's check-in. */
 export async function DELETE(req: NextRequest) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
   const sp = new URL(req.url).searchParams;
   const attendeeId = sp.get("attendeeId");

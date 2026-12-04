@@ -44,12 +44,12 @@ test("who may call from which screen; outcomes by purpose; provider statuses; cl
   assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), true, "verification"), true);
   assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), true, "verification"), true);
   assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations", "canManageUsers"), false, "verification"), false, "review access without being an officer");
-  assert.equal(canDialFor(can("canUseDialer", "canManageEvents"), true, "verification"), false, "an officer without review access");
+  assert.equal(canDialFor(can("canUseDialer", "canTargetEvents"), true, "verification"), false, "an officer without review access");
   // event calls need only the dialer permission here; which events is mayDialEvent's question
   for (const purpose of ["invitation", "confirmation"] as const) {
     assert.equal(canDialFor(can("canUseDialer"), false, purpose), true, purpose);
     assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations"), true, purpose), true, `a reviewer has the event call list: ${purpose}`);
-    assert.equal(canDialFor(can("canManageUsers", "canManageEvents", "canReviewRegistrations"), true, purpose), false, "the dialer permission is required");
+    assert.equal(canDialFor(can("canManageUsers", "canTargetEvents", "canReviewRegistrations"), true, purpose), false, "the dialer permission is required");
   }
   assert.equal(canDialFor(can("canManageUsers", "canReviewRegistrations"), true, "verification"), false, "the dialer permission is required");
   assert.deepEqual([...outcomesFor("verification")], ["REACHED_CONFIRMED", "NO_ANSWER", "WRONG_NUMBER", "CALLBACK_NEEDED"]);
@@ -324,7 +324,7 @@ test("general calls: an officer with canUseDialer and canManageUsers, nobody els
   const can = (...p: Permission[]) => (x: Permission) => p.includes(x);
   assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), true, "general"), true);
   assert.equal(canDialFor(can("canUseDialer", "canManageUsers"), false, "general"), false, "not an officer");
-  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations", "canManageEvents"), true, "general"), false, "no canManageUsers: Secretary, Treasurer");
+  assert.equal(canDialFor(can("canUseDialer", "canReviewRegistrations", "canTargetEvents"), true, "general"), false, "no canManageUsers: Secretary, Treasurer");
   assert.equal(canDialFor(can("canManageUsers"), true, "general"), false, "no dialer permission");
   assert.equal(canDialFor(can("canUseDialer"), false, "general"), false, "a Member at Large");
   assert.deepEqual([...outcomesFor("general")], [...outcomesFor("invitation")]);
@@ -387,7 +387,7 @@ test("reviewers never receive health information: the dialer's queries name no h
   for (const f of [...walk("src/lib/dialer"), "src/lib/review/history.ts", "src/lib/review/queue.ts"]) {
     // the queue answers "affected member listed" with a filter that returns ids only (check:review)
     // NAMED EXCEPTION: lib/dialer/caller-list.ts reads an EVENT's targeting (never a person's) to keep targeted events off
-    // the list of anyone without canManageEvents. Only that column and the shared rule's name, only in that file.
+    // the list of anyone without canTargetEvents. Only that column and the shared rule's name, only in that file.
     const own = f === "src/lib/dialer/caller-list.ts" ? code(f).replace(/\b(targetConditions|isDiagnosisTargeted)\b/g, "") : code(f);
     const s = own.replace(/statedDiagnoses: \{ isEmpty: true \}/g, "");
     assert.ok(!/diagnos|disorder|severity|inhibitor/i.test(s), f);

@@ -16,12 +16,15 @@
  *   - My phone: any board member sees and saves their own settings and signs the pledge; admin@ gets neither the page
  *     nor the data; changing a record's HOEP email clears that eligibility
  *   - pending photos: the admin is given no public address; the image route redirects to a presigned one
- *   - flyer error reports: signed-in event managers only, small, rate limited, codes only in the log
+ *   - flyer error reports: signed-in event editors only, small, rate limited, codes only in the log
  *   - without storage settings only the storage routes fail (503); pages still work
  *   - the household record shows the President "Call this family" while the dialer is on, and not while it is off
- *   - targeted events: the President's requests page splits matching from not matching; nobody without canManageEvents
+ *   - targeted events: the President's requests page splits matching from not matching; nobody without canTargetEvents
  *     sees an online RSVP of a condition-targeted event (dashboard, events list, stats, attendance, and their exports,
  *     which are built from the same page data) or opens the requests page or the offer route
+ *   - editing vs targeting: the Secretary creates (always a draft) and edits events but cannot publish, unpublish or
+ *     cancel, never receives or changes targeting and never triggers matching; President and Vice President publish and
+ *     matching runs; the events API lists no targeting; the delete rules
  *   Storage settings here point nowhere (presigning is offline): this check never reaches a bucket.
  *   - a static scan: no server module calls or reads a value imported from a "use client" module (components as JSX only)
  */
@@ -298,6 +301,130 @@ test("production build: a targeted event's online families are seen by the Presi
     const api = await fetch(`${BASE}/api/admin/events/${event.id}/requests/offer-virtual`, { method: "POST", headers: { cookie, "Content-Type": "application/json" }, body: JSON.stringify({ requestIds: ["x"] }) });
     assert.equal(api.status, 403);
   }
+});
+
+// ── editing vs targeting ──
+const api = (method: string, path: string, cookie: string, body?: object) =>
+  fetch(`${BASE}${path}`, { method, headers: { cookie, "content-type": "application/json" }, body: body ? JSON.stringify(body) : undefined, redirect: "manual" });
+/** A page as its markup and its data, with the escaping of the data undone. */
+const flatPage = async (path: string, cookie: string) => {
+  const res = await get(path, cookie);
+  const html = await res.text();
+  assert.equal(res.status, 200, `${path}: status ${res.status}\n${serverLog.slice(-1500)}`);
+  notBroken(html, path);
+  return html.replace(/\\"/g, '"');
+};
+const TARGETING_ON_THE_WIRE = ['"targeting"', '"targetConditions"', '"targetAgeGroups"', '"targetAudience"', '"allowUninvitedRequests"', "hemophilia_a"];
+const noTargeting = (text: string, where: string) => { for (const s of TARGETING_ON_THE_WIRE) assert.ok(!text.includes(s), `${where}: carries ${s}`); };
+const eventBody = (title: string, extra: object = {}) => ({ titleEn: title, titleEs: title, descriptionEn: "d", descriptionEs: "d", eventDate: new Date(Date.now() + 20 * 864e5).toISOString(), location: "Hall", category: "EDUCATION", language: "both", ...extra });
+const READY = "Ready for the President or Vice President to publish";
+const stored = (id: string) => prisma.event.findUniqueOrThrow({ where: { id }, include: { targeting: true } });
+const invited = async (eventId: string, patientId: string) => (await prisma.invitation.count({ where: { eventId, patientId } })) === 1;
+async function matchingFamily(label: string) {
+  const p = await prisma.patient.create({
+    data: {
+      email: `${tag}.${label}@example.org`, role: "patient", source: "web", reviewStatus: "approved", familySize: 1, primaryDiagnoses: ["hemophilia_a"], statedDiagnoses: ["hemophilia_a"],
+      contactProfile: { create: { firstName: `${label}${tag}`, lastName: "Household" } },
+      consentRecords: { create: [{ type: "data_and_contact", granted: true, textVersion: "v3", method: "web" }] },
+    },
+  });
+  patients.push(p.id);
+  return p.id;
+}
+
+test("production build: the Secretary creates and edits a draft; publishing and targeting belong to the President and Vice President", async () => {
+  const targeting = { targetConditions: ["hemophilia_a"], targetAgeGroups: [] as string[], targetAudience: "youth", allowUninvitedRequests: false };
+  const made = await api("POST", "/api/admin/events", secretary, eventBody(`Split ${tag}`, { slug: `${tag}-split`, status: "published", ...targeting }));
+  const created = await made.text();
+  assert.equal(made.status, 201, `${made.status} ${created}\n${serverLog.slice(-1500)}`);
+  noTargeting(created, "create response");
+  const id = JSON.parse(created).id as string;
+  events.push(id);
+  const path = `/api/admin/events/${id}`;
+  let e = await stored(id);
+  assert.deepEqual([e.status, e.targeting!.targetConditions, e.targetAudience, e.allowUninvitedRequests], ["draft", [], "all", true]);
+
+  const draftPage = await flatPage(`/admin/events/${id}/edit`, secretary);
+  assert.ok(draftPage.includes(READY) && draftPage.includes("Delete Event"));
+  assert.ok(!draftPage.includes('<option value="published"') && !draftPage.includes("Invitation targeting") && !draftPage.includes("Requests from uninvited households"), "no status or targeting controls");
+  noTargeting(draftPage, "edit page");
+  assert.ok(!draftPage.includes(`/admin/events/${id}/invitations`) && !draftPage.includes(`/admin/events/${id}/requests`) && draftPage.includes(`/admin/events/${id}/photos`));
+  const newPage = await flatPage("/admin/events/new", secretary);
+  assert.ok(newPage.includes(READY) && !newPage.includes("Target Conditions") && !newPage.includes("Target Audience"));
+
+  const family = await matchingFamily("first");
+  // a direct publish request is ignored: the rest of the edit saves, the status does not
+  const edit = await api("PATCH", path, secretary, eventBody(`Split edited ${tag}`, { status: "published", ...targeting }));
+  assert.equal(edit.status, 200, serverLog.slice(-1500));
+  noTargeting(await edit.text(), "edit response");
+  e = await stored(id);
+  assert.deepEqual([e.status, e.titleEn, e.targeting!.targetConditions, e.targetAudience, e.allowUninvitedRequests], ["draft", `Split edited ${tag}`, [], "all", true]);
+  assert.equal(await prisma.invitation.count({ where: { eventId: id } }), 0);
+
+  // the President sets targeting and publishes: matching runs
+  const presidentPage = await flatPage(`/admin/events/${id}/edit`, president);
+  assert.ok(presidentPage.includes('<option value="published"') && presidentPage.includes("Invitation targeting") && !presidentPage.includes(READY));
+  assert.equal((await api("PATCH", path, president, eventBody(`Split ${tag}`, { status: "published", ...targeting }))).status, 200, serverLog.slice(-1500));
+  e = await stored(id);
+  assert.deepEqual([e.status, e.targeting!.targetConditions, e.targetAudience, e.allowUninvitedRequests], ["published", ["hemophilia_a"], "youth", false]);
+  assert.ok(await invited(id, family), "the matching family is invited on publish");
+
+  // the Secretary edits the published event: details save, targeting stays, nothing is matched
+  const later = await matchingFamily("later");
+  assert.equal((await api("PATCH", path, secretary, eventBody(`Split again ${tag}`, { status: "draft", targetConditions: [], targetAgeGroups: [], targetAudience: "all", allowUninvitedRequests: true }))).status, 200);
+  e = await stored(id);
+  assert.deepEqual([e.status, e.titleEn, e.targeting!.targetConditions, e.targetAudience, e.allowUninvitedRequests], ["published", `Split again ${tag}`, ["hemophilia_a"], "youth", false], "not unpublished, targeting untouched");
+  assert.equal(await invited(id, later), false, "an editor's change never runs matching");
+  assert.equal((await api("PATCH", path, secretary, eventBody(`Split ${tag}`, { status: "cancelled" }))).status, 200);
+  assert.equal((await stored(id)).status, "published", "not cancelled");
+  const publishedPage = await flatPage(`/admin/events/${id}/edit`, secretary);
+  noTargeting(publishedPage, "edit page of a published event");
+  assert.ok(!publishedPage.includes("Delete Event") && !publishedPage.includes(READY));
+  assert.equal((await api("DELETE", path, secretary)).status, 403);
+
+  // the Vice President's edit runs matching, and the President cancels; a cancelled event is closed to editors
+  assert.equal((await api("PATCH", path, vicePresident, eventBody(`Split ${tag}`, targeting))).status, 200);
+  assert.ok(await invited(id, later));
+  assert.equal((await api("PATCH", path, president, eventBody(`Split ${tag}`, { status: "cancelled" }))).status, 200);
+  const closed = await api("PATCH", path, secretary, eventBody(`Changed ${tag}`));
+  assert.deepEqual([closed.status, (await closed.json()).error], [403, "status_locked"]);
+  assert.equal((await stored(id)).titleEn, `Split ${tag}`);
+});
+
+test("production build: create and edit controls follow the permissions; the events API lists no targeting", async () => {
+  const member = await boardPerson("BOARD_MEMBER_AT_LARGE", ".split");
+  const event = await prisma.event.create({
+    data: { slug: `${tag}-controls`, titleEn: `Controls ${tag}`, titleEs: "Controles", eventDate: new Date(Date.now() + 5 * 864e5), location: "X", status: "draft", targetAudience: "youth", targeting: { create: { targetConditions: ["hemophilia_a"], targetAgeGroups: [], targetInterests: [] } } },
+  });
+  events.push(event.id);
+  const edit = `href="/admin/events/${event.id}/edit"`, attendees = `/admin/events/${event.id}/attendees`, checkin = `/admin/checkin?event=${event.id}`;
+  const create = 'href="/admin/events/new"';
+  for (const [who, cookie, editor, targets] of [["President", president, true, true], ["Secretary", secretary, true, false], ["Member at Large", member, false, false]] as const) {
+    const list = await flatPage("/admin/events", cookie);
+    assert.deepEqual([list.includes(create), list.includes(edit), list.includes(attendees), list.includes(checkin), list.includes(READY)], [editor, editor, targets, targets, editor && !targets], `${who}: events list`);
+    if (!targets) for (const s of ['"targetAudience"', '"allowUninvitedRequests"']) assert.ok(!list.includes(s), `${who}: events list carries ${s}`);
+    assert.equal((await flatPage("/admin/dashboard", cookie)).includes(create), editor, `${who}: dashboard`);
+    const listed = await get("/api/admin/events", cookie);
+    assert.equal(listed.status, 200);
+    const text = await listed.text();
+    assert.ok(text.includes(event.id));
+    noTargeting(text, `${who}: GET /api/admin/events`);
+  }
+  assert.equal((await api("POST", "/api/admin/events", member, eventBody(`No ${tag}`, { slug: `${tag}-no` }))).status, 403);
+  assert.equal((await api("PATCH", `/api/admin/events/${event.id}`, member, eventBody(`No ${tag}`))).status, 403);
+  assert.equal((await api("DELETE", `/api/admin/events/${event.id}`, member)).status, 403);
+  for (const path of [`/admin/events/${event.id}/edit`, "/admin/events/new"]) {
+    const res = await get(path, member);
+    assert.ok(!(await res.text()).includes("Basic Information"), path);
+  }
+  // a draft somebody has answered (even cancelled) or been invited to is not an editor's to delete
+  const used = await prisma.rsvp.create({ data: { eventId: event.id, patientId: houseId, attendeeCount: 1, cancelledAt: new Date() } });
+  const refused = await api("DELETE", `/api/admin/events/${event.id}`, secretary);
+  assert.deepEqual([refused.status, (await refused.json()).error], [403, "delete_locked"]);
+  await prisma.rsvp.delete({ where: { id: used.id } });
+  await prisma.invitation.create({ data: { eventId: event.id, patientId: houseId, tokenHash: randomUUID(), status: "pending" } });
+  assert.equal((await api("DELETE", `/api/admin/events/${event.id}`, secretary)).status, 403);
+  assert.equal(await prisma.event.count({ where: { id: event.id } }), 1);
 });
 
 // ── phone ──
@@ -775,13 +902,14 @@ test("production build: pending photos reach the admin only through presigned ad
   }
 });
 
-test("production build: flyer error reports need an event manager, are small and limited, and log codes only", async () => {
+test("production build: flyer error reports need an event editor, are small and limited, and log codes only", async () => {
   const path = `/api/admin/events/${randomUUID()}/flyers/client-error`;
   const secret = "JANEDOE-FILE-CONTENTS";
   try {
     const report = (cookie: string, body: object | string) => post(BASE, path, cookie, typeof body === "string" ? body : JSON.stringify(body));
     assert.equal((await report("", { step: "upload", code: "network" })).status, 401);
-    assert.equal((await report(secretary, { step: "upload", code: "network" })).status, 403);
+    const member = await boardPerson("BOARD_MEMBER_AT_LARGE", ".flyers");
+    assert.equal((await report(member, { step: "upload", code: "network" })).status, 403);
     assert.equal((await report(president, { step: "upload", code: "storage_refused", storageCode: "AccessDenied", httpStatus: 403, message: secret, file: secret })).status, 204);
     assert.equal((await report(president, `%PDF ${secret} not json`)).status, 204);
     assert.equal((await report(president, JSON.stringify({ step: "upload", pad: secret.repeat(100) }))).status, 413);
@@ -823,6 +951,18 @@ test("production build: with no storage settings, pages work and only storage ac
     assert.equal((await prisma.eventPhoto.findUniqueOrThrow({ where: { id: pending.id } })).approved, false, "nothing was changed");
     assert.match(log, /\[r2\] file storage is unavailable[\s\S]*R2_BUCKET_NAME/);
     assert.match(log, /\[r2\] storage unavailable/);
+    // delete rules: an editor deletes an unused draft; the rest is canTargetEvents'
+    const remove = async (id: string, cookie: string) => (await fetch(`${base}/api/admin/events/${id}`, { method: "DELETE", headers: { cookie }, redirect: "manual" })).status;
+    const make = async (status: string) => {
+      const e = await prisma.event.create({ data: { slug: `${tag}-del-${randomUUID().slice(0, 8)}`, titleEn: `Del ${tag}`, titleEs: "Del", eventDate: new Date(Date.now() + 864e5), location: "X", status } });
+      events.push(e.id);
+      return e.id;
+    };
+    assert.equal(await remove(await make("draft"), secretary), 200, log.slice(-1500));
+    const live = await make("published");
+    assert.equal(await remove(live, secretary), 403);
+    assert.equal(await remove(live, president), 200);
+    assert.equal(await prisma.event.count({ where: { id: live } }), 0);
   } finally {
     try { process.kill(-second.pid!, "SIGTERM"); } catch { second.kill("SIGTERM"); }
     await prisma.auditLog.deleteMany({ where: { resourceId: { in: [event.id, pending.id] } } });

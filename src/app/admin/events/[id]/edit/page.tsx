@@ -8,6 +8,8 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { getActiveSponsorOptions } from "@/sanity/sponsors";
 import EventQuickActions from "@/components/admin/EventQuickActions";
+import { DELETE_BLOCKERS, eventRights, isUnusedDraft, withoutTargeting } from "@/lib/events/access";
+import { adminEventEditTranslation } from "@/translation/adminPages";
 
 interface Props {
   params: { id: string };
@@ -16,18 +18,21 @@ interface Props {
 export default async function EditEventPage({ params }: Props) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  if (!admin.can("canEditEvents")) redirect("/admin/dashboard");
   const locale = await getBoardLocale(admin);
 
-  // Get event with targeting
-  const event = await prisma.event.findUnique({
+  const rights = eventRights(admin.can);
+  const found = await prisma.event.findUnique({
     where: { id: params.id },
-    include: {
-      targeting: true,
-    },
+    include: { targeting: rights.target, _count: { select: DELETE_BLOCKERS } },
   });
 
-  if (!event) notFound();
+  if (!found) notFound();
+  const { _count, ...row } = found;
+  // The form's props reach the browser: without canTargetEvents nothing about who the event is for goes with them.
+  const event = rights.target ? row : withoutTargeting(row);
+  const canDelete = rights.target || isUnusedDraft({ status: row.status, _count });
+  const t = adminEventEditTranslation[locale];
   const sponsorOptions = await getActiveSponsorOptions();
 
   return (
@@ -45,14 +50,14 @@ export default async function EditEventPage({ params }: Props) {
             Edit Event
           </h1>
           <p className="text-neutral-500">
-            Update event details and targeting preferences
+            {rights.target ? t.subtitle : t.subtitleDetails}
           </p>
         </div>
 
-        <EventQuickActions eventId={event.id} />
+        <EventQuickActions eventId={event.id} rights={rights} />
       </div>
 
-      <EventEditForm event={event} locale={locale} sponsorOptions={sponsorOptions} recordingsOn={await isFeatureEnabled("recordings")} />
+      <EventEditForm event={event} locale={locale} sponsorOptions={sponsorOptions} recordingsOn={await isFeatureEnabled("recordings")} canTarget={rights.target} canDelete={canDelete} />
     </div>
   );
 }

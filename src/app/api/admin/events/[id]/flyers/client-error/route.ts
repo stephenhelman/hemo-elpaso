@@ -16,7 +16,7 @@ const ID = /^[A-Za-z0-9-]{1,64}$/;
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   const eventId = ID.test(params.id) ? params.id : "invalid";
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) {
       logFlyerFailure("auth", { eventId, httpStatus: error.status }, "permission refused");
       return error;

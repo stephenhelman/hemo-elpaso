@@ -15,6 +15,8 @@ import { adminEventEditTranslation } from "@/translation/adminPages";
 import type { Lang } from "@/types";
 import SponsorPicker, { type SponsorOption } from "./SponsorPicker";
 import VirtualSettings from "./VirtualSettings";
+import { errorText } from "@/lib/board/errors";
+import { editorMayEdit } from "@/lib/events/access";
 
 interface Event {
   id: string;
@@ -34,17 +36,17 @@ interface Event {
   rsvpDeadline: Date | null;
   status: string;
   category: string;
-  targetAudience: string;
+  targetAudience?: string; // targeting fields are absent without canTargetEvents
   language: string;
   isPriority: boolean;
   liveEnabled: boolean;
-  allowUninvitedRequests: boolean;
+  allowUninvitedRequests?: boolean;
   virtualEnabled: boolean;
   meetUrl: string | null;
   youtubeUrl: string | null;
   isRecorded?: boolean;
   sponsorSanityIds: string[];
-  targeting: {
+  targeting?: {
     targetConditions: string[];
     targetAgeGroups: string[];
     targetInterests: string[];
@@ -61,15 +63,19 @@ interface Props {
   sponsorOptions?: SponsorOption[];
   /** The "recordings" feature toggle. Virtual attendance can only be switched on while it is on. */
   recordingsOn?: boolean;
+  /** canTargetEvents: status and targeting are shown and sent only then. */
+  canTarget: boolean;
+  canDelete: boolean;
 }
 
-export default function EventEditForm({ event, locale, sponsorOptions = [], recordingsOn = false }: Props) {
+export default function EventEditForm({ event, locale, sponsorOptions = [], recordingsOn = false, canTarget, canDelete }: Props) {
   const router = useRouter();
   const { confirm, ConfirmDialog } = useConfirm();
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const flyerRef = useRef<FlyerUploadHandle>(null);
   const t = adminEventEditTranslation[locale];
+  const closed = !canTarget && !editorMayEdit(event.status);
 
   const [formData, setFormData] = useState({
     title: {
@@ -123,20 +129,22 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
           ? parseInt(formData.maxCapacity)
           : null,
         rsvpDeadline: formData.rsvpDeadline ? fromLocalInput(formData.rsvpDeadline) : null,
-        status: formData.status,
         category: formData.category,
-        targetAudience: formData.targetAudience,
         language: formData.language,
         isPriority: formData.isPriority,
         liveEnabled: formData.liveEnabled,
-        allowUninvitedRequests: formData.allowUninvitedRequests,
         virtualEnabled: formData.virtualEnabled,
         meetUrl: formData.meetUrl,
         youtubeUrl: formData.youtubeUrl,
         isRecorded: formData.isRecorded,
-        targetConditions: formData.targetConditions,
-        targetAgeGroups: formData.targetAgeGroups,
         sponsorSanityIds: formData.sponsorSanityIds,
+        ...(canTarget && {
+          status: formData.status,
+          targetAudience: formData.targetAudience,
+          allowUninvitedRequests: formData.allowUninvitedRequests,
+          targetConditions: formData.targetConditions,
+          targetAgeGroups: formData.targetAgeGroups,
+        }),
       };
       const response = await fetch(`/api/admin/events/${event.id}`, {
         method: "PATCH",
@@ -155,7 +163,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
         router.refresh();
       } else {
         const data = await response.json();
-        toast.error(data.error || t.errorUpdate);
+        toast.error(errorText(locale, data.error, t.errors, data.error || t.errorUpdate));
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.errorUpdate);
@@ -185,7 +193,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
         router.refresh();
       } else {
         const data = await response.json();
-        toast.error(data.error || t.errorDelete);
+        toast.error(errorText(locale, data.error, t.errors, data.error || t.errorDelete));
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t.errorDelete);
@@ -198,6 +206,12 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
     <>
       <ConfirmDialog />
       <form onSubmit={handleSubmit} className="space-y-8">
+        {!canTarget && event.status === "draft" && (
+          <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">{t.readyToPublish}</p>
+        )}
+        {closed && (
+          <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800">{t.closedForEditors}</p>
+        )}
         <div className="bg-white rounded-2xl border border-neutral-200 p-8">
           {/* Basic Information */}
           <div className="space-y-6">
@@ -306,6 +320,12 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {!canTarget ? (
+              <div>
+                <p className="block text-sm font-medium text-neutral-700 mb-2">{t.statusReadOnly}</p>
+                <p className="px-4 py-2 text-neutral-900">{t.statusOptions[event.status as keyof typeof t.statusOptions] ?? event.status}</p>
+              </div>
+              ) : (
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
                   {t.status}
@@ -324,6 +344,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
                   <option value="completed">{t.statusOptions.completed}</option>
                 </select>
               </div>
+              )}
 
               <div>
                 <label className="block text-sm font-medium text-neutral-700 mb-2">
@@ -370,7 +391,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
                 </span>
               </label>
 
-              <VirtualSettings recordingsOn={recordingsOn} value={{ allowUninvitedRequests: formData.allowUninvitedRequests, virtualEnabled: formData.virtualEnabled, meetUrl: formData.meetUrl, youtubeUrl: formData.youtubeUrl }}
+              <VirtualSettings recordingsOn={recordingsOn} showRequests={canTarget} value={{ allowUninvitedRequests: formData.allowUninvitedRequests, virtualEnabled: formData.virtualEnabled, meetUrl: formData.meetUrl, youtubeUrl: formData.youtubeUrl }}
                 onChange={(v) => setFormData({ ...formData, ...v })} />
               <label className="flex items-center gap-2 cursor-pointer mt-3">
                 <input
@@ -390,7 +411,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
             <p className="text-sm text-neutral-600 mb-4">Shown as &ldquo;Sponsored by&rdquo; on the public event page. Manage sponsors in the Studio.</p>
             <SponsorPicker options={sponsorOptions} value={formData.sponsorSanityIds} onChange={(ids) => setFormData((f) => ({ ...f, sponsorSanityIds: ids }))} />
           </div>
-          <div className="border-t mt-4 border-neutral-200 pt-8">
+          {canTarget && <div className="border-t mt-4 border-neutral-200 pt-8">
             <h3 className="text-xl font-display font-bold text-neutral-900 mb-1">
               Invitation targeting
             </h3>
@@ -431,7 +452,7 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
                 onChange={(v) => setFormData((f) => ({ ...f, targetAgeGroups: v }))}
               />
             </div>
-          </div>
+          </div>}
           <div className="border-t mt-4 border-neutral-200 pt-8">
             <h3 className="text-xl font-display font-bold text-neutral-900 mb-4">
               {t.flyersTitle}
@@ -450,8 +471,8 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
         </div>
 
         {/* Actions */}
-        <div className="flex items-center justify-between">
-          <button
+        <div className="flex items-center justify-between gap-4">
+          {canDelete ? <button
             type="button"
             onClick={handleDelete}
             disabled={deleting}
@@ -468,11 +489,11 @@ export default function EventEditForm({ event, locale, sponsorOptions = [], reco
                 {t.deleteEvent}
               </>
             )}
-          </button>
+          </button> : <span />}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || closed}
             className="flex items-center gap-2 px-8 py-3 rounded-full bg-primary text-white font-semibold hover:bg-primary-600 transition-colors disabled:opacity-50"
           >
             {loading ? (

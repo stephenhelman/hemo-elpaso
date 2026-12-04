@@ -17,7 +17,7 @@ export const maxDuration = 60;
  * original. The work is in src/lib/photos/ingest.ts.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canEditEvents");
   if (error) return error;
   const down = storageUnavailable("photo processing");
   if (down) return down;

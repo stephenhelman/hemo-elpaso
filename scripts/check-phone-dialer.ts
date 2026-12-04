@@ -108,8 +108,8 @@ before(async () => {
   switchBefore = await saveFlag("phone_dialer");
   await setFlag("phone_dialer", true);
   routingBefore = (await prisma.appSetting.findUnique({ where: { key: ROUTING_KEY } }))?.value;
-  cellsBefore = await prisma.rolePermission.findMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canManageEvents", "canManageUsers"] } }, select: { role: true, permission: true, granted: true, updatedBy: true } });
-  await prisma.rolePermission.deleteMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canManageEvents", "canManageUsers"] } } });
+  cellsBefore = await prisma.rolePermission.findMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canTargetEvents", "canManageUsers"] } }, select: { role: true, permission: true, granted: true, updatedBy: true } });
+  await prisma.rolePermission.deleteMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canTargetEvents", "canManageUsers"] } } });
   president = await boardMember("Pres", "PRESIDENT");
   secretary = await boardMember("Sec", "SECRETARY");
   coordinator = await boardMember("Coord", "EVENTS_COORDINATOR");
@@ -120,7 +120,7 @@ after(async () => {
   await restoreFlag("phone_dialer", switchBefore);
   await prisma.appSetting.deleteMany({ where: { key: ROUTING_KEY } });
   if (routingBefore !== undefined) await prisma.appSetting.create({ data: { key: ROUTING_KEY, value: routingBefore as Prisma.InputJsonValue } });
-  await prisma.rolePermission.deleteMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canManageEvents", "canManageUsers"] } } });
+  await prisma.rolePermission.deleteMany({ where: { permission: { in: ["canUseDialer", "canReviewRegistrations", "canTargetEvents", "canManageUsers"] } } });
   if (cellsBefore.length) await prisma.rolePermission.createMany({ data: cellsBefore });
   await prisma.appSetting.deleteMany({ where: { OR: patients.map((p) => ({ key: { startsWith: RATE_LIMIT_PREFIX, endsWith: p } })) } });
   await prisma.auditLog.deleteMany({ where: { OR: [{ patientId: { in: patients } }, { resourceId: { in: patients } }, { resourceType: "PhoneCall", createdAt: { gte: startedAt } }, { resourceType: "InvitationCallLog", createdAt: { gte: startedAt } }] } });

@@ -9,7 +9,7 @@ import { CONFIRM_BLOCK_TEXT } from "@/lib/rsvp/request-rules";
  * Confirming creates the invitation and the RSVP together. Everything is logged with ids, statuses and reason codes only.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string; requestId: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
   const body = await req.json().catch(() => ({}));
   const r = await prisma.rsvpRequest.findUnique({ where: { id: params.requestId }, select: { eventId: true } });

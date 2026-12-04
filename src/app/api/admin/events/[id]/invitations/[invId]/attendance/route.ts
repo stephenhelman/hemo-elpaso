@@ -6,7 +6,7 @@ import { CONFIRM_BLOCK_TEXT, isAttendanceType } from "@/lib/rsvp/request-rules";
 
 /** Switch an invitation between in person and virtual. Body: { attendanceType }. Virtual needs the event's virtual option and the "recordings" toggle. */
 export async function POST(req: NextRequest, { params }: { params: { id: string; invId: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
   const body = await req.json().catch(() => ({}));
   if (!isAttendanceType(body.attendanceType)) return NextResponse.json({ error: "Bad request" }, { status: 400 });
