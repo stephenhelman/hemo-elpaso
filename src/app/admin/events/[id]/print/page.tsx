@@ -19,7 +19,7 @@ export const dynamic = "force-dynamic";
 export default async function EventPrintPage({ params }: { params: { id: string } }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  if (!admin.can("canTargetEvents")) redirect("/admin/dashboard");
   const locale = await getBoardLocale(admin);
 
   const event = await prisma.event.findUnique({

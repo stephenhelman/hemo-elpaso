@@ -10,7 +10,7 @@ import { selectableMembers } from "@/lib/rsvp";
  * age group only: never diagnoses.
  */
 export async function GET(req: NextRequest, { params }: { params: { id: string } }) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const p = await prisma.patient.findFirst({

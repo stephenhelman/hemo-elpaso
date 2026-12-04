@@ -14,6 +14,7 @@ import {
 } from "../src/lib/permission-catalog";
 import { DIALER_ASSIGNEE_NOTE, DIALER_ROLES_NOTE, applyLocks, cellLock, resolveMatrix, validateMatrix, matrixToCells } from "../src/lib/permission-rules";
 import { canDialFor } from "../src/lib/dialer/rules";
+import { acceptedInput, editorMayEdit, isUnusedDraft, withoutTargeting } from "../src/lib/events/access";
 import { changeMatrix } from "../src/lib/permission-matrix/change";
 import { resolvePermissions } from "../src/lib/permissions";
 
@@ -46,9 +47,36 @@ test("canUseDialer: not health data; President, VP and Member at Large by defaul
   assert.deepEqual([...OFFICER_ROLES], ["PRESIDENT", "VICE_PRESIDENT", "SECRETARY", "TREASURER"]);
 });
 
+test("events: editing is for any board role and is not health data; targeting is locked to President / VP; the old key is gone", () => {
+  assert.equal(phi.includes("canEditEvents"), false);
+  assert.equal(phi.includes("canTargetEvents"), true);
+  assert.equal(PERMISSION_KEYS.includes("canManageEvents" as Permission), false);
+  for (const r of ROLE_KEYS.filter((x) => x !== "ADMIN")) {
+    assert.equal(cellLock(r, "canEditEvents"), null, r);
+    if (r !== "PRESIDENT" && r !== "VICE_PRESIDENT") assert.deepEqual(cellLock(r, "canTargetEvents"), { reason: "phi_policy", value: false }, r);
+  }
+  for (const p of ["canEditEvents", "canTargetEvents"] as const) assert.deepEqual(cellLock("ADMIN", p), { reason: "admin_no_data", value: false }, p);
+  // stored rows of the retired permission change nothing; the new keys have their code defaults until saved
+  const old = resolveMatrix([{ role: "PRESIDENT", permission: "canManageEvents", granted: false }, { role: "SECRETARY", permission: "canManageEvents", granted: true }]);
+  assert.deepEqual(old, DEFAULT_MATRIX);
+});
+
+test("events: what an editor sends and receives never carries status or targeting; the delete rule", () => {
+  const body = { titleEn: "a", status: "published", targetConditions: [], targetAgeGroups: ["0_5"], targetAudience: "youth", allowUninvitedRequests: false, virtualEnabled: false };
+  assert.deepEqual(acceptedInput({ edit: true, target: false }, body), { titleEn: "a", virtualEnabled: false });
+  assert.deepEqual(acceptedInput({ edit: true, target: true }, body), body);
+  assert.deepEqual(withoutTargeting({ id: "1", status: "draft", targeting: {}, targetAudience: "all", allowUninvitedRequests: true }), { id: "1", status: "draft" });
+  assert.deepEqual(["draft", "published", "cancelled", "completed"].map(editorMayEdit), [true, true, false, false]);
+  const none = { rsvps: 0, checkIns: 0, invitations: 0, rsvpRequests: 0 };
+  assert.equal(isUnusedDraft({ status: "draft", _count: none }), true);
+  assert.equal(isUnusedDraft({ status: "published", _count: none }), false);
+  for (const k of Object.keys(none)) assert.equal(isUnusedDraft({ status: "draft", _count: { ...none, [k]: 1 } }), false, k);
+  assert.ok(!readFileSync("src/app/api/admin/events/route.ts", "utf8").includes("generateInvitations"), "a new event is a draft: creating never matches");
+});
+
 test("every phi permission is held only by PRESIDENT / VICE_PRESIDENT in the defaults", () => {
   for (const p of phi) for (const h of holders(DEFAULT_MATRIX, p)) assert.ok(["PRESIDENT", "VICE_PRESIDENT"].includes(h), `${p}: ${h}`);
-  for (const p of ["canViewPHI", "canReviewVerification", "canManageUsers", "canManageEvents", "canApproveAssistance", "canViewAuditLogs"] as Permission[]) {
+  for (const p of ["canViewPHI", "canReviewVerification", "canManageUsers", "canTargetEvents", "canApproveAssistance", "canViewAuditLogs"] as Permission[]) {
     assert.ok(phi.includes(p), `${p} is flagged phi`);
   }
 });
@@ -58,6 +86,10 @@ test("the data inventory says who holds what, as the code defaults do", () => {
   const who = (p: Permission) => lines.find((l) => l.startsWith(`| \`${p}\` |`))!.split("|")[2].trim();
   assert.deepEqual(holders(DEFAULT_MATRIX, "canAssignBoardRoles"), ["ADMIN"]);
   assert.equal(who("canAssignBoardRoles"), "Admin (settings account) only");
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canTargetEvents"), ["PRESIDENT", "VICE_PRESIDENT"]);
+  assert.equal(who("canTargetEvents"), "President, VP (never admin; locked to those two)");
+  assert.deepEqual(holders(DEFAULT_MATRIX, "canEditEvents"), [...OFFICER_ROLES].sort());
+  assert.equal(who("canEditEvents"), "President, VP, Secretary and Treasurer by default; assignable to any board role (never admin)");
   assert.deepEqual(holders(DEFAULT_MATRIX, "canViewAuditLogs"), ["PRESIDENT", "VICE_PRESIDENT"]);
   assert.equal(who("canViewAuditLogs"), "President, VP");
   assert.deepEqual([...holders(DEFAULT_MATRIX, "canEditSiteContent")].sort(), ["ADMIN", "PRESIDENT", "SECRETARY", "TREASURER", "VICE_PRESIDENT"]);
@@ -217,7 +249,7 @@ test("the permissions API is gated by canManagePermissions first, and the recap 
   for (const h of Array.from(src.matchAll(/export async function (GET|PUT)\(/g))) {
     assert.ok(src.slice(h.index!).indexOf('requirePermission("canManagePermissions")') < 200, h[1]);
   }
-  assert.ok(readFileSync("src/app/api/admin/events/[id]/recap/route.ts", "utf8").includes('requirePermission("canManageEvents")'));
+  assert.ok(readFileSync("src/app/api/admin/events/[id]/recap/route.ts", "utf8").includes('requirePermission("canEditEvents")'));
 });
 
 test("no admin API route is left without requirePermission/requireAnyPermission", async () => {

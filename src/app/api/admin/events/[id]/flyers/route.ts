@@ -17,7 +17,7 @@ export async function POST(
   { params }: { params: { id: string } },
 ) {
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) {
       logFlyerFailure("auth", { eventId: params.id, httpStatus: error.status }, "permission refused");
       return error;

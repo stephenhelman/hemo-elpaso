@@ -9,12 +9,13 @@ export interface RequestSettingsValue { allowUninvitedRequests: boolean; virtual
 
 const input = "w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm disabled:bg-neutral-100 disabled:text-neutral-400";
 
-export default function VirtualSettings({ value, onChange, recordingsOn }: { value: RequestSettingsValue; onChange: (v: RequestSettingsValue) => void; recordingsOn: boolean }) {
+/** showRequests: the uninvited-requests choice is part of who an event is for, so only canTargetEvents sees it. */
+export default function VirtualSettings({ value, onChange, recordingsOn, showRequests = true }: { value: RequestSettingsValue; onChange: (v: RequestSettingsValue) => void; recordingsOn: boolean; showRequests?: boolean }) {
   // An event that is already virtual stays editable (so its links can be fixed) even if the toggle later goes off.
   const locked = !recordingsOn && !value.virtualEnabled;
   return (
     <div className="space-y-5">
-      <div>
+      {showRequests && <div>
         <label className="flex items-center gap-2 cursor-pointer">
           <input type="checkbox" checked={value.allowUninvitedRequests} onChange={(e) => onChange({ ...value, allowUninvitedRequests: e.target.checked })} className="w-4 h-4 text-primary border-neutral-300 rounded focus:ring-primary" />
           <span className="text-sm font-medium text-neutral-700">Requests from uninvited households: allowed</span>
@@ -22,7 +23,7 @@ export default function VirtualSettings({ value, onChange, recordingsOn }: { val
         <p className="text-xs text-neutral-500 mt-1 ml-6">
           Allowed: a household that wasn&apos;t invited can ask to attend, and the board decides under &ldquo;RSVP requests&rdquo;. Not allowed: the event page says it is by invitation. Applies to events that target a diagnosis too.
         </p>
-      </div>
+      </div>}
       <div>
         <label className={`flex items-center gap-2 ${locked ? "cursor-not-allowed" : "cursor-pointer"}`}>
           <input type="checkbox" disabled={locked} checked={value.virtualEnabled} onChange={(e) => onChange({ ...value, virtualEnabled: e.target.checked })} className="w-4 h-4 text-primary border-neutral-300 rounded focus:ring-primary" />

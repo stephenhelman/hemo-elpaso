@@ -13,12 +13,14 @@ import {
   ExternalLink,
 } from "lucide-react";
 import Link from "next/link";
+import type { EventRights } from "@/lib/events/access";
 
 interface Props {
   event: any;
+  rights: EventRights;
 }
 
-export function EventRowActions({ event }: Props) {
+export function EventRowActions({ event, rights }: Props) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
 
@@ -35,27 +37,33 @@ export function EventRowActions({ event }: Props) {
   return (
     <div className="flex items-center gap-1 flex-shrink-0" ref={ref}>
       {/* Primary actions — always visible */}
-      <Link
-        href={`/admin/events/${event.id}/edit`}
-        className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-primary transition-colors"
-        title="Edit Event"
-      >
-        <Pencil className="w-4 h-4" />
-      </Link>
-      <Link
-        href={`/admin/events/${event.id}/attendees`}
-        className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-sky-600 transition-colors"
-        title="View Attendees"
-      >
-        <Users className="w-4 h-4" />
-      </Link>
-      <Link
-        href={`/admin/checkin?event=${event.id}`}
-        className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-pink-600 transition-colors"
-        title="Check-In Scanner"
-      >
-        <ScanLine className="w-4 h-4" />
-      </Link>
+      {rights.edit && (
+        <Link
+          href={`/admin/events/${event.id}/edit`}
+          className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-primary transition-colors"
+          title="Edit Event"
+        >
+          <Pencil className="w-4 h-4" />
+        </Link>
+      )}
+      {rights.target && (
+        <>
+          <Link
+            href={`/admin/events/${event.id}/attendees`}
+            className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-sky-600 transition-colors"
+            title="View Attendees"
+          >
+            <Users className="w-4 h-4" />
+          </Link>
+          <Link
+            href={`/admin/checkin?event=${event.id}`}
+            className="p-2 rounded-lg text-neutral-600 hover:bg-neutral-100 hover:text-pink-600 transition-colors"
+            title="Check-In Scanner"
+          >
+            <ScanLine className="w-4 h-4" />
+          </Link>
+        </>
+      )}
 
       {/* More actions dropdown */}
       <div className="relative">
@@ -69,30 +77,36 @@ export function EventRowActions({ event }: Props) {
 
         {open && (
           <div className="absolute right-0 top-full mt-1 w-52 bg-white rounded-xl border border-neutral-200 shadow-lg z-50 py-1">
-            <Link
-              href={`/admin/events/${event.id}/invitations`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
-            >
-              <Mail className="w-4 h-4 text-primary" />
-              Invitations
-            </Link>
-            <Link
-              href={`/admin/events/${event.id}/requests`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
-            >
-              <Inbox className="w-4 h-4 text-primary" />
-              RSVP requests
-            </Link>
-            <Link
-              href={`/admin/events/${event.id}/photos`}
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
-            >
-              <Images className="w-4 h-4 text-emerald-600" />
-              Photos
-            </Link>
+            {rights.target && (
+              <Link
+                href={`/admin/events/${event.id}/invitations`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
+              >
+                <Mail className="w-4 h-4 text-primary" />
+                Invitations
+              </Link>
+            )}
+            {rights.target && (
+              <Link
+                href={`/admin/events/${event.id}/requests`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
+              >
+                <Inbox className="w-4 h-4 text-primary" />
+                RSVP requests
+              </Link>
+            )}
+            {rights.edit && (
+              <Link
+                href={`/admin/events/${event.id}/photos`}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 px-4 py-2.5 text-sm text-neutral-700 hover:bg-neutral-50 transition-colors"
+              >
+                <Images className="w-4 h-4 text-emerald-600" />
+                Photos
+              </Link>
+            )}
             <Link
               href={`/admin/events/${event.id}/stats`}
               onClick={() => setOpen(false)}

@@ -6,28 +6,27 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { requirePermission } from "@/lib/permissions";
 import { AuditAction } from "@prisma/client";
-import { generateInvitations } from "@/lib/invitations/generate";
 import { eventTextFields } from "@/lib/events/text-fields";
 import { EVENT_SLUG_ERROR, isValidEventSlug } from "@/lib/events/slug";
 import { cleanAgeGroups } from "@/lib/households/constants";
+import { acceptedInput, eventRights, withoutTargeting } from "@/lib/events/access";
 
 export async function GET() {
   const { admin, error } = await requirePermission("canViewAdminDashboard");
   if (error) return error;
 
-  const events = await prisma.event.findMany({
-    orderBy: { eventDate: "desc" },
-    include: { targeting: true },
-  });
+  const events = await prisma.event.findMany({ orderBy: { eventDate: "desc" } });
 
-  return NextResponse.json(events);
+  // Who an event is for is never listed here: only the edit page of a canTargetEvents holder reads it.
+  return NextResponse.json(events.map(withoutTargeting));
 }
 
 export async function POST(req: NextRequest) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canEditEvents");
   if (error) return error;
 
-  const body = await req.json();
+  const rights = eventRights(admin!.can);
+  const body = acceptedInput(rights, await req.json());
   // The only place an event's web address is written: editing an event never changes it.
   if (!isValidEventSlug(body.slug)) return NextResponse.json({ error: EVENT_SLUG_ERROR }, { status: 400 });
   if (body.endDate && new Date(body.endDate) <= new Date(body.eventDate)) {
@@ -52,7 +51,7 @@ export async function POST(req: NextRequest) {
       location: body.location,
       maxCapacity: body.maxCapacity || null,
       rsvpDeadline: body.rsvpDeadline ? new Date(body.rsvpDeadline) : null,
-      status: body.status || "draft",
+      status: "draft", // always: publishing is a separate step, for canTargetEvents
       category: body.category || "FAMILY_SUPPORT",
       targetAudience: body.targetAudience || "all",
       language: body.language || "both",
@@ -72,11 +71,6 @@ export async function POST(req: NextRequest) {
     },
   });
 
-  // Published events get PENDING invitations for matching patients (nothing is sent).
-  if (event.status === "published") {
-    await generateInvitations(event.id, { trigger: "publish", byBoardUserId: admin!.id }).catch(() => undefined);
-  }
-
   await prisma.auditLog.create({
     data: {
       patientId: admin!.id,
@@ -88,5 +82,5 @@ export async function POST(req: NextRequest) {
   });
 
   revalidatePath("/admin/events");
-  return NextResponse.json(event, { status: 201 });
+  return NextResponse.json(rights.target ? event : withoutTargeting(event), { status: 201 });
 }

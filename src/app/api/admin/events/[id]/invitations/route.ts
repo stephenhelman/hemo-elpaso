@@ -10,7 +10,7 @@ import { AuditAction } from "@prisma/client";
 
 /** Add one patient to an event's invitation list (pending). Same eligibility as auto-matching. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const { patientId } = await req.json();

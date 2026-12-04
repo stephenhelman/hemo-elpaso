@@ -15,7 +15,7 @@ interface Props {
 export default async function EventPhotosPage({ params }: Props) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+  if (!admin.can("canEditEvents")) redirect("/admin/dashboard");
 
   const headersList = headers();
   const referer = headersList.get("referer") || "";

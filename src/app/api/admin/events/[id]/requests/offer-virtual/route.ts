@@ -6,10 +6,10 @@ const MAX_AT_ONCE = 200;
 
 /**
  * Offer online attendance to requests that don't match a targeted event. Body: { requestIds: string[] }.
- * canManageEvents (President and Vice President). offerVirtual re-checks every rule for each request.
+ * canTargetEvents (President and Vice President). offerVirtual re-checks every rule for each request.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
   const body = await req.json().catch(() => ({}));
   const requestIds: unknown = body?.requestIds;

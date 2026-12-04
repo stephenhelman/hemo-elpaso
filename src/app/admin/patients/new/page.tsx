@@ -21,7 +21,7 @@ export default async function NewPatientPage({ searchParams }: { searchParams: {
 
   // Opened from event check-in: registration at the door (a new family or one on file, with the RSVP).
   if (searchParams.from === "checkin" && searchParams.event) {
-    if (!admin.can("canManageEvents")) redirect("/admin/dashboard");
+    if (!admin.can("canTargetEvents")) redirect("/admin/dashboard");
     const event = await prisma.event.findUnique({ where: { id: searchParams.event }, select: { id: true, titleEn: true, titleEs: true, status: true, eventDate: true, endDate: true } });
     const door = doorTranslation[locale];
     return (

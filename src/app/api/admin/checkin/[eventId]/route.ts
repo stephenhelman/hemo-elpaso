@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 
 /** Check-ins for the console's "checked in" list (names + headcount only). */
 export async function GET(_req: NextRequest, { params }: { params: { eventId: string } }) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const rows = await prisma.checkIn.findMany({

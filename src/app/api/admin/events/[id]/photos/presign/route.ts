@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  * The type and exact size are part of the signature, and the size is re-checked from R2 in step 2.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canEditEvents");
   if (error) return error;
   const down = storageUnavailable("photo upload");
   if (down) return down;

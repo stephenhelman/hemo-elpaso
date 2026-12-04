@@ -13,7 +13,8 @@ import {
 import EventRowWithQr from "./EventRowWithQr";
 import { EventRowActions } from "./EventRowActions";
 import ExportButton from "@/components/ui/ExportButton";
-import { adminEventsTranslation } from "@/translation/adminPages";
+import { adminEventEditTranslation, adminEventsTranslation } from "@/translation/adminPages";
+import type { EventRights } from "@/lib/events/access";
 import { Select } from "../form/Select";
 import { EventFilterOptions } from "../events/EventFilterOptions";
 import { eventStatusEnum, eventTopicEnum } from "@/translation/enumConfig";
@@ -42,9 +43,10 @@ interface Event {
 interface Props {
   events: Event[];
   locale: Lang;
+  rights: EventRights;
 }
 
-export default function EventsDisplay({ events, locale }: Props) {
+export default function EventsDisplay({ events, locale, rights }: Props) {
   const t = adminEventsTranslation[locale];
 
   const [viewMode, setViewMode] = useState<"grid" | "table">("grid");
@@ -207,11 +209,11 @@ export default function EventsDisplay({ events, locale }: Props) {
         ) : viewMode === "grid" ? (
           <div className="space-y-3">
             {upcomingEvents.map((event) => (
-              <EventRowWithQr key={event.id} event={event} />
+              <EventRowWithQr key={event.id} event={event} rights={rights} />
             ))}
           </div>
         ) : (
-          <EventsTable events={upcomingEvents} t={t} />
+          <EventsTable events={upcomingEvents} t={t} rights={rights} />
         )}
       </div>
 
@@ -234,11 +236,11 @@ export default function EventsDisplay({ events, locale }: Props) {
             (viewMode === "grid" ? (
               <div className="space-y-3">
                 {pastEvents.map((event) => (
-                  <EventRowWithQr key={event.id} event={event} isPast />
+                  <EventRowWithQr key={event.id} event={event} rights={rights} isPast />
                 ))}
               </div>
             ) : (
-              <EventsTable events={pastEvents} isPast t={t} />
+              <EventsTable events={pastEvents} isPast t={t} rights={rights} />
             ))}
         </div>
       )}
@@ -252,10 +254,12 @@ function EventsTable({
   events,
   isPast,
   t,
+  rights,
 }: {
   events: Event[];
   isPast?: boolean;
   t: TranslationType;
+  rights: EventRights;
 }) {
   return (
     <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden">
@@ -290,6 +294,7 @@ function EventsTable({
                 event={event}
                 isPast={isPast}
                 t={t}
+                rights={rights}
               />
             ))}
           </tbody>
@@ -303,10 +308,12 @@ function EventTableRow({
   event,
   isPast,
   t,
+  rights,
 }: {
   event: Event;
   isPast?: boolean;
   t: TranslationType;
+  rights: EventRights;
 }) {
   const locale = useBoardLocale();
   const eventDate = new Date(event.eventDate);
@@ -356,9 +363,12 @@ function EventTableRow({
             {t.statusLabels[event.status as keyof typeof t.statusLabels] ??
               event.status}
           </span>
+          {rights.edit && !rights.target && event.status === "draft" && (
+            <p className="mt-1 max-w-[12rem] whitespace-normal text-xs text-amber-800">{adminEventEditTranslation[locale].readyToPublish}</p>
+          )}
         </td>
         <td className="px-3 py-3 md:px-6 md:py-4 whitespace-nowrap">
-          <EventRowActions event={event} />
+          <EventRowActions event={event} rights={rights} />
         </td>
       </tr>
     </>

@@ -8,7 +8,7 @@ import { PATIENT_ONLY } from "@/lib/patients/query";
  * Returns display fields only: never diagnoses.
  */
 export async function GET(req: NextRequest) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const q = new URL(req.url).searchParams.get("q")?.trim() ?? "";

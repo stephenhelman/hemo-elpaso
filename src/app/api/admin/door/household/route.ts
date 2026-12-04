@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 /** One family for "who is here?" (ids in the query, nothing personal): names, relationship and age group only. */
 export async function GET(req: NextRequest) {
   // door registration creates households AND enters RSVPs: both permissions (President and VP by default)
-  const events = await requirePermission("canManageEvents");
+  const events = await requirePermission("canTargetEvents");
   if (events.error) return events.error;
   const { error } = await requirePermission("canManageUsers");
   if (error) return error;

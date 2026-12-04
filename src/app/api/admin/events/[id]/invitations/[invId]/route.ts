@@ -5,7 +5,7 @@ import { removeInvitation } from "@/lib/invitations/remove";
 
 /** Remove a PENDING invitation. Body: { reason: RemovalReason } (a code; required). The row is kept as "removed". */
 export async function POST(req: NextRequest, { params }: { params: { id: string; invId: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const body = await req.json().catch(() => ({}));

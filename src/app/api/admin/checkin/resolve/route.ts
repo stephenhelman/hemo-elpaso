@@ -11,7 +11,7 @@ import { ATTENDEE_WITH_MEMBER, mapPeople } from "@/lib/rsvp/people";
  * No diagnoses, no contact details.
  */
 export async function POST(req: NextRequest) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const { eventId, token } = await req.json().catch(() => ({}));

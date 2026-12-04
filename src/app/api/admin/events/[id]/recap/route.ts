@@ -6,7 +6,7 @@ export async function PUT(
   request: NextRequest,
   { params }: { params: { id: string } },
 ) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canEditEvents");
   if (error) return error;
 
   const event = await prisma.event.findUnique({ where: { id: params.id } });

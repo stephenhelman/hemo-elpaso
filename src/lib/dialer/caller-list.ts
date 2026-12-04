@@ -1,8 +1,8 @@
 /**
  * The event call list for board members who dial (Admin → Call list): which events may be called about, and rows with
- * NO phone number, no health field and nobody to confirm. The existing invitation call list (canManageEvents) is separate.
+ * NO phone number, no health field and nobody to confirm. The existing invitation call list (canTargetEvents) is separate.
  *
- *   with canManageEvents      any event (the President and Vice President may already see diagnoses)
+ *   with canTargetEvents      any event (the President and Vice President may already see diagnoses)
  *   without it                published events that haven't ended and are not aimed at a condition: being on a targeted
  *                             event's list would say who has what
  *
@@ -37,7 +37,7 @@ const untargeted = (e: EventRow) => !isDiagnosisTargeted(e.targeting);
 
 /** May this person make invitation and confirmation calls about this event? */
 export async function mayDialEvent(can: Can, eventId: string, now = new Date()): Promise<boolean> {
-  if (can("canManageEvents")) return true;
+  if (can("canTargetEvents")) return true;
   const e = await prisma.event.findUnique({ where: { id: eventId }, select: EVENT });
   return !!e && upcoming(e, now) && untargeted(e);
 }
@@ -89,7 +89,7 @@ export async function callerView(actor: DialerActor, eventId: string | null, dep
   if (!(await hasCurrentPledge(actor.id))) return { state: "no_pledge" };
 
   const published = await prisma.event.findMany({ where: { status: "published" }, select: EVENT, orderBy: { eventDate: "asc" } });
-  const events = published.filter((e) => upcoming(e, now) && (actor.can("canManageEvents") || untargeted(e))).map(asEvent);
+  const events = published.filter((e) => upcoming(e, now) && (actor.can("canTargetEvents") || untargeted(e))).map(asEvent);
 
   const chosen = eventId && eventId.length <= 64 && (await mayDialEvent(actor.can, eventId, now))
     ? await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, titleEn: true, titleEs: true, eventDate: true } })

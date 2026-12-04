@@ -16,7 +16,7 @@
  *     Vice President may approve or reject a menu without holding it.
  *  6. canUseDialer can be given to any board role (never to admin, rule 1). By default: President, Vice President and
  *     Member at Large. Holding it is not enough to dial (lib/dialer): the current confidentiality pledge is also needed,
- *     verification calls are for officers with review access, and without canManageEvents only events that are open to
+ *     verification calls are for officers with review access, and without canTargetEvents only events that are open to
  *     everyone can be called about, from a list with no phone numbers. A general call (a household about anything else,
  *     from its record, with a reason code) needs an officer with canManageUsers as well: the President and Vice President.
  *     NAMED EXCEPTION (callbacks, lib/dialer/callback.ts): a board member the President or Vice President asked to return

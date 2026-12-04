@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 /** Save the drag-to-reorder result: `ids` is the whole gallery of this event, first to last. */
 export async function PUT(req: NextRequest, { params }: { params: { id: string } }) {
-  const { error } = await requirePermission("canManageEvents");
+  const { error } = await requirePermission("canEditEvents");
   if (error) return error;
 
   const body = await req.json().catch(() => null);

@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const { error } = await requirePermission("canManageEvents");
+    const { error } = await requirePermission("canEditEvents");
     if (error) {
       logFlyerFailure("auth", { eventId: params.id, httpStatus: error.status }, "permission refused");
       return error;

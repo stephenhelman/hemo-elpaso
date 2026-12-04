@@ -8,7 +8,7 @@ import { pendingInvitationCount, sendInvitations } from "@/lib/invitations/send"
  * send to people the board didn't review.
  */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const { expectedCount } = await req.json().catch(() => ({}));

@@ -12,7 +12,7 @@ export default async function AdminCheckinPage({
 }) {
   const admin = await getAdminWithPermissions();
   if (!admin) redirect("/");
-  if (!admin.can("canManageEvents")) redirect("/");
+  if (!admin.can("canTargetEvents")) redirect("/");
 
   const locale = await getBoardLocale(admin);
   // an event that ran late stays selectable here while it is still open at the door

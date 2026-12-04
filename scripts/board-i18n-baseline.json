@@ -58,8 +58,7 @@
  },
  "src/app/admin/events/[id]/edit/page.tsx": {
   "Back to Events": 1,
-  "Edit Event": 1,
-  "Update event details and targeting preferences": 1
+  "Edit Event": 1
  },
  "src/app/admin/events/[id]/invitations/page.tsx": {
   "Back to Events": 1,
@@ -189,10 +188,8 @@
   "Basic Information": 1,
   "Both (EN/ES)": 1,
   "Cancel": 1,
-  "Cancelled": 1,
   "Categorization": 1,
   "Category": 1,
-  "Completed": 1,
   "Create Event": 1,
   "Create New Event": 1,
   "Creating & Uploading...": 1,
@@ -200,7 +197,6 @@
   "Date & Location": 1,
   "Descripción corta (español): la leen los lectores de pantalla, se muestra si se bloquean las imágenes": 1,
   "Description": 1,
-  "Draft": 1,
   "Educational Seminar": 1,
   "Ends (optional)": 1,
   "English Flyer (PDF, JPG, PNG, max 10 MB)": 1,
@@ -226,7 +222,6 @@
   "Medical Update": 1,
   "Pick an event date and time": 1,
   "Priority Event": 1,
-  "Published": 1,
   "RSVP Deadline": 1,
   "RSVPs and the check-in QR stop working after this. Leave blank for start + 12 hours.": 1,
   "Recorded or streamed": 1,
@@ -239,7 +234,6 @@
   "Spanish Only": 1,
   "Spanish flyer short description": 1,
   "Sponsors (Optional)": 1,
-  "Status": 1,
   "Target Age Groups": 1,
   "Target Audience": 1,
   "Target Conditions": 1,

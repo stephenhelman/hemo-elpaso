@@ -6,7 +6,7 @@ import { rsvpYes } from "@/lib/rsvp";
 
 /** Board "Add RSVP" for phone call-ins (source "manual"). The deadline can be overridden by the board; capacity can't. */
 export async function POST(req: NextRequest, { params }: { params: { id: string } }) {
-  const { admin, error } = await requirePermission("canManageEvents");
+  const { admin, error } = await requirePermission("canTargetEvents");
   if (error) return error;
 
   const { patientId, selection, partySize } = await req.json().catch(() => ({}));

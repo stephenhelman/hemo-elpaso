@@ -6,7 +6,7 @@ import { searchFamilies } from "@/lib/door/search";
 /** Door search. POST so a name or number never sits in a URL or an access log. Display fields only. */
 export async function POST(req: NextRequest) {
   // door registration creates households AND enters RSVPs: both permissions (President and VP by default)
-  const events = await requirePermission("canManageEvents");
+  const events = await requirePermission("canTargetEvents");
   if (events.error) return events.error;
   const { error } = await requirePermission("canManageUsers");
   if (error) return error;

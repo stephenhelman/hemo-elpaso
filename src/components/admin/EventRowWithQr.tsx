@@ -6,13 +6,16 @@ import { Calendar, MapPin, Users } from "lucide-react";
 import { formatEventDate } from "@/lib/event-utils";
 import { EventRowActions } from "./EventRowActions";
 import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import type { EventRights } from "@/lib/events/access";
+import { adminEventEditTranslation } from "@/translation/adminPages";
 
 interface Props {
   event: any;
   isPast?: boolean;
+  rights: EventRights;
 }
 
-export default function EventRowWithQr({ event, isPast }: Props) {
+export default function EventRowWithQr({ event, isPast, rights }: Props) {
   const locale = useBoardLocale();
   const eventDate = new Date(event.eventDate);
   const rsvpCount = event._count.rsvps;
@@ -24,6 +27,11 @@ export default function EventRowWithQr({ event, isPast }: Props) {
     cancelled: "bg-red-100 text-red-700",
     completed: "bg-blue-100 text-blue-700",
   };
+
+  // An editor's draft waits for the President or Vice President.
+  const waiting = rights.edit && !rights.target && event.status === "draft"
+    ? <p className="mt-2 text-xs font-medium text-amber-800">{adminEventEditTranslation[locale].readyToPublish}</p>
+    : null;
 
   const Tags = () => (
     <div className="flex flex-wrap gap-1.5">
@@ -59,7 +67,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
                   {siteDayOfMonth(eventDate)}
                 </span>
               </div>
-              <EventRowActions event={event} />
+              <EventRowActions event={event} rights={rights} />
             </div>
 
             {/* Content — dimmed for past events */}
@@ -94,6 +102,7 @@ export default function EventRowWithQr({ event, isPast }: Props) {
             </div>
 
             <Tags />
+            {waiting}
             </div>{/* end opacity wrapper */}
           </div>{/* end sm:hidden */}
 
@@ -138,11 +147,12 @@ export default function EventRowWithQr({ event, isPast }: Props) {
                   </div>
                 </div>
                 <Tags />
+                {waiting}
               </div>
             </div>
 
             {/* Actions */}
-            <EventRowActions event={event} />
+            <EventRowActions event={event} rights={rights} />
           </div>
         </div>
 

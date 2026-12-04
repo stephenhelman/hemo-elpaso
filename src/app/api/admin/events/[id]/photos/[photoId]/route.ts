@@ -25,7 +25,7 @@ const cleanCaption = (v: unknown): string | null | undefined => {
  */
 export async function PATCH(request: NextRequest, { params }: { params: { id: string; photoId: string } }) {
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) return error;
 
     const body = await request.json().catch(() => null);
@@ -98,7 +98,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
 
 export async function DELETE(request: NextRequest, { params }: { params: { id: string; photoId: string } }) {
   try {
-    const { admin, error } = await requirePermission("canManageEvents");
+    const { admin, error } = await requirePermission("canEditEvents");
     if (error) return error;
 
     const photo = await prisma.eventPhoto.findFirst({ where: { id: params.photoId, eventId: params.id } });
