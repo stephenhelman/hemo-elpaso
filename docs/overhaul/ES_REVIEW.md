@@ -2831,3 +2831,21 @@ Not in `privacy.ts` or `POLICY_V3_DRAFT.md`.
 | `errors.attestation` | The age and guardianship statement is required. | La declaración sobre edad y tutela es obligatoria. |
 | `errors.guests` | Guests must be 0 to 10. | Los invitados deben ser de 0 a 10. |
 | `errors.selection` | Choose at least one person or guest (guests 0 to 10). | Elija al menos una persona o un invitado (invitados de 0 a 10). |
+
+## Privacy Policy v3: registering in person (chore/pre-board)
+
+Published in `src/content/legal/privacy.ts`: a new paragraph before "Adults in your household", and one sentence of that
+paragraph replaced. English controls.
+
+| Where | EN | ES |
+|---|---|---|
+| New paragraph | **Registering in person.** At an event, a board member may register your household for you, entering what you tell them. They read you each consent and record your spoken answer, with their name as witness and the event. We don’t send you a confirmation email or text for this. | **Registro en persona.** En un evento, un miembro de la junta puede registrar a su hogar por usted, anotando lo que usted le diga. Le lee cada consentimiento y anota su respuesta de palabra, con el nombre de quien la presenció y el evento. No le enviamos correo ni mensaje de texto de confirmación por esto. |
+| "Adults in your household": replaces "If you list someone 18 or older, we email or call them once." | If an adult is with you, they can confirm for themselves in person, and may tell us their own health information, which the board member enters. Otherwise we email or call them once. | Si un adulto está con usted, puede confirmar sus datos en persona y, si quiere, darnos su propia información de salud, que anota el miembro de la junta. Si no, le enviamos un correo o lo llamamos una sola vez. |
+
+## Privacy Policy v3: sign-in codes are sent by email (chore/pre-board)
+
+In the "Text messages" paragraph, one sentence changed.
+
+| EN | ES |
+| --- | --- |
+| Texts include event reminders and announcements. Sign-in codes are sent by email, not by text. | Los mensajes incluyen recordatorios de eventos y avisos. Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto. |

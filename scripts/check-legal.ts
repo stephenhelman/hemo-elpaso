@@ -64,7 +64,11 @@ test("phone paragraphs, vendor and retention rows: both languages, bound to thei
   assert.deepEqual(of("es", /^Twilio \|/).features.sort(), ["phone_dialer", "phone_system", "sms"]);
   for (const re of [/^Voicemail recordings .*\| No more than \{VOICEMAIL_RETENTION\}/, /^Call records .*\| 1 year/]) of("en", re);
   for (const re of [/^Grabaciones de mensajes de voz .*\| No más de \{VOICEMAIL_RETENTION\}/, /^Registros de llamadas .*\| 1 año/]) of("es", re);
-  assert.match(of("en", /^\*\*Text messages\.\*\*/).text, /sign-in codes/, "the texting paragraph waits for the texting phase");
+  for (const [lang, head, want] of [["en", /^\*\*Text messages\.\*\*/, /Sign-in codes are sent by email, not by text\./], ["es", /^\*\*Mensajes de texto\.\*\*/, /Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto\./]] as const) {
+    const u = of(lang, head);
+    assert.match(u.text, want);
+    assert.ok(readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8").includes(u.text), `${lang} text messages: the draft and the page say the same`);
+  }
 });
 
 test("the phone paragraphs and rows added or changed in v3: in the draft word for word, in the same order and behind the same switch in both languages", () => {
@@ -103,6 +107,25 @@ test("board calls about events: what callers see, its own paragraph under Who ca
     assert.match(all[at + 1].text, own);
     assert.deepEqual(all[at + 1].features, ["phone_dialer"], lang);
     assert.ok(draft.includes(all[at + 1].text) && draft.includes(board.text), `${lang}: the draft and the page say the same`);
+  }
+});
+
+test("registering in person: a paragraph before the adults one, which says present adults confirm there; in the draft too", () => {
+  const draft = readFileSync("docs/legal/POLICY_V3_DRAFT.md", "utf8");
+  for (const [lang, head, adults, wantReg, wantAdults] of [
+    ["en", /^\*\*Registering in person\.\*\*/, /^\*\*Adults in your household\*\*/, [/record your spoken answer, with their name as witness and the event/, /don’t send you a confirmation email or text/], [/If an adult is with you, they can confirm for themselves in person, and may tell us their own health information/, /Otherwise we email or call them once\./]],
+    ["es", /^\*\*Registro en persona\.\*\*/, /^\*\*Los adultos de su hogar\*\*/, [/anota su respuesta de palabra, con el nombre de quien la presenció y el evento/, /No le enviamos correo ni mensaje de texto de confirmación/], [/Si un adulto está con usted, puede confirmar sus datos en persona/, /Si no, le enviamos un correo o lo llamamos una sola vez\./]],
+  ] as const) {
+    const own = units.filter((u) => u.doc === "privacy" && u.lang === lang);
+    const at = own.findIndex((u) => head.test(u.text));
+    assert.ok(at > 0, lang);
+    assert.match(own[at + 1].text, adults);
+    for (const re of wantReg) assert.match(own[at].text, re);
+    for (const re of wantAdults) assert.match(own[at + 1].text, re);
+    for (const u of [own[at], own[at + 1]]) {
+      assert.deepEqual(u.features, [], "always on: the door is not behind a switch");
+      assert.ok(draft.includes(u.text), `${lang}: the draft and the page say the same`);
+    }
   }
 });
 
