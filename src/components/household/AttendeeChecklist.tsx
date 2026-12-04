@@ -28,14 +28,17 @@ export default function AttendeeChecklist({
   options,
   value,
   onChange,
+  copy,
 }: {
   locale: "en" | "es";
   primaryName: string;
   options: AttendeeOption[];
   value: AttendeeState;
   onChange: (v: AttendeeState) => void;
+  /** Wording that replaces the shared strings (the door screen). */
+  copy?: { attendeesTitle?: string; attendeesHint?: string; youLabel?: (n: string) => string; guestsHint?: string; attendeesNone?: string };
 }) {
-  const t = householdTranslation[locale];
+  const t = { ...householdTranslation[locale], ...copy };
   const toggle = (id: string) =>
     onChange({ ...value, memberIds: value.memberIds.includes(id) ? value.memberIds.filter((x) => x !== id) : [...value.memberIds, id] });
   const row = "flex items-center gap-2 text-sm text-neutral-700 p-2 rounded-lg border border-neutral-200";
