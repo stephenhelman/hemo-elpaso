@@ -24,3 +24,12 @@ export const bonum = localFont({
   variable: "--font-bonum",
   display: "swap",
 });
+
+// Google's button font (their branding rules), for "Sign in with Google" only: a subset holding just its two labels
+// (src/fonts/README.md). Never use it for other text.
+export const googleSans = localFont({
+  src: "../fonts/google-sans-500-signin.woff2",
+  weight: "500",
+  display: "swap",
+  preload: false,
+});

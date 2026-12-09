@@ -4,30 +4,34 @@ import { useState } from "react";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import TurnstileWidget from "@/components/form/TurnstileWidget";
+import GoogleSignInButton from "@/components/auth/GoogleSignInButton";
+import { BOARD_LOGIN_HREF } from "@/lib/signin/board";
 
 const text = {
   en: {
     title: "Sign in", intro: "Enter your email and we'll send you a code. No password needed.", email: "Email address",
     send: "Email me a code", sending: "One moment…", or: "or",
-    google: "Continue with Google", apple: "Continue with Apple", facebook: "Continue with Facebook",
+    apple: "Continue with Apple", facebook: "Continue with Facebook",
     help: "No code? Check your spam folder, or", contact: "contact us",
+    boardAsk: "Board member?", boardLink: "Board sign in", boardHint: "Use your @{domain} account",
     invalid: "Please enter a valid email address.", captcha: "The security check didn't pass. Please try again.",
     limited: "Too many tries. Please wait a little and try again.", error: "Something went wrong. Please try again.",
   },
   es: {
     title: "Iniciar sesión", intro: "Escriba su correo y le enviaremos un código. No necesita contraseña.", email: "Correo electrónico",
     send: "Enviarme un código", sending: "Un momento…", or: "o",
-    google: "Continuar con Google", apple: "Continuar con Apple", facebook: "Continuar con Facebook",
+    apple: "Continuar con Apple", facebook: "Continuar con Facebook",
     help: "¿No le llegó el código? Revise su carpeta de correo no deseado o", contact: "contáctenos",
+    boardAsk: "¿Miembro de la junta?", boardLink: "Acceso de la junta", boardHint: "Use su cuenta @{domain}",
     invalid: "Escriba un correo electrónico válido.", captcha: "No se pasó la verificación de seguridad. Inténtelo de nuevo.",
     limited: "Demasiados intentos. Espere un poco e inténtelo de nuevo.", error: "Algo salió mal. Inténtelo de nuevo.",
   },
 };
 
-const label: Record<string, "google" | "apple" | "facebook"> = { "google-oauth2": "google", apple: "apple", facebook: "facebook" };
+const label: Record<string, "apple" | "facebook"> = { apple: "apple", facebook: "facebook" };
 
-export default function SignInForm({ lang, returnTo, promptLogin, providers, turnstileSiteKey }: {
-  lang: "en" | "es"; returnTo: string; promptLogin: boolean; providers: string[]; turnstileSiteKey: string | null;
+export default function SignInForm({ lang, returnTo, promptLogin, providers, turnstileSiteKey, boardDomain }: {
+  lang: "en" | "es"; returnTo: string; promptLogin: boolean; providers: string[]; turnstileSiteKey: string | null; boardDomain: string;
 }) {
   const t = text[lang];
   const [email, setEmail] = useState("");
@@ -86,9 +90,17 @@ export default function SignInForm({ lang, returnTo, promptLogin, providers, tur
         <>
           <div className="flex items-center gap-3 my-5 text-xs text-neutral-400"><span className="h-px flex-1 bg-neutral-200" />{t.or}<span className="h-px flex-1 bg-neutral-200" /></div>
           <div className="flex flex-col gap-3">
-            {providers.map((c) => (
-              <a key={c} href={socialHref(c)} className="inline-flex items-center justify-center px-5 py-2.5 rounded-full border border-neutral-300 text-neutral-700 text-sm font-semibold hover:bg-neutral-50 transition-colors">
-                {t[label[c] ?? "google"]}
+            {providers.map((c) => c === "google-oauth2" ? (
+              <div key={c} className="flex flex-col gap-1">
+                <GoogleSignInButton href={socialHref(c)} lang={lang} />
+                <p className="text-xs text-neutral-500 text-center">
+                  {t.boardAsk} <a href={BOARD_LOGIN_HREF} className="inline-block py-2 text-primary font-semibold underline">{t.boardLink}</a>
+                  <span className="block">{t.boardHint.replace("{domain}", boardDomain)}</span>
+                </p>
+              </div>
+            ) : (
+              <a key={c} href={socialHref(c)} className="inline-flex items-center justify-center h-10 px-5 rounded-full border border-neutral-300 text-neutral-700 text-sm font-semibold hover:bg-neutral-50 transition-colors">
+                {t[label[c]]}
               </a>
             ))}
           </div>
