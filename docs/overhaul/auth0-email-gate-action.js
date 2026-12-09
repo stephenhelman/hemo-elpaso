@@ -9,7 +9,7 @@
  * Secrets: GATE_URL    https://hemoelpaso.org/api/internal/signin-email
  *          GATE_SECRET the same value as SIGNIN_GATE_SECRET in Vercel
  *
- * The passwordless email template text (Branding > Email Templates > Passwordless) must contain the line
+ * The passwordless email template (Authentication > Passwordless > Email, field "Message") must contain the line
  *     CODE={{ code }}
  * The code is read from THAT marker, never by guessing at a 6-digit number in the message.
  *
