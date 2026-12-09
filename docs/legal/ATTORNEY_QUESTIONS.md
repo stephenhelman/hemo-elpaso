@@ -110,3 +110,16 @@ Context: `docs/legal/POLICY_V3_DRAFT.md` and `docs/overhaul/PHONE_AUDIT.md`.
 ## Added with door registration follow-up (2026-12-03)
 
 41. May a board member who is not the President or Vice President ask at an event whether a family is affected by a bleeding disorder, and record a diagnosis the family states, if they can't view it after saving and have signed the confidentiality pledge? Does witnessed verbal consent cover this (see 40), including for minors and under Texas Health and Safety Code Chapter 181? Is the yes / no / not sure answer itself health information?
+
+## Added with the health-information encryption plan (2026-12-09)
+
+42. **Encryption and breach notice.** We plan to encrypt stated diagnoses field by field in our database, with the key
+    held apart from the database. If the database were exposed but the key was not, does that change what Texas law
+    requires us to do or whom we must notify (see 7)?
+43. **Old diagnosis letters and unused records.** Features we removed left records in our database and, possibly,
+    diagnosis letters in file storage. May we delete them now, or must any be kept, and for how long? If a letter could
+    have been opened by anyone who had its web address, must we tell the family or anyone else?
+44. **Saying what is encrypted.** We plan to say: "The diagnoses you tell us are encrypted in our database. Our website
+    unlocks them only to show or use them as this policy describes. Names, email addresses, phone numbers and mailing
+    addresses are protected by access limits but are not encrypted field by field." Is that accurate enough to publish
+    and to say at a town hall? Do families need notice or new consent?
