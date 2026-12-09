@@ -25,7 +25,8 @@ export function accountLinks(s: AccountState): AccountLink[] {
 
 /** Where the header's sign-in goes. With the family page off it is the board's door; on, everyone's. */
 export function signInHref(familyPortalOn: boolean): string {
-  return `/api/auth/login?returnTo=${familyPortalOn ? "/portal" : "/admin"}`;
+  // On: families' page (/sign-in: Turnstile + email code, or Google). Off: only the board's door, straight to Auth0.
+  return familyPortalOn ? "/sign-in?returnTo=%2Fportal" : "/api/auth/login?returnTo=/admin";
 }
 
 /** Short on purpose: at 1024px the bar has no room for a longer label. Same text whatever the family_portal toggle. */

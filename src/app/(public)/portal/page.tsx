@@ -34,7 +34,7 @@ export default async function PortalPage() {
   // middleware.ts already requires a linked household; this is the second check (and the only one for server rendering).
   const s = await resolveSession();
   const gate = portalGate(s, await isFeatureEnabled("family_portal"));
-  if (gate === "login") redirect("/api/auth/login?returnTo=/portal");
+  if (gate === "login") redirect("/sign-in?returnTo=%2Fportal");
   if (gate === "no-household" || !s?.patient) redirect("/no-household");
 
   if (gate === "coming-soon") {
