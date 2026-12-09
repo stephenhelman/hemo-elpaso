@@ -3,6 +3,7 @@ import { PATIENT_ONLY } from "@/lib/patients/query";
 import { cleanText, normalizeEmail, normalizePhone } from "@/lib/patients/normalize";
 import { addressKey } from "@/lib/address/validate";
 import { selectableMembers } from "@/lib/rsvp/attendees";
+import { staffPhoneQuery } from "./rules";
 
 /**
  * Finding a family at the door. Names are matched in memory, accent-insensitive ("Jose" finds "José"): the registry is
@@ -52,12 +53,15 @@ export const MAX_RESULTS = 20;
  * Every word must be in one person's first or last name (the main contact or a household member; a member without a last
  * name carries the family's). A search made of digits and phone punctuation matches phone numbers.
  */
-export async function searchFamilies(eventId: string, q: unknown): Promise<DoorFamily[]> {
+export async function searchFamilies(eventId: string, q: unknown, opts: { staffPhone?: boolean } = {}): Promise<DoorFamily[]> {
   const text = cleanText(q, 100);
   if (text.length < 2) return [];
   const digits = text.replace(/\D/g, "");
   const byPhone = /^[\d\s()+.-]+$/.test(text);
   if (byPhone && digits.length < 4) return [];
+  // door staff: the last 4 digits or the whole number only
+  const staffQ = byPhone && opts.staffPhone ? staffPhoneQuery(text) : null;
+  if (byPhone && opts.staffPhone && !staffQ) return [];
   const words = fold(text).split(" ").filter(Boolean);
   const has = (name: string) => words.every((w) => fold(name).includes(w));
 
@@ -65,7 +69,8 @@ export async function searchFamilies(eventId: string, q: unknown): Promise<DoorF
   for (const r of await households(eventId)) {
     const cp = r.contactProfile;
     if (byPhone) {
-      if ((cp?.phone ?? "").replace(/\D/g, "").includes(digits)) found.push(familyRow(r));
+      const number = (cp?.phone ?? "").replace(/\D/g, "");
+      if (staffQ ? number.endsWith("last4" in staffQ ? staffQ.last4 : staffQ.full) : number.includes(digits)) found.push(familyRow(r));
     } else if (has(fullName(cp?.firstName, cp?.lastName))) {
       found.push(familyRow(r));
     } else {

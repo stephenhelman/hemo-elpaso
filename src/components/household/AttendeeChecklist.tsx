@@ -7,9 +7,10 @@ export interface AttendeeOption {
   id: string;
   label: string; // first name
   relationship: string;
-  ageGroup: string;
+  /** Absent for door staff, who are not shown age groups or confirmation status. */
+  ageGroup?: string;
   /** "pending" adults get the "hasn't confirmed yet" note */
-  status: string;
+  status?: string;
 }
 export interface AttendeeState { primary: boolean; memberIds: string[]; guests: number }
 
@@ -56,7 +57,7 @@ export default function AttendeeChecklist({
           <span>
             {o.label || "—"}{" "}
             <span className="text-neutral-400">
-              · {relationshipLabels[o.relationship as Relationship]?.[locale] ?? o.relationship} · {ageGroupLabels[o.ageGroup as AgeGroup]?.[locale] ?? o.ageGroup}
+              · {relationshipLabels[o.relationship as Relationship]?.[locale] ?? o.relationship}{o.ageGroup ? ` · ${ageGroupLabels[o.ageGroup as AgeGroup]?.[locale] ?? o.ageGroup}` : ""}
             </span>
             {o.status === "pending" && <em className="ml-2 text-xs text-amber-700 not-italic">({t.notConfirmedYet})</em>}
           </span>

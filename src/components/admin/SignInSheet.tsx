@@ -1,4 +1,5 @@
 import { paginate, type SheetAttendee } from "@/lib/signin-sheet";
+import { sheetText } from "@/translation/doorStaff";
 
 /**
  * Printable sign-in sheet (US Letter). Contains NO diagnoses, emails or addresses: only first names, relationship, party size, a
@@ -11,13 +12,16 @@ export default function SignInSheet({
   location,
   attendees,
   totals,
+  locale,
 }: {
+  locale: "en" | "es";
   totals: { households: number; people: number; guests: number };
   title: string;
   dateLine: string;
   location: string;
   attendees: SheetAttendee[];
 }) {
+  const t = sheetText[locale];
   const pages = paginate(attendees);
   const total = pages.length;
   return (
@@ -31,27 +35,27 @@ export default function SignInSheet({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/brand/hoep-lockup-horizontal-tagline.svg" alt="Hemophilia Outreach of El Paso" className="sheet-lockup" />
               <div className="sheet-event">
-                <div className="sheet-kicker">Sign-in sheet</div>
+                <div className="sheet-kicker">{t.kicker}</div>
                 <h1>{title}</h1>
                 <div>{dateLine}</div>
                 <div>{location}</div>
                 <div className="sheet-totals">
-                  {totals.households} household{totals.households === 1 ? "" : "s"} · {totals.people} people · {totals.guests} guest{totals.guests === 1 ? "" : "s"} · ____ checked in
+                  {t.totals(totals.households, totals.people, totals.guests)}
                 </div>
               </div>
             </header>
           ) : (
             <div className="sheet-cont">
-              {title} · {dateLine} <span>(continued)</span>
+              {title} · {dateLine} <span>{t.continued}</span>
             </div>
           )}
 
-          <Table items={items} />
+          <Table items={items} locale={locale} />
 
           <footer className="sheet-foot">
-            <span>Confidential: HOEP board use only</span>
+            <span>{t.confidential}</span>
             <span>
-              Page {pi + 1} of {total}
+              {t.page(pi + 1, total)}
             </span>
           </footer>
         </section>
@@ -60,7 +64,8 @@ export default function SignInSheet({
   );
 }
 
-function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
+function Table({ items, locale }: { items: ReturnType<typeof paginate>[number]; locale: "en" | "es" }) {
+  const t = sheetText[locale];
   // split into runs so the header row precedes each run of the same kind
   const out: React.ReactNode[] = [];
   let i = 0;
@@ -70,7 +75,7 @@ function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
     if (kind === "walkinHeading") {
       out.push(
         <div key={key++} className="sheet-section">
-          Walk-ins <span>(not on the list: please print clearly)</span>
+          {t.walkins} <span>{t.walkinsHint}</span>
         </div>,
       );
       i++;
@@ -84,10 +89,10 @@ function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
           {out.length === 0 && (
             <thead>
               <tr>
-                <th className="c-box">In</th>
-                <th>Household / person</th>
-                <th className="c-party">Party</th>
-                <th className="c-photo">Photos</th>
+                <th className="c-box">{t.inBox}</th>
+                <th>{t.household}</th>
+                <th className="c-party">{t.party}</th>
+                <th className="c-photo">{t.photos}</th>
               </tr>
             </thead>
           )}
@@ -98,6 +103,7 @@ function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
                   <td className="c-box" />
                   <td className="name" colSpan={1}>
                     <strong>{it.row.lastName}</strong>, {it.row.firstName}
+                    {it.row.phone ? <span className="rel"> · {it.row.phone}</span> : null}
                   </td>
                   <td className="c-party">{it.row.partySize}</td>
                   <td className="c-photo" />
@@ -110,13 +116,13 @@ function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
                       {p.relationship ? <span className="rel"> · {p.relationship}</span> : null}
                     </td>
                     <td className="c-party" />
-                    <td className="c-photo">{p.noPhotos ? <span className="nophoto">NO PHOTOS</span> : null}</td>
+                    <td className="c-photo">{p.noPhotos ? <span className="nophoto">{t.noPhotos}</span> : null}</td>
                   </tr>
                 ))}
                 {it.row.guests > 0 && (
                   <tr className="person">
                     <td className="c-box"><span className="box" /></td>
-                    <td className="name sub">+{it.row.guests} guest{it.row.guests === 1 ? "" : "s"} <span className="rel">(count here: ____)</span></td>
+                    <td className="name sub">{t.guestsRow(it.row.guests)} <span className="rel">{t.countHere}</span></td>
                     <td className="c-party" />
                     <td className="c-photo" />
                   </tr>
@@ -129,10 +135,10 @@ function Table({ items }: { items: ReturnType<typeof paginate>[number] }) {
         <table key={key++} className="sheet-table walkin">
           <thead>
             <tr>
-              <th>Name</th>
-              <th className="c-phone">Phone</th>
-              <th className="c-party">Party</th>
-              <th className="c-sig">Signature</th>
+              <th>{t.name}</th>
+              <th className="c-phone">{t.phone}</th>
+              <th className="c-party">{t.party}</th>
+              <th className="c-sig">{t.signature}</th>
             </tr>
           </thead>
           <tbody>

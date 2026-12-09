@@ -22,6 +22,8 @@ interface Props {
   permissions: Permission[];
   /** Holds an active board role (shows their own pages). */
   boardMember: boolean;
+  /** Has an open door grant. */
+  doorStaff?: boolean;
 }
 
 export default function AdminSidebar({
@@ -29,6 +31,7 @@ export default function AdminSidebar({
   locale,
   permissions,
   boardMember,
+  doorStaff = false,
 }: Props) {
   const pathname = usePathname();
   const t = adminSidebarTranslation[locale];
@@ -36,7 +39,7 @@ export default function AdminSidebar({
   const permSet = new Set(permissions);
   const can = (permission: Permission) => permSet.has(permission);
 
-  const visibleItems = visibleAdminNavItems((p) => can(p as Permission), boardMember);
+  const visibleItems = visibleAdminNavItems((p) => can(p as Permission), boardMember, doorStaff);
 
   return (
     <>

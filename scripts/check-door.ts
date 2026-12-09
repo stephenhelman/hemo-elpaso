@@ -94,8 +94,8 @@ const newFamily = (n: string, over: Record<string, unknown> = {}) => ({
   attestation: true, consentDataAndContact: true, consentMedia: false, consentSms: true, consentNewsletter: false, phoneCanText: true,
   ...over,
 });
-const register = (input: Record<string, unknown>, o: { eventId?: string; beforeCommit?: () => void; now?: Date } = {}) =>
-  registerAtDoor({ eventId: o.eventId ?? ev, input: input as never, actorId: officer, canViewPHI: true, now: o.now, beforeCommit: o.beforeCommit });
+const register = (input: Record<string, unknown>, o: { eventId?: string; beforeCommit?: () => void; now?: Date; staff?: boolean } = {}) =>
+  registerAtDoor({ eventId: o.eventId ?? ev, input: input as never, actorId: officer, canViewPHI: true, staff: o.staff, now: o.now, beforeCommit: o.beforeCommit });
 
 test("door window: the later of the event's end or midnight El Paso time on its last day; published only", async () => {
   const morning = { eventDate: siteWallTimeToUtc(2027, 3, 6, 9), endDate: siteWallTimeToUtc(2027, 3, 6, 12), status: "published" };
@@ -114,11 +114,12 @@ test("door window: the later of the event's end or midnight El Paso time on its 
   clearEmailOutbox();
   const gone = await event("gone", { start: new Date(stamp - 3 * DAY) });
   const draft = await event("draft", { status: "draft" });
-  for (const eventId of [gone, draft, "nope"]) {
-    const r = await register(newFamily("closed"), { eventId });
+  // the closed door stops door staff; the President and Vice President are not held to it (check:door-staff)
+  for (const [eventId, staff] of [[gone, true], [draft, false], ["nope", false]] as const) {
+    const r = await register(newFamily("closed", { diagnoses: [], members: [] }), { eventId, staff });
     assert.deepEqual([r.ok, !r.ok && r.code], [false, "CLOSED"]);
     const h = await household(`closed${events.length}${eventId.slice(0, 4)}`);
-    const a = await rsvpAtDoor({ eventId, householdId: h.id, selection: { primary: true, memberIds: [], guests: 0 }, actorId: officer });
+    const a = await rsvpAtDoor({ eventId, householdId: h.id, selection: { primary: true, memberIds: [], guests: 0 }, actorId: officer, via: staff ? "door_staff" : undefined });
     assert.deepEqual([a.ok, !a.ok && a.code], [false, "CLOSED"]);
   }
   assert.equal(await prisma.patient.count({ where: { contactProfile: { lastName: `${tag}closed` } } }), 0);

@@ -399,6 +399,16 @@ model Patient {
   duplicateDismissalsA DuplicateDismissal[] @relation("DismissalA")
   duplicateDismissalsB DuplicateDismissal[] @relation("DismissalB")
 
+  // Door staff registered this household: the President or Vice President still has to ask the health questions.
+  // Pending = healthPendingAt set and healthFinishedAt empty. The ticket code is unique per event and says nothing
+  // about the family.
+  healthPendingAt         DateTime?
+  healthFinishedAt        DateTime?
+  healthFinishedByPatientId String? // id only, no FK
+  doorTicketCode          String?
+
+  @@unique([registeredAtEventId, doorTicketCode])
+  @@index([healthPendingAt])
   @@index([email])
   @@index([possibleDuplicateOfId])
   @@index([mergedIntoId])
@@ -1227,6 +1237,15 @@ enum AuditAction {
   VOICEMAIL_CALLBACK_ASSIGNED
   VOICEMAIL_CALLBACK_UNASSIGNED
   VOICEMAIL_CALLBACK_DONE
+  // door staff (board members working an event entrance)
+  DOOR_STAFF_GRANTED
+  DOOR_STAFF_REVOKED
+  DOOR_STAFF_HOURS_CHANGED
+  DOOR_SEARCH
+  DOOR_FAMILY_VIEWED
+  DOOR_LIST_VIEWED
+  DOOR_HEALTH_VIEWED
+  DOOR_HEALTH_FINISHED
 }
 
 model AuditLog {
@@ -2008,4 +2027,19 @@ model SigninCodeEvent {
   @@index([emailHmac, createdAt])
   @@index([createdAt])
   @@map("signin_code_events")
+}
+
+/// A board member the President or Vice President allows to work an event's door (lib/door/access.ts). Plain ids, no
+/// foreign keys: history outlives a record. One open grant (revokedAt empty) per person, by a partial index in the
+/// migration. The grant alone opens nothing: a current pledge, the event's day and an event open to everyone are also needed.
+model DoorStaffGrant {
+  id                 String    @id @default(uuid())
+  patientId          String
+  grantedByPatientId String
+  grantedAt          DateTime  @default(now())
+  revokedAt          DateTime?
+  revokedByPatientId String?
+
+  @@index([patientId])
+  @@map("door_staff_grants")
 }

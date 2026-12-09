@@ -240,7 +240,15 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     tx.invitation.updateMany({ where: { removedByBoardUserId: dropId }, data: { removedByBoardUserId: keepId } }),
     // households this person registered at the door
     tx.patient.updateMany({ where: { registeredByPatientId: dropId }, data: { registeredByPatientId: keepId } }),
+    tx.patient.updateMany({ where: { healthFinishedByPatientId: dropId }, data: { healthFinishedByPatientId: keepId } }),
+    tx.doorStaffGrant.updateMany({ where: { grantedByPatientId: dropId }, data: { grantedByPatientId: keepId } }),
+    tx.doorStaffGrant.updateMany({ where: { revokedByPatientId: dropId }, data: { revokedByPatientId: keepId } }),
   ]);
+  // one open door grant per person (partial unique index): the survivor's stands
+  if (await tx.doorStaffGrant.findFirst({ where: { patientId: keepId, revokedAt: null }, select: { id: true } })) {
+    await tx.doorStaffGrant.updateMany({ where: { patientId: dropId, revokedAt: null }, data: { revokedAt: now, revokedByPatientId: actorId } });
+  }
+  other.doorStaffGrants = (await tx.doorStaffGrant.updateMany({ where: { patientId: dropId }, data: { patientId: keepId } })).count;
   other.phoneDutyNumbers = await repointDutyOwner(tx, dropId, keepId);
   other.phoneBackupLists = await repointBackups(tx, dropId, keepId);
   const phone = await repointPhoneMember(tx, dropId, keepId);
@@ -269,12 +277,20 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
   if ((kcp?.phone ?? null) !== finalPhone) await lapseSmsConsent(tx, { patientId: keepId }, finalPhone, actorId);
 
   const earliest = (x: Date | null, y: Date | null) => (x && y ? (x < y ? x : y) : x ?? y);
+  // registered at the door: the survivor's own record of it, else the other's (event, who and ticket code stay together).
+  // "Health info pending" on either side survives. The code is freed first: it is unique per event.
+  const carryRegistration = !(keep.registeredByPatientId || keep.registeredAtEventId);
+  const pending = (p: { healthPendingAt: Date | null; healthFinishedAt: Date | null }) => !!p.healthPendingAt && !p.healthFinishedAt;
+  const health = (pending(drop) && !pending(keep)) || (carryRegistration && !keep.healthPendingAt)
+    ? { healthPendingAt: drop.healthPendingAt, healthFinishedAt: drop.healthFinishedAt, healthFinishedByPatientId: drop.healthFinishedByPatientId }
+    : {};
+  if (drop.doorTicketCode) await tx.patient.update({ where: { id: dropId }, data: { doorTicketCode: null } });
   await tx.patient.update({
     where: { id: keepId },
     data: {
       email: ins.email.primary,
-      // registered at the door: the survivor's own record of it, else the other's (the pair stays together)
-      ...(keep.registeredByPatientId || keep.registeredAtEventId ? {} : { registeredByPatientId: drop.registeredByPatientId, registeredAtEventId: drop.registeredAtEventId }),
+      ...(carryRegistration ? { registeredByPatientId: drop.registeredByPatientId, registeredAtEventId: drop.registeredAtEventId, doorTicketCode: drop.doorTicketCode } : {}),
+      ...health,
       boardLanguage: keep.boardLanguage ?? drop.boardLanguage, // one person: the survivor's choice, else the other's
       emailOptOut: keep.emailOptOut || drop.emailOptOut, // an unsubscribe is never undone by a merge
       wantsToVolunteer: keep.wantsToVolunteer || drop.wantsToVolunteer,
@@ -320,6 +336,7 @@ async function apply(tx: Prisma.TransactionClient, plan: MergePlan, actorId: str
     where: { id: dropId },
     data: {
       role: "merged", mergedIntoId: keepId, mergedAt: now, registeredByPatientId: null, registeredAtEventId: null,
+      healthPendingAt: null, healthFinishedAt: null, healthFinishedByPatientId: null, doorTicketCode: null,
       email: null, auth0Id: null, boardLanguage: null, possibleDuplicateOfId: null, familySize: 1,
       primaryDiagnoses: [], statedDiagnoses: [],
       emergencyContactName: null, emergencyContactPhone: null, emergencyContactRelationship: null,

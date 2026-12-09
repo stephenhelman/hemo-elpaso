@@ -1,20 +1,4 @@
 {
- "src/app/admin/checkin/AdminCheckinClient.tsx": {
-  "Back to Events": 1,
-  "Checked In (": 1,
-  "Event Check-In": 2,
-  "Loading events...": 1,
-  "No check-ins yet. Start scanning!": 1,
-  "No upcoming events": 1,
-  "RSVP&apos;d (": 1,
-  "Scan QR codes to check families in at the event entrance": 1,
-  "Select Event": 1,
-  "Select an event to start checking in attendees": 1,
-  "parties)": 1,
-  "people": 1,
-  "people checked in ·": 1,
-  "person": 1
- },
  "src/app/admin/duplicates/DuplicatesClient.tsx": {
   "Board record only": 1,
   "Could not dismiss": 1,
@@ -131,9 +115,6 @@
   "of": 1,
   "pending": 1,
   "public ·": 1
- },
- "src/app/admin/events/[id]/print/page.tsx": {
-  "Back to attendees": 1
  },
  "src/app/admin/events/[id]/recap/EventRecapForm.tsx": {
   "(iframe src)": 1,
@@ -455,17 +436,6 @@
  "src/app/admin/settings/permissions/PermissionsClient.tsx": {
   "PHI": 1
  },
- "src/app/api/admin/checkin/confirm/route.ts": {
-  "attendeeId or checkInId required": 1
- },
- "src/app/api/admin/checkin/guests/route.ts": {
-  "eventId required": 1
- },
- "src/app/api/admin/checkin/resolve/route.ts": {
-  "Not a valid HOEP QR code": 1,
-  "QR code not recognised or RSVP cancelled": 1,
-  "This QR code is for \"{…}\", not this event": 1
- },
  "src/app/api/admin/duplicates/dismiss/route.ts": {
   "Not found": 1
  },
@@ -660,13 +630,6 @@
   "of": 1,
   "unclassified": 1
  },
- "src/components/admin/CheckInPeople.tsx": {
-  "NO PHOTOS": 1,
-  "Undo": 1,
-  "guests (RSVP)": 1,
-  "here:": 1,
-  "✔ here": 1
- },
  "src/components/admin/EventDisplay.tsx": {
   "Grid view": 1,
   "Table view": 1
@@ -722,16 +685,6 @@
   "Spanish flyer": 1,
   "View": 1
  },
- "src/components/admin/GuestList.tsx": {
-  "Check in (": 1,
-  "Failed": 1,
-  "No RSVPs match.": 1,
-  "Only households with someone marked NO PHOTOS": 1,
-  "Party of": 1,
-  "Search name or phone": 1,
-  "Undo all": 1,
-  "· ✔ {…} here": 1
- },
  "src/components/admin/ManualCheckInButton.tsx": {
   "Check In": 2,
   "Check In {…}?": 1,
@@ -744,36 +697,8 @@
   "Undo Check-In": 2,
   "Undo Check-In for {…}?": 1
  },
- "src/components/admin/QrScanner.tsx": {
-  "Cancel": 1,
-  "Confirm check-in": 1,
-  "RSVP party of": 1,
-  "Start scanning": 1,
-  "Stop camera": 1,
-  "here": 1
- },
  "src/components/admin/SignInSheet.tsx": {
-  "(continued)": 1,
-  "(count here: ____)": 1,
-  "(not on the list: please print clearly)": 1,
-  "Confidential: HOEP board use only": 1,
-  "Hemophilia Outreach of El Paso": 1,
-  "Household / person": 1,
-  "In": 1,
-  "NO PHOTOS": 1,
-  "Name": 1,
-  "Page": 1,
-  "Party": 2,
-  "Phone": 1,
-  "Photos": 1,
-  "Sign-in sheet": 1,
-  "Signature": 1,
-  "Walk-ins": 1,
-  "guest": 2,
-  "household": 1,
-  "of": 1,
-  "people ·": 1,
-  "· ____ checked in": 1
+  "Hemophilia Outreach of El Paso": 1
  },
  "src/components/admin/SponsorPicker.tsx": {
   "Inactive or removed sponsor": 1,

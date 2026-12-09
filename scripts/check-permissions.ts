@@ -262,7 +262,9 @@ test("no admin API route is left without requirePermission/requireAnyPermission"
     // service (lib/dialer/callback.ts) decides per call from the assignment, never from canUseDialer.
     const own = f.startsWith("src/app/api/admin/my-phone/") || f.startsWith("src/app/api/admin/callbacks/") ? "requireBoardMember" : f === "src/app/api/admin/my-language/route.ts" ? "requireBoardSession" : null;
     const src = readFileSync(f, "utf8");
-    assert.match(src, own ? new RegExp(`${own}\\(\\)`) : /requirePermission|requireAnyPermission/, f);
+    // the door routes admit any signed-in board member and decide in lib/door/api.ts (check:door-staff proves it)
+    const door = /^src\/app\/api\/admin\/(checkin|door)\//.test(f);
+    assert.match(src, door ? /requireDoorUser\(\)/ : own ? new RegExp(`${own}\\(\\)`) : /requirePermission|requireAnyPermission/, f);
     for (const guard of ["requireBoardMember", "requireBoardSession"]) if (guard !== own) assert.ok(!src.includes(guard), `${f}: ${guard}`);
   }
 });

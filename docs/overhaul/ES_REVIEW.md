@@ -2880,3 +2880,212 @@ The code-email wording is in `src/messages/SigninCodeEmail.tsx` and the sign-in 
 | Code email subject | Your HOEP sign-in code | Su código para iniciar sesión en HOEP |
 | Code email body | Your code is {code}. It expires soon. If you didn't ask for it, you can ignore this email. | Su código es {code}. Vence pronto. Si usted no lo pidió, ignore este correo. |
 | Sign-in page | Sign in · Enter your email and we'll send you a code. No password needed. · Email me a code · Continue with Google · No code? Check your spam folder, or contact us. | Iniciar sesión · Escriba su correo y le enviaremos un código. No necesita contraseña. · Enviarme un código · Continuar con Google · ¿No le llegó el código? Revise su carpeta de correo no deseado o contáctenos. |
+
+## Door staff (feat/door-staff)
+
+New board screens, the paper form and the door addendum. Usted voice, glossary words. The addendum needs board approval
+before anyone signs. Sources: `src/translation/doorStaff.ts`, `src/content/door-forms.ts`, `src/content/consent.ts`.
+
+| Where | EN | ES |
+| --- | --- | --- |
+| checkinText.title | Event check-in | Llegadas al evento |
+| checkinText.pick | Select an event to start checking people in | Elija un evento para registrar llegadas |
+| checkinText.selectEvent | Select event | Elija el evento |
+| checkinText.noEvents | No events to show | No hay eventos para mostrar |
+| checkinText.loading | Loading events… | Cargando eventos… |
+| checkinText.back | Back to events | Volver a los eventos |
+| checkinText.subtitle | Check families in at the entrance | Registre la llegada de las familias en la entrada |
+| checkinText.scanTab | Scan QR | Escanear QR |
+| checkinText.guestsTab | Guest list | Lista de invitados |
+| checkinText.print | Sign-in sheet | Hoja de llegadas |
+| checkinText.checkedIn | Checked in (2) | Llegadas (2) |
+| checkinText.totals | 2 people checked in · 3 RSVP’d (4 families) | 2 personas han llegado · 3 confirmaron (4 familias) |
+| checkinText.none | No check-ins yet | Todavía no hay llegadas |
+| checkinText.justNow | just now | ahora |
+| checkinText.ago | 2m ago | hace 2 min |
+| checkinText.people | 2 people | 2 personas |
+| checkinText.startScan | Start scanning | Empezar a escanear |
+| checkinText.stopScan | Stop camera | Apagar la cámara |
+| checkinText.noCamera | The camera could not be started | No se pudo encender la cámara |
+| checkinText.rsvpParty | RSVP for 2 | Confirmación para 2 |
+| checkinText.here | 2 here | 2 presentes |
+| checkinText.confirm | Confirm check-in | Confirmar llegada |
+| checkinText.cancel | Cancel | Cancelar |
+| checkinText.scanned | Checked in: {name} (2) | Llegada registrada: {name} (2) |
+| checkinText.already | Already checked in: {x} | Ya llegó: {x} |
+| checkinText.search | Search by name or phone | Busque por nombre o teléfono |
+| checkinText.noPhotosOnly | Only households with someone marked NO PHOTOS | Solo hogares con alguien marcado SIN FOTOS |
+| checkinText.noMatch | No RSVPs match | Ninguna confirmación coincide |
+| checkinText.party | Party of 2 | Grupo de 2 |
+| checkinText.nowHere | ✔ 2 here | ✔ 2 presentes |
+| checkinText.undoAll | Undo all | Deshacer todo |
+| checkinText.undo | Undo | Deshacer |
+| checkinText.checkIn | Check in (2) | Registrar llegada (2) |
+| checkinText.checkedToast | Checked in {x} | Llegada registrada: {x} |
+| checkinText.undone | Undone | Deshecho |
+| checkinText.noPhotos | NO PHOTOS | SIN FOTOS |
+| checkinText.personHere | ✔ here | ✔ presente |
+| checkinText.guests | +2 guests (RSVP) | +2 invitados (confirmación) |
+| checkinText.guestsHere | here: | presentes: |
+| checkinText.pledgeTitle | Sign the confidentiality pledge first | Primero firme el compromiso de confidencialidad |
+| checkinText.pledgeBody | Door access starts after you sign the current pledge. | El acceso en la entrada empieza después de firmar el compromiso vigente. |
+| checkinText.pledgeLink | Read and sign the pledge | Leer y firmar el compromiso |
+| checkinText.closedTitle | Door access isn’t open | El acceso en la entrada no está abierto |
+| checkinText.closedBody | Door access works only on the day of an event, starting a few hours before it. | El acceso en la entrada funciona solo el día de un evento, desde unas horas antes. |
+| checkinText.closedNext | It next opens: {x} | Vuelve a abrir: {x} |
+| checkinText.officerLinks.staff | Door staff | Personal de entrada |
+| checkinText.officerLinks.pending | Finish registration | Terminar registro |
+| checkinText.errors.Already checked in | Already checked in | Ya se registró su llegada |
+| checkinText.errors.RSVP not found for this event | That RSVP is no longer on this event | Esa confirmación ya no está en este evento |
+| checkinText.errors.Invalid headcount | Check the number of people | Revise el número de personas |
+| checkinText.errors.bad_qr | Not a HOEP QR code | No es un código QR de HOEP |
+| checkinText.errors.unknown_qr | QR code not recognized, or the RSVP was cancelled | No se reconoce el código QR, o la confirmación se canceló |
+| checkinText.errors.other_event | This QR code is for another event | Este código QR es de otro evento |
+| checkinText.errors.forbidden | You don’t have door access | Usted no tiene acceso en la entrada |
+| checkinText.errors.no_pledge | Sign the confidentiality pledge first | Primero firme el compromiso de confidencialidad |
+| checkinText.errors.closed_window | Door access is closed right now | El acceso en la entrada está cerrado en este momento |
+| checkinText.errors.targeted | Door staff can’t work this event. Ask the President or Vice President. | El personal de entrada no puede trabajar en este evento. Pregunte a la presidencia o la vicepresidencia. |
+| checkinText.errors.not_found | Not found | No se encontró |
+| checkinText.errors.network | No connection. Use the paper form. | Sin conexión. Use el formulario en papel. |
+| checkinText.errors.generic | That didn’t work. Try again. | No funcionó. Intente de nuevo. |
+| sheetText.back | Back to check-in | Volver a las llegadas |
+| sheetText.kicker | Sign-in sheet | Hoja de llegadas |
+| sheetText.continued | (continued) | (continuación) |
+| sheetText.confidential | Confidential: HOEP board use only | Confidencial: solo para la junta de HOEP |
+| sheetText.page | Page 2 of 3 | Página 2 de 3 |
+| sheetText.totals | 2 households · 3 people · 4 guests · ____ checked in | 2 hogares · 3 personas · 4 invitados · ____ llegaron |
+| sheetText.inBox | In | Llegó |
+| sheetText.household | Household / person | Hogar / persona |
+| sheetText.party | Party | Grupo |
+| sheetText.photos | Photos | Fotos |
+| sheetText.name | Name | Nombre |
+| sheetText.phone | Phone | Teléfono |
+| sheetText.signature | Signature | Firma |
+| sheetText.walkins | Walk-ins | Sin confirmación |
+| sheetText.walkinsHint | (not on the list: please print clearly) | (no están en la lista: escriba claramente) |
+| sheetText.noPhotos | NO PHOTOS | SIN FOTOS |
+| sheetText.guestsRow | +2 guests | +2 invitados |
+| sheetText.countHere | (count here: ____) | (cuántos llegaron: ____) |
+| staffRegisterText.seeOfficerDx | Health questions are not asked here. If an adult wants to tell us their own diagnosis, send them to the President or Vice President. | Aquí no se hacen preguntas de salud. Si un adulto quiere decirnos su propio diagnóstico, envíelo con la presidencia o la vicepresidencia. |
+| staffRegisterText.seeOfficerHold | Send this family to the President or Vice President. | Envíe a esta familia con la presidencia o la vicepresidencia. |
+| staffRegisterText.save | Save the family | Guardar la familia |
+| staffRegisterText.callTitle | The President or Vice President will confirm these adults | La presidencia o la vicepresidencia confirmará a estos adultos |
+| staffRegisterText.callHint | They have no email. Tell the President or Vice President. | No tienen correo. Avise a la presidencia o la vicepresidencia. |
+| staffRegisterText.healthRefused | Health information can’t be saved here. | Aquí no se puede guardar información de salud. |
+| doorStaffText.forms | Paper form and door addendum | Formulario en papel y anexo de la entrada |
+| doorStaffText.title | Door staff | Personal de entrada |
+| doorStaffText.intro | Board members you allow here can check families in, see the guest list, print the sign-in sheet and register families on the day of an event open to everyone. They never see health information. | Los miembros de la junta que usted autorice aquí pueden registrar llegadas, ver la lista de invitados, imprimir la hoja de llegadas y registrar familias el día de un evento abierto a todos. Nunca ven información de salud. |
+| doorStaffText.needs | Each person also needs a HOEP email sign-in and a signed confidentiality pledge. | Cada persona necesita además iniciar sesión con correo de HOEP y haber firmado el compromiso de confidencialidad. |
+| doorStaffText.hours | Access opens this many hours before the event | El acceso abre estas horas antes del evento |
+| doorStaffText.saveHours | Save | Guardar |
+| doorStaffText.saved | Saved | Guardado |
+| doorStaffText.name | Board member | Miembro de la junta |
+| doorStaffText.pledge | Pledge | Compromiso |
+| doorStaffText.signed | Signed | Firmado |
+| doorStaffText.unsigned | Not signed | Sin firmar |
+| doorStaffText.signIn | HOEP email | Correo de HOEP |
+| doorStaffText.yes | Yes | Sí |
+| doorStaffText.no | No | No |
+| doorStaffText.access | Door access | Acceso en la entrada |
+| doorStaffText.allow | Allow | Autorizar |
+| doorStaffText.remove | Remove | Quitar |
+| doorStaffText.empty | No other board members with an active role | No hay otros miembros de la junta con un cargo activo |
+| doorStaffText.activity | What door staff did | Lo que hizo el personal de entrada |
+| doorStaffText.noActivity | Nothing yet | Todavía nada |
+| doorStaffText.when | When | Cuándo |
+| doorStaffText.who | Who | Quién |
+| doorStaffText.what | What | Qué |
+| doorStaffText.families | Families | Familias |
+| doorStaffText.more | and 2 more | y 2 más |
+| doorStaffText.failed | That didn’t work. Try again. | No funcionó. Intente de nuevo. |
+| doorStaffText.actions.DOOR_SEARCH | Searched for a family | Buscó una familia |
+| doorStaffText.actions.DOOR_FAMILY_VIEWED | Opened a family | Abrió una familia |
+| doorStaffText.actions.DOOR_LIST_VIEWED | Viewed a list | Vio una lista |
+| doorStaffText.actions.SIGNIN_SHEET_PRINTED | Opened the sign-in sheet | Abrió la hoja de llegadas |
+| doorStaffText.actions.MANUAL_CHECKIN | Checked a family in | Registró una llegada |
+| doorStaffText.actions.CHECKIN_CREATED | Checked a family in (QR) | Registró una llegada (QR) |
+| doorStaffText.actions.CHECKIN_REMOVED | Undid a check-in | Deshizo una llegada |
+| doorStaffText.actions.PATIENT_CREATED | Registered a family | Registró una familia |
+| doorStaffText.actions.REVIEW_STATUS_CHANGED | Approved at entry | Aprobada al llegar |
+| doorStaffText.actions.RSVP_CREATED | Added an RSVP | Agregó una confirmación |
+| doorStaffText.actions.RSVP_UPDATED | Changed an RSVP | Cambió una confirmación |
+| doorStaffText.actions.RSVP_REQUEST_CONFIRMED | Confirmed a request | Confirmó una solicitud |
+| doorStaffText.actions.RSVP_APPROVAL_OVERRIDDEN | Added an RSVP without an invitation | Agregó una confirmación sin invitación |
+| doorFormsText.form | Paper registration form | Formulario de registro en papel |
+| doorFormsText.addendum | Door addendum | Anexo de la entrada |
+| pendingText.title | Finish registration | Terminar registro |
+| pendingText.intro | Families door staff registered. Ask the health questions, then save. | Familias que registró el personal de entrada. Haga las preguntas de salud y guarde. |
+| pendingText.code | Ticket code | Código del boleto |
+| pendingText.open | Open | Abrir |
+| pendingText.notFound | No family with that code at this event | No hay ninguna familia con ese código en este evento |
+| pendingText.event | Event | Evento |
+| pendingText.waiting | 2 waiting | 2 en espera |
+| pendingText.empty | No families yet | Todavía no hay familias |
+| pendingText.family | Family | Familia |
+| pendingText.by | Registered by | Registrada por |
+| pendingText.arrived | Arrived | Llegó |
+| pendingText.status | Status | Estado |
+| pendingText.pending | Still pending | Pendiente |
+| pendingText.finished | Finished | Terminada |
+| pendingText.back | Back to the queue | Volver a la lista |
+| pendingText.who | Each person answers for themselves; a parent answers for a child. Others at the table may hear: offer to point instead. | Cada persona responde por sí misma; el padre o la madre responde por un menor. Otros en la mesa pueden oír: ofrezca que señale en la pantalla. |
+| pendingText.primary | Main contact | Contacto principal |
+| pendingText.child | Child (the parent answers) | Menor (responde el padre o la madre) |
+| pendingText.adult | Adult | Adulto |
+| pendingText.absent | Has not confirmed yet: their health information is not recorded here. | Todavía no ha confirmado: su información de salud no se registra aquí. |
+| pendingText.none | Nothing selected means nothing to report. | Si no marca nada, significa que no hay nada que reportar. |
+| pendingText.save | Save and mark finished | Guardar y marcar como terminada |
+| pendingText.saved | Saved | Guardado |
+| pendingText.failed | That didn’t work. Try again. | No funcionó. Intente de nuevo. |
+| doorAddendum.title | Door addendum to the confidentiality pledge | Anexo de la entrada al compromiso de confidencialidad |
+| doorAddendum.intro | This adds to the confidentiality pledge I signed. When I work an event entrance for Hemophilia Outreach of El Paso, I promise: | Este anexo se agrega al compromiso de confidencialidad que firmé. Cuando trabaje en la entrada de un evento de Hemophilia Outreach of El Paso, me comprometo a: |
+| doorAddendum.promises.0 | To keep private what I see or hear while working an event entrance, including names, contact details and who attended. | Mantener en privado lo que vea o escuche mientras trabajo en la entrada de un evento, incluidos los nombres, los datos de contacto y quién asistió. |
+| doorAddendum.promises.1 | Not to photograph, copy or take away sign-in sheets or forms, and to hand them to the President or Vice President when the event ends. | No fotografiar, copiar ni llevarme las hojas de llegadas ni los formularios, y entregarlos a la presidencia o la vicepresidencia al terminar el evento. |
+| doorAddendum.after | I keep these promises after the event and after I leave the board. HOEP keeps this signed page with my pledge. | Cumpliré estos compromisos después del evento y después de dejar la junta. HOEP conserva esta hoja firmada junto con mi compromiso. |
+| doorAddendum.printName | Name (print) | Nombre (en letra de molde) |
+| doorAddendum.signature | Signature | Firma |
+| doorAddendum.date | Date | Fecha |
+| doorAddendum.received | Received by (President or Vice President) | Recibido por (presidencia o vicepresidencia) |
+| paperFormText.title | Event registration (paper) | Registro en el evento (en papel) |
+| paperFormText.note | Use only if the website can’t be reached. Do not write any health information on this sheet. Hand it to the President or Vice President. | Use esta hoja solo si no se puede entrar al sitio web. No escriba ninguna información de salud aquí. Entréguela a la presidencia o la vicepresidencia. |
+| paperFormText.event | Event | Evento |
+| paperFormText.staffName | Filled in by (witness) | Llenado por (testigo) |
+| paperFormText.time | Date and time | Fecha y hora |
+| paperFormText.required | required | obligatorio |
+| paperFormText.first | First name | Nombre |
+| paperFormText.last | Last name | Apellido |
+| paperFormText.email | Email | Correo electrónico |
+| paperFormText.phone | Phone | Teléfono |
+| paperFormText.atLeast | At least one of email or phone. | Al menos correo electrónico o teléfono. |
+| paperFormText.canText | Can this number get text messages? | ¿Este número puede recibir mensajes de texto? |
+| paperFormText.yes | Yes | Sí |
+| paperFormText.no | No | No |
+| paperFormText.unsure | Not sure | No está seguro |
+| paperFormText.street | Mailing address (optional): street | Dirección postal (opcional): calle |
+| paperFormText.apt | Apt | Apto. |
+| paperFormText.city | City | Ciudad |
+| paperFormText.state | State | Estado |
+| paperFormText.zip | ZIP | Código postal |
+| paperFormText.language | Family’s language | Idioma de la familia |
+| paperFormText.flyers | Event flyers | Volantes de eventos |
+| paperFormText.flyerEmail | By email | Por correo electrónico |
+| paperFormText.flyerMail | By mail | Por correo postal |
+| paperFormText.flyerNone | No flyers | Sin volantes |
+| paperFormText.consents | Consent. Read each statement aloud and mark the spoken answer. | Consentimiento. Lea cada declaración en voz alta y marque la respuesta. |
+| paperFormText.agreed | Yes | Sí |
+| paperFormText.declined | No | No |
+| paperFormText.size | Number of people in the household (including this person) | Número de personas en el hogar (contando a esta persona) |
+| paperFormText.guests | Guests not listed (0 to 10) | Invitados no listados (0 a 10) |
+| paperFormText.members | Other people in the household (use a second sheet if needed) | Otras personas del hogar (use otra hoja si hace falta) |
+| paperFormText.relationship | Relationship | Parentesco |
+| paperFormText.age | Age group | Grupo de edad |
+| paperFormText.here | Adult is here and confirms in person | El adulto está presente y confirma en persona |
+| paperFormText.away | Adult is not here | El adulto no está presente |
+| paperFormText.adultEmail | Adult’s email | Correo del adulto |
+| paperFormText.entered | Entered on the website by / date | Ingresado en el sitio web por / fecha |
+| paperFormText.ticket | Ticket code given | Código de boleto entregado |
+| ticket screen (shown together) | Show this code at the HOEP table to finish your registration | Muestre este código en la mesa de HOEP para terminar su registro |
+| nav | Door | Entrada |
+| nav | Finish registration | Terminar registro |
+| nav | Door staff | Personal de entrada |
+| consent v5 sms (only change from v4) | I agree that HOEP may text me at this number about events, reminders and announcements, once HOEP starts sending texts. Message and data rates may apply. Message frequency varies. Reply STOP to stop, HELP for help. Consent is not required to take part in HOEP. | Acepto que HOEP me envíe mensajes de texto a este número sobre eventos, recordatorios y avisos, cuando HOEP empiece a enviar mensajes de texto. Pueden aplicar tarifas de mensajes y datos. La frecuencia de los mensajes varía. Responda STOP para dejar de recibirlos y HELP para obtener ayuda. No es obligatorio dar este consentimiento para participar en HOEP. |

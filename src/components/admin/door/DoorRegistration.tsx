@@ -18,10 +18,11 @@ import { isAdultGroup } from "@/lib/households/constants";
 import { DIAGNOSIS_VALUES, diagnosisLabels } from "@/lib/patients/diagnoses";
 import type { DoorDuplicate, DoorFamily } from "@/lib/door/search";
 import { doorTranslation } from "@/translation/door";
+import { staffRegisterText, ticketText } from "@/translation/doorStaff";
 
 type Lang = "en" | "es";
 type Detail = DoorFamily & { primaryName: string; options: AttendeeOption[]; guests: number };
-type Saved = { householdId: string; rsvpId: string; callList: string[]; emailed: string[] };
+type Saved = { householdId?: string; rsvpId: string; callList: string[]; emailed: string[]; code?: string | null };
 type Step = { at: "search" } | { at: "family"; family: Detail } | { at: "new" } | { at: "saved"; saved: Saved };
 
 const input = "w-full px-3 py-2.5 border border-neutral-300 rounded-lg text-base";
@@ -77,8 +78,10 @@ function OwnDiagnoses({ locale, value, onChange }: { locale: Lang; value: string
   );
 }
 
-export default function DoorRegistration({ eventId, locale, canViewPHI, addressAutocomplete }: { eventId: string; locale: Lang; canViewPHI: boolean; addressAutocomplete: boolean }) {
+export default function DoorRegistration({ eventId, locale, canViewPHI, addressAutocomplete, staff = false }: { eventId: string; locale: Lang; canViewPHI: boolean; addressAutocomplete: boolean; /** a door staff member: no health information, a ticket code at the end */ staff?: boolean }) {
   const t = doorTranslation[locale];
+  const s2 = staffRegisterText[locale];
+  const say = (code: unknown) => (code === "see_officer" ? s2.seeOfficerHold : code === "health" ? s2.healthRefused : errorText(locale, code, t.errors));
   const router = useRouter();
   const [step, setStep] = useState<Step>({ at: "search" });
   const [busy, setBusy] = useState(false);
@@ -99,7 +102,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
       setSearching(false);
       if (r.ok) setFamilies(r.data.families);
       else toast.error(errorText(locale, r.error, t.errors));
-    }, 300);
+    }, 400);
     return () => clearTimeout(h);
   }, [q, eventId, locale, t.errors]);
 
@@ -109,7 +112,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
     setBusy(true);
     const r = await call<{ family: Detail }>(`/api/admin/door/household?eventId=${eventId}&householdId=${householdId}`);
     setBusy(false);
-    if (!r.ok) { toast.error(errorText(locale, r.error, t.errors)); return; }
+    if (!r.ok) { toast.error(say(r.error)); return; }
     setSel({ ...allChecked(r.data.family.options), guests: r.data.family.guests });
     setStep({ at: "family", family: r.data.family });
     window.scrollTo(0, 0);
@@ -117,7 +120,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
   const addRsvp = async (householdId: string) => {
     setBusy(true);
     const r = await call<{ rsvpId: string }>("/api/admin/door/rsvp", { eventId, householdId, selection: sel });
-    if (!r.ok) { setBusy(false); toast.error(errorText(locale, r.error === "invalid" ? r.field : r.error, t.errors)); return; }
+    if (!r.ok) { setBusy(false); toast.error(say(r.error === "invalid" ? r.field : r.error)); return; }
     router.push(back(r.data.rsvpId));
   };
 
@@ -175,7 +178,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
   const showError = (code: string, field?: string) => {
     const address = field === "addressLine1" || field === "city" || field === "state" || field === "zip";
     setBadField(address ? field! : null);
-    setError(errorText(locale, code === "invalid" ? (address ? "address" : field) : code, t.errors));
+    setError(say(code === "invalid" ? (address ? "address" : field) : code));
   };
 
   const save = async (anyway: boolean) => {
@@ -192,11 +195,21 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
     const r = await call<Saved>("/api/admin/door/register", body);
     if (!r.ok) { setBusy(false); setMatches(null); showError(r.error, r.field); return; }
     // nothing left to do for anyone: straight back to check-in
-    if (!r.data.callList.length) { router.push(back(r.data.rsvpId)); return; }
+    // door staff always see the ticket code first
+    if (!staff && !r.data.callList.length) { router.push(back(r.data.rsvpId)); return; }
     setBusy(false);
     setStep({ at: "saved", saved: r.data });
     window.scrollTo(0, 0);
   };
+
+  // a reload or closing the tab asks first while a new family is half filled
+  const dirty = step.at === "new" && !!(firstName || lastName || email || phone || members.length);
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ""; };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
 
   const spinner = busy ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : null;
 
@@ -219,16 +232,25 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
       <div className="space-y-4">
         <div className={card}>
           <h2 className="font-display font-bold text-xl text-neutral-900">{t.savedTitle}</h2>
-          <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
-            <p className="font-semibold text-amber-900">{t.callTitle}</p>
-            <ul className="list-disc pl-5 text-neutral-900">{s.callList.map((n, i) => <li key={i}>{n}</li>)}</ul>
-            <p className="text-sm text-amber-900 mt-1">{t.callHint}</p>
-          </div>
+          {s.code && (
+            <div className="rounded-xl border-4 border-primary p-5 text-center">
+              <p className="font-display font-bold text-neutral-900 text-7xl sm:text-8xl tracking-wide whitespace-nowrap">{s.code}</p>
+              {/* Both languages on purpose: the family reads this, whatever the screen's language. */}
+              {(["en", "es"] as const).map((l) => <p key={l} className="mt-3 text-xl text-neutral-900" lang={l}>{ticketText[l]}</p>)}
+            </div>
+          )}
+          {s.callList.length > 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 p-3">
+              <p className="font-semibold text-amber-900">{staff ? s2.callTitle : t.callTitle}</p>
+              <ul className="list-disc pl-5 text-neutral-900">{s.callList.map((n, i) => <li key={i}>{n}</li>)}</ul>
+              <p className="text-sm text-amber-900 mt-1">{staff ? s2.callHint : t.callHint}</p>
+            </div>
+          )}
           {s.emailed.length > 0 && <p className="text-sm text-neutral-700">{t.emailedTitle}: {s.emailed.join(", ")}</p>}
         </div>
         <div className="flex flex-wrap gap-3">
           <Link href={back(s.rsvpId)} className={primary}>{t.goCheckin}</Link>
-          <Link href={`/admin/patients/${s.householdId}`} target="_blank" className={secondary}>{t.openRecord}</Link>
+          {s.householdId && <Link href={`/admin/patients/${s.householdId}`} target="_blank" className={secondary}>{t.openRecord}</Link>}
         </div>
       </div>
     );
@@ -277,7 +299,8 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
 
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(false); }} onChange={() => setMatches(null)}>
-      <button type="button" className="text-sm font-medium text-primary underline" onClick={() => setStep({ at: "search" })}>{t.otherSearch}</button>
+      <button type="button" className="min-h-11 text-sm font-medium text-primary underline" onClick={() => setStep({ at: "search" })}>{t.otherSearch}</button>
+      {staff && <p className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900">{s2.seeOfficerDx}</p>}
 
       <fieldset className={card}>
         <legend className="sr-only">{t.contact}</legend>
@@ -389,7 +412,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
           <button type="button" className={secondary} disabled={busy} onClick={() => void save(true)}>{spinner}{t.anyway}</button>
         </div>
       ) : (
-        <button type="submit" className={`${primary} w-full`} disabled={busy || !ready}>{spinner}{busy ? t.saving : t.save}</button>
+        <button type="submit" className={`${primary} w-full`} disabled={busy || !ready}>{spinner}{busy ? t.saving : staff ? s2.save : t.save}</button>
       )}
     </form>
   );

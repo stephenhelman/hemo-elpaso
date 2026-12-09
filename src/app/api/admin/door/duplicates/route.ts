@@ -1,15 +1,12 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/lib/permissions";
-import { doorId } from "@/lib/door/register";
-import { findPossibleDuplicates } from "@/lib/door/search";
+import { NextRequest } from "next/server";
+import { reply, requireDoorUser } from "@/lib/door/route";
+import { duplicates } from "@/lib/door/api";
 
-/** Asked before a new family is saved. A warning only: it never blocks the save. */
+export const dynamic = "force-dynamic";
+
+/** Access and the shape of the answer: lib/door/api.ts. POST so names and numbers never sit in a URL. */
 export async function POST(req: NextRequest) {
-  // door registration creates households AND enters RSVPs: both permissions (President and VP by default)
-  const events = await requirePermission("canTargetEvents");
-  if (events.error) return events.error;
-  const { error } = await requirePermission("canManageUsers");
+  const { admin, error } = await requireDoorUser();
   if (error) return error;
-  const body = await req.json().catch(() => ({}));
-  return NextResponse.json({ matches: await findPossibleDuplicates(doorId(body.eventId), body) });
+  return reply(await duplicates(admin, await req.json().catch(() => ({}))));
 }

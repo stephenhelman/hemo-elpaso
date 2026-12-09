@@ -270,9 +270,12 @@ test("the production build runs the placeholder check with the toggles", () => {
 import { CONSENT_TEXT_VERSION, consentText, consentTextVersions, eventNotices } from "../src/content/consent";
 
 test("consent v3: version, replaced media text, new sms/newsletter/verification, EN and ES", () => {
-  assert.equal(CONSENT_TEXT_VERSION, "v4");
-  assert.equal(consentText, consentTextVersions.v4);
+  assert.equal(CONSENT_TEXT_VERSION, "v5");
+  assert.equal(consentText, consentTextVersions.v5);
   assert.equal(consentTextVersions.v3.media.en, consentText.media.en, "v4 changes nothing but the new guardian text");
+  // v5 corrects the texting statement only: sign-in codes go by email
+  assert.deepEqual(Object.keys(consentTextVersions.v4).filter((k) => JSON.stringify(consentTextVersions.v4[k as "sms"]) !== JSON.stringify(consentTextVersions.v5[k as "sms"])), ["sms"]);
+  assert.ok(!/sign-in codes/.test(consentText.sms.en) && !/iniciar sesión/.test(consentText.sms.es));
   assert.ok(consentText.member_guardian_attestation.en.length > 10 && consentText.member_guardian_attestation.es.length > 10);
   assert.match(consentText.media.en, /recordings and live streams/);
   assert.match(consentText.sms.en, /Reply STOP to stop, HELP for help/);
