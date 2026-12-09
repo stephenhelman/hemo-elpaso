@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { AuditAction } from "@prisma/client";
+import { audit } from "@/lib/audit";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getAdminWithPermissions } from "@/lib/permissions";
@@ -19,6 +21,13 @@ export default async function AdminPatientsPage() {
   // Filters are applied client-side (no query strings: a diagnosis filter in a
   // URL would put PHI in URLs/logs). Diagnoses are only sent to users who may see them.
   const patients = await listPatients({});
+  // Showing the list with diagnoses is audit-logged (field names and a count only).
+  if (canPHI && patients.length > 0) {
+    await audit({
+      actorType: "board", actorPatientId: admin.id, action: AuditAction.PATIENT_VIEWED, resourceType: "PatientList",
+      details: "Patient list viewed with diagnoses", changes: { fields: ["statedDiagnoses"], count: patients.length },
+    });
+  }
   const rows: PatientRow[] = patients.map((p) => ({
     id: p.id,
     name: `${p.contactProfile?.firstName ?? ""} ${p.contactProfile?.lastName ?? ""}`.trim() || "—",

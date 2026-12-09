@@ -48,6 +48,8 @@ import { CLIENT_REPORT_LIMIT } from "../src/lib/flyers/client-report";
 import { RATE_LIMIT_PREFIX } from "../src/lib/rate-limit";
 import { readR2Config } from "../src/lib/r2-config";
 import { restoreFlag, saveFlag, setFlag } from "./_phone-flag";
+import { assertIdsOnly } from "../src/lib/audit";
+import { DIAGNOSIS_VALUES } from "../src/lib/patients/diagnoses";
 
 const require_ = createRequire(join(process.cwd(), "package.json"));
 // jose is the Auth0 SDK's own dependency (the session cookie is a JWE made with it)
@@ -189,6 +191,38 @@ test("production build: /admin/patients/[id] renders for a household with a lega
     notBroken(html, "patients/[id] (no structured address)");
     assert.ok(html.includes(name));
   }
+});
+
+test("production build: the patients list and an event's invitations page log a view that shows diagnoses", async () => {
+  const event = await prisma.event.create({ data: { slug: `${tag}-dxview`, titleEn: "View log", titleEs: "Registro", eventDate: new Date(Date.now() + 7 * 86400_000), location: "x", status: "draft" } });
+  events.push(event.id);
+  await prisma.invitation.create({ data: { eventId: event.id, patientId: houseId, tokenHash: `${tag}-dxview` } });
+  const me = (await prisma.patient.findFirstOrThrow({ where: { email: `${tag}.president@${domain}` } })).id;
+  const views = (resourceType: string) => prisma.auditLog.findMany({ where: { patientId: me, action: "PATIENT_VIEWED", resourceType }, orderBy: { createdAt: "desc" } });
+  const before = (await views("PatientList")).length;
+
+  assert.equal((await get("/admin/patients", president)).status, 200);
+  const list = await views("PatientList");
+  assert.equal(list.length, before + 1);
+  assert.deepEqual((list[0].changes as { fields: string[] }).fields, ["statedDiagnoses"]);
+
+  assert.equal((await get(`/admin/events/${event.id}/invitations`, president)).status, 200);
+  const invited = (await views("Event")).filter((a) => a.resourceId === event.id);
+  assert.equal(invited.length, 1);
+  assert.deepEqual(invited[0].changes, { eventId: event.id, fields: ["statedDiagnoses"], count: 1 });
+
+  for (const row of [list[0], invited[0]]) assert.ok(!/hemophilia|von_willebrand/i.test(`${row.details} ${JSON.stringify(row.changes)}`), "no diagnosis in the log");
+  await prisma.auditLog.deleteMany({ where: { id: { in: [list[0].id, invited[0].id] } } });
+});
+
+test("audit rows refuse diagnosis values, and still take the ordinary word and code \"other\"", () => {
+  for (const value of DIAGNOSIS_VALUES.filter((v) => v !== "other")) {
+    assert.throws(() => assertIdsOnly({ details: `Set to ${value}` }), /diagnosis/, value);
+    assert.throws(() => assertIdsOnly({ changes: { values: [value.toUpperCase()] } }), /diagnosis/, value);
+    assert.throws(() => assertIdsOnly({ changes: { counts: { [value]: 1 } } }), /diagnosis/, value);
+  }
+  assert.throws(() => assertIdsOnly({ changes: { diagnoses: ["other"] } }), /diagnosis/);
+  assert.doesNotThrow(() => assertIdsOnly({ details: "Pair marked not a duplicate of the other record", changes: { reason: "other", relationship: "other", fields: ["diagnoses", "statedDiagnoses"] } }));
 });
 
 test("production build: /admin/patients/new renders (it used the same client-module helper)", async () => {

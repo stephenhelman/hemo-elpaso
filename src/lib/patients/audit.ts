@@ -1,5 +1,6 @@
 import { AuditAction } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { auditData } from "@/lib/audit";
 
 /**
  * Audit entries for patient admin actions. `details` must never contain
@@ -12,13 +13,13 @@ export async function auditPatient(
   details: string,
 ) {
   await prisma.auditLog.create({
-    data: {
-      patientId: adminId, // the acting board user (existing convention)
+    data: auditData({
       actorType: "board",
+      actorPatientId: adminId, // the acting board user
       action,
       resourceType: "Patient",
       resourceId: patientId,
       details,
-    },
+    }),
   });
 }

@@ -1,5 +1,6 @@
 import { AuditAction, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
+import { DIAGNOSIS_VALUES } from "@/lib/patients/diagnoses";
 
 /**
  * Who acted. Every NEW audit write sets this; old rows are NULL ("unclassified", deliberately not backfilled to
@@ -29,13 +30,27 @@ export interface AuditInput {
 /** Audit values: ids, codes, counts and lists/maps of those. Never names, emails, phone numbers or diagnoses. */
 export type AuditValue = string | number | boolean | null | AuditValue[] | { [key: string]: AuditValue };
 
+// "other" is also an ordinary word and reason code (a general call reason, a relationship), so it is refused only where
+// the key says the value is a diagnosis. The rest mean nothing else here and are refused anywhere, in any case.
+const SLUGS = DIAGNOSIS_VALUES.filter((v) => v !== "other");
+const SLUG_WORD = new RegExp(`(?<![a-z0-9_])(${SLUGS.join("|")})(?![a-z0-9_])`, "i");
+
+function holdsDiagnosis(value: unknown, underDiagnosisKey = false): boolean {
+  if (typeof value === "string") return SLUG_WORD.test(value) || (underDiagnosisKey && value.toLowerCase() === "other");
+  if (Array.isArray(value)) return value.some((v) => holdsDiagnosis(v, underDiagnosisKey));
+  if (!value || typeof value !== "object") return false;
+  return Object.entries(value).some(([k, v]) => SLUG_WORD.test(k) || holdsDiagnosis(v, underDiagnosisKey || /diagnos/i.test(k)));
+}
+
 /**
  * The audit log holds ids only: no names, emails, phone numbers or diagnoses (Privacy Policy, CLAUDE.md rule 4).
- * Throws on anything that looks like an email address so a careless caller fails in development, not in production data.
+ * Throws on anything that looks like an email address or is a diagnosis value, so a careless caller fails in
+ * development, not in production data. The error never repeats the value.
  */
 export function assertIdsOnly(input: Pick<AuditInput, "details" | "changes">) {
   const text = `${input.details ?? ""} ${JSON.stringify(input.changes ?? {})}`;
   if (/[^\s@]+@[^\s@]+\.[^\s@]+/.test(text)) throw new Error("audit: details/changes must not contain an email address");
+  if (holdsDiagnosis(input.details) || holdsDiagnosis(input.changes)) throw new Error("audit: details/changes must not contain a diagnosis");
 }
 
 export function auditData(input: AuditInput): Prisma.AuditLogUncheckedCreateInput {
