@@ -137,6 +137,20 @@ These tables/columns still exist (migrations are additive-only, rule 1) and may 
 
 ---
 
+### 1k. Sign-in gate (family email codes) — `feat/signin-gate`
+
+Both tables hold **keyed hashes** (HMAC-SHA256 with `SIGNIN_HMAC_KEY`) of the email and the network address. A keyed hash of an
+address is **pseudonymous personal data**, not anonymous: whoever holds the key can test a guess, and the policy says so ("scrambled version").
+Neither table ever holds the code or a readable address.
+
+| Data | Where | Purpose | Kept |
+| --- | --- | --- | --- |
+| `signin_passes`: emailHmac, lang, ipHash, sendsLeft, expiresAt | Neon (`prisma/schema.prisma`), written by `POST /api/signin/pass` after Turnstile passes | Proof the person passed the check; lets the Auth0 email gate send up to 3 codes to an address we don't know yet | 15 minutes (`expiresAt`); cleared as passes are issued and by the daily job |
+| `signin_code_events`: emailHmac, ipHash, outcome (sent, sent_pass, pass_issued, unknown, limited, capped, honeypot, captcha_failed, send_failed, would_* in observe mode), time | Neon, written by `/api/signin/pass` and `/api/internal/signin-email` | Caps, per-address limits, abuse review, the "no codes sent" alert | 30 days (`purgeSigninRecords`, daily retention job) |
+| The address typed on `/sign-in` | Encrypted (`SIGNIN_COOKIE_KEY`, AES-256-GCM) httpOnly cookie, see section 5 | Pre-fills Auth0's code screen (`login_hint`) | 10 minutes; cleared by `/api/auth/login` |
+
+The code email itself goes through `sendLoggedEmail` (kind `SIGNIN_CODE`, sender `signin@`): the `EmailLog` row holds no recipient or subject (1 year).
+
 ## 2. Where each piece is stored and who can access it
 
 ### 2a. Storage map
@@ -177,6 +191,7 @@ These tables/columns still exist (migrations are additive-only, rule 1) and may 
 | Legacy uploads (diagnosis letters, assistance documents, receipts, tax PDFs, minutes) | R2 | Left in place by the cuts |
 | Board and public-site content | **Sanity** (private dataset `production`, project `ed5kyl4v`) | Read by the server with a Viewer token; edited in the embedded Studio at `/admin/studio` |
 | Board and family logins | **Auth0** tenant + `user_identities` | |
+| Sign-in pass records and sign-in code request log | **Neon** (`signin_passes`, `signin_code_events`) | Keyed hashes only (section 1k) |
 | Sent email copies | **Resend** | Full body and recipient |
 | Request logs, page-view analytics | **Vercel** | |
 | Language preference | `locale` cookie in the visitor's browser; `patients.preferredLanguage` in Neon | |
@@ -212,11 +227,11 @@ Everyone outside the board has **no account and no access**. Patients and househ
 | **Vercel** (hosting) | Every request: visitor IP, user agent, full URL **including tokens in `/rsvp/<token>`, `/confirm/<token>`, `/api/checkin-qr/<token>` and `/api/unsubscribe?token=`**. All form submissions pass through its serverless functions. Environment secrets | Runs the site and the two daily cron jobs (`vercel.json`) | Log retention depends on plan (verify). No log drain configured in the repo |
 | **Vercel Web Analytics** | Address (origin and path) of listed public pages, country, device, browser, OS, route pattern, referring address from other sites. Counted actions (fixed values only) while switched on; off by default | Page-view counts for public pages | A fixed list of pages, applied in the browser before sending (`docs/overhaul/ANALYTICS.md`); personal links, `/portal`, admin and API are never reported (confirm-link and family-page addresses were reported before `fix/analytics-token-urls`). Vercel documents no cookies (re-check, as `ANALYTICS.md` says) |
 | **Neon** (Postgres) | The entire database, including diagnoses | Primary data store | Production endpoint recorded in `scripts/db-endpoints.json`. Region, backup/PITR window not in the repo |
-| **Resend** (email) | Recipient address, sender, subject and full HTML of every email: first names, event title/date/time/location/description, links containing tokens, QR image URL. Contact form: sender's name, email, phone, message | Sends every email in section 6 | Domain region `us-east-1` (CUTOVER.md). Resend keeps its own log of sent email; retention and open/click tracking are dashboard settings (verify) |
+| **Resend** (email) | Recipient address, sender, subject and full HTML of every email: first names, event title/date/time/location/description, links containing tokens, QR image URL. Contact form: sender's name, email, phone, message | Sends every email in section 6, **and now the sign-in codes**: our site sends them (from `signin@`), Auth0 only hands the code to our endpoint (Custom Email Provider Action). The code and the address are in Resend's sent-email log like any other email | Domain region `us-east-1` (CUTOVER.md). Resend keeps its own log of sent email; retention and open/click tracking are dashboard settings (verify) |
 | **Cloudflare R2** | Event photos (originals briefly, then processed copies), flyers, legacy documents. Visitors' browsers load public photos directly from R2 | File storage | Board browsers upload originals straight to R2 with presigned URLs and read unapproved photos with presigned URLs. Development and previews use a separate bucket |
-| **Cloudflare Turnstile** | Visitor browser → Cloudflare (script + challenge) on `/contact`, `/register-info` and the public RSVP form. Server → Cloudflare: secret + token only (no visitor IP is forwarded: `src/lib/turnstile.ts`) | Bot protection | May set its own browser storage (verify) |
+| **Cloudflare Turnstile** | Visitor browser → Cloudflare (script + challenge) on `/contact`, `/register-info` and the public RSVP form. Server → Cloudflare: secret + token only (no visitor IP is forwarded: `src/lib/turnstile.ts`) | Bot protection. Also on `/sign-in`: a passed check is recorded for 15 minutes against a keyed hash of the email (section 1k) | May set its own browser storage (verify) |
 | **Sanity** | Public-site content, incl. board/officer names, photos, bios. Board editors' Sanity logins. No patient data | CMS for About, Home, Resources, etc. | Dataset is private. **Anyone with Sanity project access can read every document, including ones hidden with "Show on site" off** |
-| **Auth0** | Board members' login identity (email, name, subject id, login events, IP). Also **anyone who clicks the login button**, because Auth0 can create a user record for any social login before the app rejects them | Board-only login | Connections per `.claude/stack.md`: Google, Apple, Facebook. The Post-Login Action (`docs/overhaul/auth0-post-login-action.js`) only denies unverified emails; there is no allow-list. Production social connections: `docs/overhaul/AUTH0_PRODUCTION.md` |
+| **Auth0** | Board members' login identity (email, name, subject id, login events, IP). Also **anyone who clicks the login button**, because Auth0 can create a user record for any social login before the app rejects them | Board login and family login. Auth0 generates the one-time code and passes it, with the address, to our endpoint (`/api/internal/signin-email`) through a Custom Email Provider Action; it no longer sends the code itself. The Action logs nothing (fixed reasons only) | Connections per `.claude/stack.md`: Google, Apple, Facebook. The Post-Login Action (`docs/overhaul/auth0-post-login-action.js`) only denies unverified emails; there is no allow-list. Production social connections: `docs/overhaul/AUTH0_PRODUCTION.md` |
 | **Google Places** (Maps JS API) | As someone types their address, the text is sent to Google with their IP and the site's API key. Loaded on the **public** `/register-info` and public RSVP form, and on the admin patient/event forms (`src/components/form/PlacesAutocompleteInput.tsx:99`) | Address autocomplete | Only if `NEXT_PUBLIC_GOOGLE_PLACES_API_KEY` is set; without the key the field is a plain input. No consent gate before the script loads |
 | **Google Maps embed** | Visitor IP/browser to Google when `/contact` loads (iframe: `src/components/contact/ContactMap.tsx:26`, `src/components/sanity/ContactParts.tsx:92`) | Map on the contact page | No consent gate. May set Google cookies (verify) |
 | **DeepL** | Text typed into event title/description/recap fields (up to 5,000 characters) when the board clicks Translate (`src/lib/translate.ts`, `src/app/api/translate/route.ts`) | EN↔ES translation | Not patient data unless a board member types it. Plan (Free vs Pro) decides whether DeepL keeps the text: verify |
@@ -289,6 +304,7 @@ Consent withdrawal: a board member can edit consents on the patient page (adds a
 | `locale` (`en`/`es`) | Client: `src/context/LanguageContext.tsx:58,68,86` (js-cookie), on first visit it writes `en` if none exists, and on every language switch. Server: `src/middleware.ts:25` (when a link has `?lang=`), `/api/user/set-locale` (board sessions) | Remembers display language | 365 days, path `/`, SameSite=Lax; `Secure` when set by the server in production; **not** HttpOnly | **No.** First-party, functional. Set for every visitor even if they never touch the language switch |
 | Auth0 session cookie (SDK default name, `appSession`; name not configured in the repo) and short-lived login-transaction cookies | `@auth0/nextjs-auth0` | Keeps a **board member** signed in | Session | No. Board only; never set for ordinary visitors unless they click login |
 | Auth0 tenant cookies (on Auth0's domain) | Auth0 | Single sign-on | Per Auth0 | Verify |
+| `hoep_signin_hint` | `src/app/api/signin/pass/route.ts` (set), `src/app/api/auth/[auth0]/route.ts` (read and cleared) | Carries the email typed on `/sign-in` to the login redirect, encrypted, httpOnly, SameSite=Lax, path `/api/auth/login` | 10 minutes, or until used | No. Strictly needed for the sign-in the person asked for |
 | Sanity Studio browser storage | Sanity (`/admin/studio`) | Studio login/state | Per Sanity | Board only |
 | Third-party browser storage possible from embeds | Cloudflare Turnstile (`/contact`, `/register-info`), Google Maps iframe (`/contact`), Google Places script (`/register-info`, admin forms) | Bot check; map; autocomplete | Unknown | **Not verified.** Open DevTools → Application on the production site |
 

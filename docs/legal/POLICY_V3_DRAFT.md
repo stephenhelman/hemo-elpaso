@@ -110,6 +110,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
 
 **When you sign in to your family page.** {STATUS:family_portal} You sign in with Google, Apple, Facebook, or a one-time code we email to you. The service (or the code email) gives us your email address, and we use it to find your household. We keep a record of which sign-in is linked to your household. If we can’t find your household, we keep that sign-in record for up to 30 days so the board can help you. We never receive your password for those services. If you sign in with Google or another account provider, that company may learn that you used HOEP’s site. You can use an email code instead. A cookie keeps you signed in. Each adult in a household who has confirmed their own details can sign in with the email they confirmed with. Each adult manages their own consents and information, and parents and guardians manage their children’s information. No one sees another adult’s consents or health information.
 
+**Security check on the sign-in page.** Before we send a sign-in code, we ask you to pass a Cloudflare Turnstile check. Cloudflare receives your device and network information to tell people from automated programs. We keep a record that you passed, for 15 minutes, tied to a scrambled version of your email address rather than the address itself.
+
+**Sign-in code requests.** To stop misuse, we log each request for a sign-in code: a scrambled version of your email and network address, the result (sent, not sent or limited) and the time. We keep it 30 days. It never contains the code or your readable email address.
+
 **Text messages.** {STATUS:sms} If you opt in, your mobile number and whether you agreed to texts. Texts include event reminders and announcements. Sign-in codes are sent by email, not by text. Reply STOP at any time.
 
 **Who can see it** (added, its own paragraph):
@@ -148,6 +152,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
 
 **Cuando inicia sesión en su página familiar.** {STATUS:family_portal} Usted inicia sesión con Google, Apple, Facebook, o con un código de un solo uso que le enviamos por correo. El servicio (o el correo con el código) nos da su dirección de correo, y la usamos para encontrar su hogar. Guardamos un registro de qué inicio de sesión está vinculado a su hogar. Si no encontramos su hogar, conservamos ese registro hasta 30 días para que la junta pueda ayudarle. Nunca recibimos su contraseña de esos servicios. Si inicia sesión con Google u otro proveedor de cuentas, esa empresa puede saber que usó el sitio de HOEP. Puede usar un código por correo electrónico en su lugar. Una cookie mantiene su sesión abierta. Cada adulto de un hogar que haya confirmado sus propios datos puede iniciar sesión con el correo con el que confirmó. Cada adulto administra sus propios consentimientos e información, y los padres y tutores administran la información de sus hijos. Nadie ve los consentimientos ni la información de salud de otro adulto.
 
+**Verificación de seguridad en la página de inicio de sesión.** Antes de enviar un código, le pedimos pasar una verificación de Cloudflare Turnstile. Cloudflare recibe información de su dispositivo y red para distinguir a las personas de los programas automáticos. Guardamos 15 minutos un registro de que la pasó, asociado a una versión codificada de su correo, no al correo mismo.
+
+**Solicitudes de código.** Para evitar abusos, registramos cada solicitud de código: una versión codificada de su correo y de su dirección de red, el resultado (enviado, no enviado o limitado) y la hora. Lo guardamos 30 días. Nunca contiene el código ni su correo legible.
+
 **Mensajes de texto.** {STATUS:sms} Si usted acepta, su número de celular y si aceptó recibir mensajes. Los mensajes incluyen recordatorios de eventos y avisos. Los códigos para iniciar sesión se envían por correo electrónico, no por mensaje de texto. Responda STOP en cualquier momento para dejar de recibirlos.
 
 **Quién puede verla** (agregado, en su propio párrafo):
@@ -165,3 +173,10 @@ These go beyond the audit's draft, so that the policy says what the code does:
 | Registros de llamadas (quién llamó, cuándo y el resultado; en nuestra línea, número y duración), incluidas las anotadas a mano, y la hora y duración de un mensaje de voz borrado, y la opción del menú y el idioma en que se dejó | 1 año |
 | Registros del límite de llamadas {STATUS:phone_system} | Código protegido con clave de su número: hasta 2 días. Identificador, conteo y hora: 1 año |
 | Compromisos de confidencialidad firmados por miembros de la junta (nombre, correo de HOEP, versión del compromiso y fechas) | Se conservan durante 7 años después de que la persona deje la junta, incluso si pide que eliminemos su registro |
+
+## Retention rows added with the sign-in gate (feat/signin-gate)
+
+| EN | ES |
+| --- | --- |
+| Sign-in pass records: 15 minutes | Registros de pase de inicio de sesión: 15 minutos |
+| Sign-in code request log: 30 days | Registro de solicitudes de código de inicio de sesión: 30 días |

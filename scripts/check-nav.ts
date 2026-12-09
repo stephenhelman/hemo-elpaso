@@ -67,7 +67,7 @@ test("signed out: the label is just Login / Iniciar sesión whatever the toggle;
   assert.equal(signInLabel("en"), "Login");
   assert.equal(signInLabel("es"), "Iniciar sesión");
   assert.equal(signInHref(false), "/api/auth/login?returnTo=/admin");
-  assert.equal(signInHref(true), "/api/auth/login?returnTo=/portal");
+  assert.equal(signInHref(true), "/sign-in?returnTo=%2Fportal", "families: our own sign-in page, not Auth0's");
 });
 test("signed out: desktop button is hidden below lg; the mobile one is hidden at lg and up (never both on screen)", () => {
   const d = renderToStaticMarkup(h(SignInLink, { lang: "en", familyPortal: false, variant: "desktop" }));
@@ -75,7 +75,7 @@ test("signed out: desktop button is hidden below lg; the mobile one is hidden at
   assert.ok(/class="hidden lg:inline-flex /.test(d) && d.includes(">Login<") && d.includes('href="/api/auth/login?returnTo=/admin"'));
   assert.ok(/class="lg:hidden /.test(m) && m.includes(">Login<"));
   const on = renderToStaticMarkup(h(SignInLink, { lang: "es", familyPortal: true, variant: "desktop" }));
-  assert.ok(on.includes("Iniciar sesión") && on.includes("returnTo=/portal"));
+  assert.ok(on.includes("Iniciar sesión") && on.includes('href="/sign-in?returnTo=%2Fportal"'));
   assert.ok(renderToStaticMarkup(h(SignInLink, { lang: "en", familyPortal: true, variant: "desktop" })).includes(">Login<"));
 });
 

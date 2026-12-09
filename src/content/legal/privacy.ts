@@ -87,6 +87,14 @@ export const privacy: LegalDoc = {
       },
       {
         t: "p",
+        text: "**Security check on the sign-in page.** Before we send a sign-in code, we ask you to pass a Cloudflare Turnstile check. Cloudflare receives your device and network information to tell people from automated programs. We keep a record that you passed, for 15 minutes, tied to a scrambled version of your email address rather than the address itself.",
+      },
+      {
+        t: "p",
+        text: "**Sign-in code requests.** To stop misuse, we log each request for a sign-in code: a scrambled version of your email and network address, the result (sent, not sent or limited) and the time. We keep it 30 days. It never contains the code or your readable email address.",
+      },
+      {
+        t: "p",
         text: "**When you verify a diagnosis (optional).** {STATUS:verification} You can upload a letter from a health care provider confirming a bleeding disorder for you or a child in your household. Only the President and Vice President can open it. We delete the file as soon as it’s reviewed and keep only the result: which diagnosis was confirmed, the date, and who reviewed it.",
       },
       {
@@ -216,6 +224,8 @@ export const privacy: LegalDoc = {
           ["Sign-in sessions {STATUS:family_portal}", "Up to 7 days, and you’re signed out after 24 hours of inactivity"],
           ["Linked sign-ins {STATUS:family_portal}", "Which Google, Apple, Facebook or emailed-code sign-in is linked to your household: while your household record exists"],
           ["Sign-ins we couldn’t match to a household {STATUS:family_portal}", "30 days after last use, then deleted"],
+          ["Sign-in pass records", "15 minutes"],
+          ["Sign-in code request log", "30 days"],
           ["Merged duplicate records", "If we merge duplicate records, we keep an empty placeholder for up to 12 months, and the other email address only to recognize your sign-in."],
           ["Assistance records {STATUS:assistance}", "{ASSISTANCE_RETENTION}"],
           ["Donation records {STATUS:donations}", "As required for tax receipts"],
@@ -312,6 +322,14 @@ export const privacy: LegalDoc = {
       {
         t: "p",
         text: "**Cuando inicia sesión en su página familiar.** {STATUS:family_portal} Usted inicia sesión con Google, Apple, Facebook, o con un código de un solo uso que le enviamos por correo. El servicio (o el correo con el código) nos da su dirección de correo, y la usamos para encontrar su hogar. Guardamos un registro de qué inicio de sesión está vinculado a su hogar. Si no encontramos su hogar, conservamos ese registro hasta 30 días para que la junta pueda ayudarle. Nunca recibimos su contraseña de esos servicios. Si inicia sesión con Google u otro proveedor de cuentas, esa empresa puede saber que usó el sitio de HOEP. Puede usar un código por correo electrónico en su lugar. Una cookie mantiene su sesión abierta. Cada adulto de un hogar que haya confirmado sus propios datos puede iniciar sesión con el correo con el que confirmó. Cada adulto administra sus propios consentimientos e información, y los padres y tutores administran la información de sus hijos. Nadie ve los consentimientos ni la información de salud de otro adulto.",
+      },
+      {
+        t: "p",
+        text: "**Verificación de seguridad en la página de inicio de sesión.** Antes de enviar un código, le pedimos pasar una verificación de Cloudflare Turnstile. Cloudflare recibe información de su dispositivo y red para distinguir a las personas de los programas automáticos. Guardamos 15 minutos un registro de que la pasó, asociado a una versión codificada de su correo, no al correo mismo.",
+      },
+      {
+        t: "p",
+        text: "**Solicitudes de código.** Para evitar abusos, registramos cada solicitud de código: una versión codificada de su correo y de su dirección de red, el resultado (enviado, no enviado o limitado) y la hora. Lo guardamos 30 días. Nunca contiene el código ni su correo legible.",
       },
       {
         t: "p",
@@ -444,6 +462,8 @@ export const privacy: LegalDoc = {
           ["Sesiones de inicio de sesión {STATUS:family_portal}", "Hasta 7 días, y se cierra su sesión tras 24 horas de inactividad"],
           ["Inicios de sesión vinculados {STATUS:family_portal}", "Qué inicio de sesión de Google, Apple, Facebook o con código por correo está vinculado a su hogar: mientras exista el registro de su hogar"],
           ["Inicios de sesión que no pudimos asociar a un hogar {STATUS:family_portal}", "30 días después del último uso, y luego se borran"],
+          ["Registros de pase de inicio de sesión", "15 minutos"],
+          ["Registro de solicitudes de código de inicio de sesión", "30 días"],
           ["Registros duplicados fusionados", "Si fusionamos registros duplicados, conservamos un registro vacío hasta 12 meses, y el otro correo electrónico solo para reconocer su inicio de sesión."],
           ["Registros de ayuda financiera {STATUS:assistance}", "{ASSISTANCE_RETENTION}"],
           ["Registros de donaciones {STATUS:donations}", "Lo que exijan los recibos para impuestos"],

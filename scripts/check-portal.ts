@@ -228,3 +228,17 @@ test("policy text: Google, Apple, Facebook or an emailed one-time CODE; no sign-
   assert.ok(all.includes("You sign in with Google, Apple, Facebook, or a one-time code we email to you") && all.includes("Usted inicia sesión con Google, Apple, Facebook, o con un código de un solo uso que le enviamos por correo"));
   assert.ok(all.includes("Your sign-in is personal") && all.includes("Su inicio de sesión es personal"));
 });
+
+// ── Every family entry point goes to /sign-in (feat/signin-gate); only the board's door still goes straight to Auth0 ──
+test("family entry points route to /sign-in; the board branch is unchanged", () => {
+  const read = (f: string) => readFileSync(f, "utf8");
+  assert.ok(read("src/app/(public)/portal/page.tsx").includes('redirect("/sign-in?returnTo=%2Fportal")'), "/portal when signed out");
+  assert.ok(!read("src/app/(public)/portal/page.tsx").includes("/api/auth/login"));
+  const mw = read("src/middleware.ts");
+  assert.ok(mw.includes('isPortal ? "/sign-in" : "/api/auth/login"'), "middleware: portal -> /sign-in, admin -> Auth0");
+  assert.ok(read("src/lib/auth0-switch.ts").includes("/sign-in?returnTo="), "'sign in with a different account'");
+  assert.ok(!/api\/auth\/login\?returnTo=\$\{/.test(read("src/lib/auth0-switch.ts")));
+  assert.ok(read("src/lib/nav/account.ts").includes('"/sign-in?returnTo=%2Fportal"'), "header Login");
+  assert.ok(read("src/app/admin/layout.tsx").includes('redirect("/api/auth/login?returnTo=/admin/dashboard")'), "board layout untouched");
+  for (const f of ["src/app/(public)/no-household/page.tsx", "src/app/(public)/access-denied/page.tsx"]) assert.ok(read(f).includes("switchAccountHref"), f);
+});

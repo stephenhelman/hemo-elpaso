@@ -23,6 +23,7 @@ import EventInvitation from "../src/messages/EventInvitation";
 import EventPublished from "../src/messages/EventPublished";
 import MemberConfirmation from "../src/messages/MemberConfirmation";
 import RegistrationInfoConfirmation from "../src/messages/RegistrationInfoConfirmation";
+import SigninCodeEmail from "../src/messages/SigninCodeEmail";
 import RsvpAccessLinkEmail from "../src/messages/RsvpAccessLinkEmail";
 import RsvpEmail from "../src/messages/RsvpEmail";
 import RsvpRequestEmail from "../src/messages/RsvpRequestEmail";
@@ -48,6 +49,7 @@ const CASES: Case[] = [
   ...one("EventPublished", EventPublished, { patientName: "A", ...ev, description: "d", eventSlug: "x" }),
   ...both("MemberConfirmation", MemberConfirmation, { firstName: "A", primaryFirstName: "B", confirmUrl: url }),
   ...both("RegistrationInfoConfirmation", RegistrationInfoConfirmation, { firstName: "A", reviewing: true }),
+  ...both("SigninCodeEmail", SigninCodeEmail, { code: "123456" }),
   ...both("RsvpAccessLinkEmail", RsvpAccessLinkEmail, { firstName: "A", ...ev, rsvpUrl: url }),
   ...(["confirmation", "reminder", "cancelled"] as const).flatMap((kind) => both("RsvpEmail", RsvpEmail, { kind, firstName: "A", ...ev, partySize: 2, rsvpUrl: url, qrUrl: url })),
   ...(["received", "waitlisted", "declined", "virtual", "virtual_reminder"] as const).flatMap((kind) =>

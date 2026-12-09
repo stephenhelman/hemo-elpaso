@@ -56,7 +56,8 @@ export async function middleware(req: NextRequest) {
       logRefusedFlyer(401);
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
-    const login = new URL("/api/auth/login", req.url);
+    // Families go to our own sign-in page (Turnstile, email code); the board's /admin door is unchanged.
+    const login = new URL(isPortal ? "/sign-in" : "/api/auth/login", req.url);
     login.searchParams.set("returnTo", pathname + search);
     return NextResponse.redirect(login);
   }

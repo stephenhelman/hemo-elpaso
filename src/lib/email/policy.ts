@@ -18,6 +18,7 @@ export const ESSENTIAL_EMAIL_KINDS: ReadonlySet<CodeEmailKind> = new Set<CodeEma
   "RSVP_CANCELLATION",
   "RSVP_CONFIRMED_VIRTUAL", // the virtual versions of the confirmation and the reminder
   "RSVP_REMINDER_VIRTUAL",
+  "SIGNIN_CODE", // a code someone asked for to sign in: never held back by a withdrawn contact consent
 ]);
 
 export const isEssentialEmail = (kind: CodeEmailKind) => ESSENTIAL_EMAIL_KINDS.has(kind);

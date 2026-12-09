@@ -10,7 +10,7 @@ Auth0 only signs people in. It has **no allow-list**. The database decides who t
 
 Auth0 pre-fills Google and Facebook with **Auth0 development keys** so you can try them. They are shared, rate-limited, show Auth0's name on the consent screen, and **must not be used in production**: they do not return what a real app gets, and Auth0 flags them in the dashboard ("This connection is using Auth0 development keys"). Apple has no dev keys at all. Create your own client for each provider and paste them into Auth0 under **Authentication > Social**.
 
-Every connection below must be **enabled for the application** (connection > Applications tab) and the dashboard must show no "development keys" warning. Do **not** enable the Database connection for this application, or turn off its sign-ups (**Authentication > Database > Disable Sign Ups**), and do not enable passwordless.
+Every connection below must be **enabled for the application** (connection > Applications tab) and the dashboard must show no "development keys" warning. Do **not** enable the Database connection for this application, or turn off its sign-ups (**Authentication > Database > Disable Sign Ups**). The **passwordless email connection (`email`) is live**: it is how families without a Gmail sign in, and its codes are now gated by our site (section 9). Enable it for the application and keep it on.
 
 Callback URL for all three providers (Auth0's, not the site's): `https://<AUTH0 CUSTOM DOMAIN OR TENANT>.auth0.com/login/callback`. Use a custom domain (`login.hemoelpaso.org`) if you have one; the providers show that name to families.
 
@@ -54,9 +54,9 @@ Two audiences use Google: families (any Gmail) and the board (Workspace). One cl
 ## 6. Application settings (one Regular Web App)
 
 - Allowed Callback URLs: `https://hemoelpaso.org/api/auth/callback` (keep the preview/dev URLs you use).
-- Allowed Logout URLs: `https://hemoelpaso.org`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fportal&prompt=login`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fadmin&prompt=login` (the "Sign in with a different account" links).
+- Allowed Logout URLs: `https://hemoelpaso.org`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fportal&prompt=login`, `https://hemoelpaso.org/api/auth/login?returnTo=%2Fadmin&prompt=login` (the board's "Sign in with a different account" links), and `https://hemoelpaso.org/sign-in?returnTo=%2Fportal&prompt=login` (the family one: **add this**; the old `/api/auth/login?returnTo=%2Fportal&prompt=login` entry can go once the gate is live).
 - Allowed Web Origins: `https://hemoelpaso.org`.
-- Connections enabled: Google, Apple, Facebook only.
+- Connections enabled: Google, Apple, Facebook and the passwordless email connection (`email`). The buttons on `/sign-in` follow `SIGNIN_SOCIAL_PROVIDERS` (default Google only); add `apple`, `facebook` there once each is enabled for the application.
 - **Languages** (Dashboard > Tenant Settings): enable **Spanish** (`es`) and keep **English first** (the first one is the
   default; only English is on to start with). The site sends `ui_locales` from the visitor's language cookie, for board
   and family sign-ins alike. Google's, Apple's and Facebook's own screens follow those accounts, not the site.
@@ -82,3 +82,50 @@ Two audiences use Google: families (any Gmail) and the board (Workspace). One cl
 - Officer leaves: remove the role (board access ends on their next request) and suspend their Workspace account. Unlinking an org sign-in is only needed if you want to keep the person without board access.
 - A family signs in with an address that isn't their registered one: **Admin > Sign-ins** shows it for 30 days; the President or Vice President links it to the right household (or merges duplicate records).
 - "A sign-in needs review" emails (route `board.duplicates`, default president@ and vicepresident@) mean one email matched more than one household. They contain only a link.
+
+## 9. Sign-in code gate (feat/signin-gate)
+
+**Problem:** bots request family sign-in codes, burning Resend sends and risking bounces that could pause our only sender.
+**Design:** families sign in on our own page, `/sign-in` (Turnstile + honeypot + email, or a social button). Auth0 no longer
+emails the code through Resend SMTP: a **Custom Email Provider Action** (`docs/overhaul/auth0-email-gate-action.js`) hands every
+code to `POST /api/internal/signin-email`, which decides (known household, or a fresh Turnstile pass, within limits) and sends the
+code itself through `sendLoggedEmail` from `signin@`. Board sign-in (`/admin`) goes straight to Auth0 as before; `@hemoelpaso.org`
+addresses never get a code.
+
+Env vars (Vercel; **Production, Preview, Development**, keep Production values out of previews):
+
+| Var | Value |
+| --- | --- |
+| `SIGNIN_GATE_SECRET` | long random string; the same value goes into the Action secret `GATE_SECRET` |
+| `SIGNIN_HMAC_KEY` | `openssl rand -hex 32`. Keys the hashes of emails and network addresses. **Not** `AUTH0_SECRET`. Changing it makes old log rows and open passes unmatchable (harmless: 30 days / 15 minutes) |
+| `SIGNIN_COOKIE_KEY` | `openssl rand -hex 32` (exactly 64 hex characters) |
+| `SIGNIN_GATE_MODE` | `observe` (default) or `enforce` |
+| `SIGNIN_SOCIAL_PROVIDERS` | optional, comma list of `google-oauth2,apple,facebook`; default Google only |
+| `SIGNIN_CAP_KNOWN_DAILY` / `SIGNIN_CAP_PASS_DAILY` | optional, global sends per 24h, defaults 300 / 100. **Set them under your Resend plan's daily limit** |
+| `SIGNIN_KNOWN_PER_HOUR` / `_PER_DAY`, `SIGNIN_PASS_PER_HOUR` / `_PER_DAY` | optional, per address, defaults 3 / 5 and 5 / 10 |
+| `SIGNIN_PASS_IP_PER_HOUR`, `SIGNIN_PASS_ADDR_PER_HOUR` | optional, passes per network address / per address, defaults 10 / 5 |
+
+Existing and needed: `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`, `RESEND_API_KEY`, `EMAIL_FROM`, `CRON_SECRET`.
+
+### Setup, in this order
+
+1. **Save the current Resend SMTP settings** (Auth0 > Branding > Email Provider: host, port, user, from address, and the API key is in Resend). Screenshot or copy them somewhere safe: this is the rollback.
+2. **Template text.** Auth0 > Branding > Email Templates > **Passwordless (code)**: put the line `CODE={{ code }}` in the body (the Action reads the code from that marker only). Leave the rest as is; our site writes the real email.
+3. **Create the Action.** Actions > Library > Build Custom, trigger **Custom Email Provider** (not Login). Paste `auth0-email-gate-action.js`. Secrets: `GATE_URL` = `https://hemoelpaso.org/api/internal/signin-email`, `GATE_SECRET` = the value of `SIGNIN_GATE_SECRET`. **Deploy** it. Do not bind it yet.
+4. **Cloudflare Turnstile.** Add every hostname the page runs on to the existing widget (Cloudflare > Turnstile > the widget > Hostnames): `hemoelpaso.org`, the Vercel preview hostnames you test on (e.g. `*.vercel.app` or the exact preview URLs), and `localhost` for development.
+5. **Vercel env vars** (table above). Leave `SIGNIN_GATE_MODE` unset (= observe). Make sure `signin@hemoelpaso.org` is allowed as a sender on the Resend-verified domain.
+6. **Deploy** the branch in observe mode. Observe sends every code and logs the outcome enforce WOULD have given (`would_sent`, `would_unknown`, ...) in `signin_code_events`.
+7. **Switch the entry points.** They ship with the deploy: header Login, `/portal` signed out, the middleware's `/portal` branch and "Sign in with a different account" all go to `/sign-in`. Add `https://hemoelpaso.org/sign-in?returnTo=%2Fportal&prompt=login` to **Allowed Logout URLs** (section 6). Check `/sign-in` in English and Spanish, with Google and with an email code.
+8. **Bind the Action and turn on the custom provider.** Branding > Email Provider: choose **Custom** (Action), pick the Action. Click **Send Test Email**: the endpoint answers 200 and sends nothing (the Action marks it a test when the message type contains "test"; **look at the Action's real-time logs once to confirm the exact `message_type` your tenant sends for the test and for the passwordless code**, and adjust the match in the Action if it differs). Then request a **real code** from `/sign-in` and confirm it arrives from `signin@`, in the right language, and signs you in.
+9. **After 1 to 2 clean days** (families got their codes; `would_unknown` rows are only strangers and bots; no `send_failed`), set `SIGNIN_GATE_MODE=enforce` and redeploy.
+10. Watch it: the daily retention job emails president@ and vicepresident@ if no code was sent in 24 hours while some were refused.
+
+### Rollback
+
+1. In Auth0 > Branding > Email Provider switch back to the **saved SMTP settings from step 1**, and confirm a code arrives. **Do this BEFORE deleting or unbinding the Action**: with the custom provider on and no Action, no email goes out at all.
+2. Set `SIGNIN_GATE_MODE=observe` (immediately stops any dropping, if the site is still the sender).
+3. `git revert -m 1` the merge (sends families back to Auth0's page). The new tables stay dormant. Then delete the Action.
+
+### Testing without touching production
+
+Make a separate **free Auth0 dev tenant** with its own Regular Web App, the passwordless `email` connection and a Custom Email Provider Action pointing at a Vercel preview (or a tunnel to localhost) with its own `SIGNIN_*` values. Run steps 1 to 9 there first, with `EMAIL_MODE=capture` or an allowlist so no real mail goes out. Check: unknown address in `enforce` is dropped, a known one and a pass-backed one are sent, `Send Test Email` sends nothing, and the code is sent once (not twice) per request.

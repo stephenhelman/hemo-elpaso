@@ -44,7 +44,8 @@ export type CodeEmailKind =
   | "MEMBER_LEFT_NOTICE"
   | "DELETION_REQUEST_NOTICE"
   | "VOICEMAIL_NOTICE"
-  | "CALLBACK_NOTICE";
+  | "CALLBACK_NOTICE"
+  | "SIGNIN_CODE";
 
 export type SendResult =
   | { ok: true; id: string; /** EMAIL_MODE kept it from Resend (capture, or an address not on the allowlist) */ captured?: boolean }
@@ -74,9 +75,10 @@ async function record(kind: CodeEmailKind, patientId: string | null | undefined,
  *   "events"  "HOEP Events <events@<email domain>>": invitations, RSVP confirmations, reminders, cancellations
  *   "contact" "HOEP Contact Form <noreply@<email domain>>": the contact-form notification to the board
  *   "noreply" "HOEP <noreply@<email domain>>": routing notices and tests
+ *   "signin"  "HOEP <signin@<email domain>>": sign-in codes only (lib/signin/gate.ts)
  * Without EMAIL_FROM (dev only) all of them use Resend's sandbox sender.
  */
-export type EmailSender = "info" | "events" | "contact" | "noreply";
+export type EmailSender = "info" | "events" | "contact" | "noreply" | "signin";
 
 export async function sendLoggedEmail(params: {
   kind: CodeEmailKind;
@@ -111,6 +113,7 @@ export async function sendLoggedEmail(params: {
     events: `HOEP Events <${mailbox("events")}>`,
     contact: `HOEP Contact Form <${mailbox("noreply")}>`,
     noreply: `HOEP <${mailbox("noreply")}>`,
+    signin: `HOEP <${mailbox("signin")}>`,
   };
   const from = configured ? FROM_BY_SENDER[params.sender ?? "info"] : "HOEP Events <onboarding@resend.dev>"; // non-production only
   // Reply-to is the officers' setting; an explicit replyTo (the contact form's submitter) wins.

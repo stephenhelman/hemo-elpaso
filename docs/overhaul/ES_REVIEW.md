@@ -2865,3 +2865,18 @@ wording listed above for the same places.
 | Board members who answer calls | Their signed pledge is kept for 7 years after the member leaves the board (see “How long we keep it”). | Su compromiso firmado se conserva durante 7 años después de que la persona deje la junta (vea “Cuánto tiempo la conservamos”). |
 | Pledge retention row | Kept for 7 years after the member leaves the board, even if they ask us to delete their record | Se conservan durante 7 años después de que la persona deje la junta, incluso si pide que eliminemos su registro |
 | pledge.retention | HOEP keeps this signed pledge for 7 years after you leave the board. | HOEP conserva este compromiso firmado durante 7 años después de que usted deje la junta. |
+
+## Privacy Policy v3: Turnstile check and sign-in code log (feat/signin-gate)
+
+Published in `src/content/legal/privacy.ts`. English controls. "Codificada" = the keyed hash ("scrambled" in English).
+The code-email wording is in `src/messages/SigninCodeEmail.tsx` and the sign-in page in `src/app/(public)/sign-in/SignInForm.tsx`.
+
+| Where | EN | ES |
+| --- | --- | --- |
+| New paragraph, after "When you sign in to your family page" | Security check on the sign-in page. Before we send a sign-in code, we ask you to pass a Cloudflare Turnstile check. … for 15 minutes, tied to a scrambled version of your email address rather than the address itself. | Verificación de seguridad en la página de inicio de sesión. Antes de enviar un código, le pedimos pasar una verificación de Cloudflare Turnstile. … asociado a una versión codificada de su correo, no al correo mismo. |
+| New paragraph | Sign-in code requests. To stop misuse, we log each request for a sign-in code: … We keep it 30 days. It never contains the code or your readable email address. | Solicitudes de código. Para evitar abusos, registramos cada solicitud de código: … Lo guardamos 30 días. Nunca contiene el código ni su correo legible. |
+| Retention row | Sign-in pass records: 15 minutes | Registros de pase de inicio de sesión: 15 minutos |
+| Retention row | Sign-in code request log: 30 days | Registro de solicitudes de código de inicio de sesión: 30 días |
+| Code email subject | Your HOEP sign-in code | Su código para iniciar sesión en HOEP |
+| Code email body | Your code is {code}. It expires soon. If you didn't ask for it, you can ignore this email. | Su código es {code}. Vence pronto. Si usted no lo pidió, ignore este correo. |
+| Sign-in page | Sign in · Enter your email and we'll send you a code. No password needed. · Email me a code · Continue with Google · No code? Check your spam folder, or contact us. | Iniciar sesión · Escriba su correo y le enviaremos un código. No necesita contraseña. · Enviarme un código · Continuar con Google · ¿No le llegó el código? Revise su carpeta de correo no deseado o contáctenos. |

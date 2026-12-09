@@ -22,7 +22,7 @@ const TOKEN = "Zm9vYmFyMTIzNDU2Nzg5MGFiY2RlZg";
 
 /** Public-layout pages that must NEVER be reported. */
 const NEVER = [
-  "/[...slug]", "/access-denied", "/confirm/[token]", "/no-household", "/portal", "/portal/confirm-email/[token]",
+  "/[...slug]", "/access-denied", "/sign-in", "/confirm/[token]", "/no-household", "/portal", "/portal/confirm-email/[token]",
   "/rsvp/[token]", "/unsubscribe",
 ];
 
@@ -272,6 +272,6 @@ test("wiring: both switches reach the page; beforeSend is the sanitizer; persona
   assert.match(layout, /customEvents=\{await isFeatureEnabled\("analytics_events"\)\}/);
   assert.match(layout, /ownPhones=\{\[SITE_PHONE\.e164, settings\.phone\.e164\]\}/);
   assert.deepEqual(sources.filter((s) => s.text.includes("<SiteAnalytics")).map((s) => s.file).filter((f) => f.startsWith("src/")), ["src/app/(public)/layout.tsx"]);
-  const personal = /^src\/(components\/(rsvp\/RsvpPanel|household\/ConfirmForm)\.tsx|app\/\(public\)\/(portal|confirm|rsvp|unsubscribe|no-household|access-denied)\/)/;
+  const personal = /^src\/(components\/(rsvp\/RsvpPanel|household\/ConfirmForm)\.tsx|app\/\(public\)\/(portal|confirm|rsvp|unsubscribe|no-household|access-denied|sign-in)\/)/;
   assert.deepEqual(sources.filter((s) => personal.test(s.file) && /trackEvent|\btrack\(/.test(s.text)).map((s) => s.file), []);
 });
