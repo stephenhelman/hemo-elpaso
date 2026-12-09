@@ -31,6 +31,8 @@ export async function checkInRsvp(params: {
   headcount?: number;
   admin: { id: string; email: string };
   manual?: boolean; // guest-list tap / walk-in vs QR scan
+  /** Set for a door staff member (lib/door/audit.ts). */
+  via?: string;
 }): Promise<
   | { ok: true; checkInId: string; headcount: number }
   | { ok: false; error: string; status: number }
@@ -89,6 +91,8 @@ export async function checkInRsvp(params: {
   await prisma.auditLog.create({
     data: {
       patientId: params.admin.id,
+      actorType: "board",
+      changes: { eventId: rsvp.eventId, householdId: rsvp.patientId, ...(params.via ? { via: params.via } : {}) },
       action: params.manual ? AuditAction.MANUAL_CHECKIN : AuditAction.CHECKIN_CREATED,
       resourceType: "CheckIn",
       resourceId: ci.id,
@@ -111,19 +115,19 @@ async function syncCheckIn(rsvp: { id: string; eventId: string; patientId: strin
 }
 
 /** Undo ONE person's check-in (mistaken tap). */
-export async function undoAttendeeCheckIn(attendeeId: string, admin: { id: string }) {
+export async function undoAttendeeCheckIn(attendeeId: string, admin: { id: string }, via?: string) {
   const a = await prisma.rsvpAttendee.findUnique({ where: { id: attendeeId }, include: { rsvp: true } });
   if (!a || !a.checkedInAt) return { ok: false as const, error: "Not found", status: 404 };
   await prisma.rsvpAttendee.update({ where: { id: a.id }, data: { checkedInAt: null } });
   const ci = await syncCheckIn(a.rsvp);
   await prisma.auditLog.create({
-    data: { patientId: admin.id, action: AuditAction.CHECKIN_REMOVED, resourceType: "RsvpAttendee", resourceId: a.id, details: "One person's check-in undone" },
+    data: { patientId: admin.id, actorType: "board", action: AuditAction.CHECKIN_REMOVED, resourceType: "RsvpAttendee", resourceId: a.id, details: "One person's check-in undone", changes: { eventId: a.rsvp.eventId, householdId: a.rsvp.patientId, ...(via ? { via } : {}) } },
   });
   return { ok: true as const, headcount: ci?.headcount ?? 0 };
 }
 
 /** Undo the whole household's check-in. */
-export async function undoCheckIn(checkInId: string, admin: { id: string }) {
+export async function undoCheckIn(checkInId: string, admin: { id: string }, via?: string) {
   const ci = await prisma.checkIn.findUnique({ where: { id: checkInId } });
   if (!ci) return { ok: false as const, error: "Not found", status: 404 };
   const rsvp = await prisma.rsvp.findUnique({ where: { eventId_patientId: { eventId: ci.eventId, patientId: ci.patientId } } });
@@ -132,7 +136,7 @@ export async function undoCheckIn(checkInId: string, admin: { id: string }) {
     await tx.checkIn.delete({ where: { id: ci.id } });
   });
   await prisma.auditLog.create({
-    data: { patientId: admin.id, action: AuditAction.CHECKIN_REMOVED, resourceType: "CheckIn", resourceId: ci.id, details: "Check-in undone" },
+    data: { patientId: admin.id, actorType: "board", action: AuditAction.CHECKIN_REMOVED, resourceType: "CheckIn", resourceId: ci.id, details: "Check-in undone", changes: { eventId: ci.eventId, householdId: ci.patientId, ...(via ? { via } : {}) } },
   });
   return { ok: true as const };
 }

@@ -14,6 +14,9 @@ import { OPEN_STATUSES } from "@/lib/rsvp/request-rules";
 import { newRsvpData, writeRsvp } from "@/lib/rsvp/actions";
 import { applyAttendees, MAX_GUESTS, MAX_PARTY, parseSelection, selectableMembers, selectionTotal, type AttendeeSelection } from "@/lib/rsvp/attendees";
 import { doorIsOpen } from "@/lib/rsvp/window";
+import { officerMayEnter } from "./rules";
+import { newTicketCode } from "./rules";
+import { VIA_DOOR_STAFF } from "./audit";
 
 /**
  * Registration at the event, entered by a board member for the family in front of them (/admin/patients/new?from=checkin).
@@ -22,6 +25,8 @@ import { doorIsOpen } from "@/lib/rsvp/window";
  * no RSVP email, and the family is checked in separately on the check-in screen.
  * An adult who is there may state their own diagnoses; for an adult who is not there, any diagnosis is refused.
  * PHI: diagnoses are never in an audit row, a log or an error.
+ * Door staff (`staff`): any diagnosis in the request is refused, and the household is flagged "health info pending"
+ * with a ticket code for the President or Vice President to finish (./pending.ts).
  */
 
 export type DoorFail = { ok: false; code: "CLOSED" | "INVALID" | "NOT_FOUND" | "PARTY"; field?: string; status: number };
@@ -34,11 +39,26 @@ const RETRY_WINDOW_MS = 2 * 60_000;
 type Tx = Prisma.TransactionClient;
 const lock = (tx: Tx, key: string) => tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${key}))`;
 
-async function openEvent(eventId: unknown, now: Date) {
+/** Door staff stop when the door closes; officers do not (./rules.ts officerMayEnter). */
+async function openEvent(eventId: unknown, now: Date, staff: boolean) {
   if (typeof eventId !== "string" || !eventId) return null;
   const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true, status: true, eventDate: true, endDate: true } });
-  return event && doorIsOpen(event, now) ? event : null;
+  return event && (staff ? doorIsOpen(event, now) : officerMayEnter(event)) ? event : null;
 }
+
+/** Unique per event: the lock serializes the pick until the transaction commits (the unique index backs it). */
+async function ticketCode(tx: Tx, eventId: string): Promise<string> {
+  await lock(tx, `doorcode:${eventId}`);
+  for (let i = 0; i < 50; i++) {
+    const code = newTicketCode();
+    if (!(await tx.patient.findFirst({ where: { registeredAtEventId: eventId, doorTicketCode: code }, select: { id: true } }))) return code;
+  }
+  throw new Error("door: no free ticket code");
+}
+
+const hasDiagnoses = (input: { diagnoses?: unknown; members?: unknown }) =>
+  [input.diagnoses, ...(Array.isArray(input.members) ? (input.members as ({ diagnoses?: unknown } | null)[]).map((m) => m?.diagnoses) : [])]
+    .some((d) => (Array.isArray(d) ? d.length > 0 : !!d));
 
 /**
  * The door's adults on top of the usual member rules. An adult who is here confirms now (data and 18+ are required,
@@ -71,7 +91,7 @@ function readAdults(raw: unknown) {
 }
 
 export type RegisterResult =
-  | { ok: true; householdId: string; rsvpId: string; partySize: number; callList: string[]; emailed: string[]; repeated: boolean }
+  | { ok: true; householdId: string; rsvpId: string; partySize: number; callList: string[]; emailed: string[]; repeated: boolean; code: string | null }
   | DoorFail;
 
 export async function registerAtDoor(params: {
@@ -79,19 +99,24 @@ export async function registerAtDoor(params: {
   input: PatientInput & { guests?: unknown };
   actorId: string;
   canViewPHI: boolean;
+  /** A door staff member, not the President or Vice President. */
+  staff?: boolean;
   now?: Date;
   /** tests only: runs last inside the transaction (the routes never set it) */
   beforeCommit?: () => void | Promise<void>;
 }): Promise<RegisterResult> {
   const now = params.now ?? new Date();
-  const event = await openEvent(params.eventId, now);
+  const event = await openEvent(params.eventId, now, !!params.staff);
   if (!event) return fail("CLOSED");
+  if (params.staff && hasDiagnoses(params.input)) return fail("INVALID", "health");
+  const canViewPHI = params.canViewPHI && !params.staff;
+  const via: Record<string, string> = params.staff ? { via: VIA_DOOR_STAFF } : {};
 
   const adults = readAdults(params.input.members);
   if (!adults.ok) return fail("INVALID", adults.field);
   const v = validatePatientInput({ ...params.input, members: adults.members }, { requireConsent: true });
   if (!v.ok) return fail("INVALID", v.field);
-  const value = params.canViewPHI ? v.value : { ...v.value, diagnoses: [], members: v.value.members.map((m) => ({ ...m, statedDiagnoses: [] })) };
+  const value = canViewPHI ? v.value : { ...v.value, diagnoses: [], members: v.value.members.map((m) => ({ ...m, statedDiagnoses: [] })) };
 
   const guests = Number(params.input.guests ?? 0);
   if (!Number.isInteger(guests) || guests < 0 || guests > MAX_GUESTS) return fail("INVALID", "guests");
@@ -99,7 +124,7 @@ export async function registerAtDoor(params: {
   if (partySize > MAX_PARTY) return fail("PARTY");
 
   // only people who may see health information may enter it
-  if (!params.canViewPHI) adults.present.forEach((a) => (a.diagnoses = []));
+  if (!canViewPHI) adults.present.forEach((a) => (a.diagnoses = []));
 
   const household = prepareHousehold(value, {
     source: "in_person", method: "in_person", recordedByBoardUserId: params.actorId, registeredAtEventId: event.id, presentAdults: adults.present,
@@ -113,11 +138,13 @@ export async function registerAtDoor(params: {
         registeredAtEventId: event.id, email: value.email, createdAt: { gte: new Date(Date.now() - RETRY_WINDOW_MS) },
         contactProfile: { firstName: value.firstName, lastName: value.lastName, phone: value.phone },
       },
-      select: { id: true, rsvps: { where: { eventId: event.id }, select: { id: true, attendeeCount: true } } },
+      select: { id: true, doorTicketCode: true, rsvps: { where: { eventId: event.id }, select: { id: true, attendeeCount: true } } },
     });
-    if (again?.rsvps[0]) return { householdId: again.id, rsvpId: again.rsvps[0].id, partySize: again.rsvps[0].attendeeCount, repeated: true };
+    if (again?.rsvps[0]) return { householdId: again.id, rsvpId: again.rsvps[0].id, partySize: again.rsvps[0].attendeeCount, repeated: true, code: again.doorTicketCode };
 
     const householdId = await household.write(tx, duplicateOfId);
+    const code = params.staff ? await ticketCode(tx, event.id) : null;
+    if (code) await tx.patient.update({ where: { id: householdId }, data: { healthPendingAt: new Date(), doorTicketCode: code } });
 
     const sel: AttendeeSelection = { primary: true, memberIds: household.memberIds, guests };
     const { data } = newRsvpData({ partySize, source: "manual", attendanceType: "in_person" });
@@ -130,24 +157,24 @@ export async function registerAtDoor(params: {
     await audit({
       ...who, action: AuditAction.PATIENT_CREATED, resourceType: "Patient", resourceId: householdId,
       details: `Registered in person with ${value.members.length} household member(s)${duplicateOfId ? " (possible duplicate flagged)" : ""}`,
-      changes: { householdId, eventId: event.id, source: "in_person", confirmedInPerson: adults.present.size },
+      changes: { householdId, eventId: event.id, source: "in_person", confirmedInPerson: adults.present.size, ...via },
     }, tx);
     await audit({
       ...who, action: AuditAction.REVIEW_STATUS_CHANGED, resourceType: "Patient", resourceId: householdId,
       details: "Review status (new) -> approved: registered in person",
-      changes: { householdId, from: null, status: "approved", reasonCode: null, via: "in_person", eventId: event.id },
+      changes: { householdId, from: null, status: "approved", reasonCode: null, via: params.staff ? VIA_DOOR_STAFF : "in_person", eventId: event.id },
     }, tx);
     await audit({
       ...who, action: AuditAction.RSVP_CREATED, resourceType: "Rsvp", resourceId: rsvp.id,
-      details: `RSVP yes at the door, party of ${partySize}`, changes: { eventId: event.id, householdId, invitationId: invitation.id, partySize },
+      details: `RSVP yes at the door, party of ${partySize}`, changes: { eventId: event.id, householdId, invitationId: invitation.id, partySize, ...via },
     }, tx);
     // a household that did not exist a moment ago has no invitation of its own: the gate would have refused it
     await audit({
       ...who, action: AuditAction.RSVP_APPROVAL_OVERRIDDEN, resourceType: "Rsvp", resourceId: rsvp.id,
-      details: "Board entered an RSVP past the review gate (NOT_INVITED)", changes: { eventId: event.id, householdId, code: "NOT_INVITED" },
+      details: "Board entered an RSVP past the review gate (NOT_INVITED)", changes: { eventId: event.id, householdId, code: "NOT_INVITED", ...via },
     }, tx);
     await params.beforeCommit?.();
-    return { householdId, rsvpId: rsvp.id, partySize, repeated: false };
+    return { householdId, rsvpId: rsvp.id, partySize, repeated: false, code };
   }, TX);
 
   // after the commit: the only email the door sends (adults who are not here and have an address)
@@ -170,11 +197,13 @@ export async function rsvpAtDoor(params: {
   householdId: unknown;
   selection: unknown;
   actorId: string;
+  /** Set for a door staff member (./audit.ts). */
+  via?: string;
   now?: Date;
   /** tests only */
   beforeCommit?: () => void | Promise<void>;
 }): Promise<{ ok: true; rsvpId: string; partySize: number; created: boolean } | DoorFail> {
-  const event = await openEvent(params.eventId, params.now ?? new Date());
+  const event = await openEvent(params.eventId, params.now ?? new Date(), params.via === VIA_DOOR_STAFF);
   if (!event) return fail("CLOSED");
   const household = typeof params.householdId === "string" ? await prisma.patient.findFirst({ where: { AND: [PATIENT_ONLY, { id: params.householdId }] }, select: { id: true } }) : null;
   if (!household) return fail("NOT_FOUND");
@@ -226,6 +255,7 @@ export async function rsvpAtDoor(params: {
     }
 
     const who = { actorType: "board" as const, actorPatientId: params.actorId };
+    const via: Record<string, string> = params.via ? { via: params.via } : {};
     for (const req of await tx.rsvpRequest.findMany({ where: { eventId: event.id, patientId, status: { in: [...OPEN_STATUSES] } }, select: { id: true, status: true, invitationId: true } })) {
       // one request per invitation (unique): an earlier request may already hold it
       const free = invitationId && !(await tx.rsvpRequest.findFirst({ where: { invitationId, id: { not: req.id } }, select: { id: true } }));
@@ -236,19 +266,19 @@ export async function rsvpAtDoor(params: {
       await audit({
         ...who, action: AuditAction.RSVP_REQUEST_CONFIRMED, resourceType: "RsvpRequest", resourceId: req.id,
         details: "RSVP request confirmed in_person at the door",
-        changes: { eventId: event.id, householdId: patientId, requestId: req.id, rsvpId, attendanceType: "in_person", partySize, from: req.status },
+        changes: { eventId: event.id, householdId: patientId, requestId: req.id, rsvpId, attendanceType: "in_person", partySize, from: req.status, ...via },
       }, tx);
     }
 
     await audit({
       ...who, action: active ? AuditAction.RSVP_UPDATED : AuditAction.RSVP_CREATED, resourceType: "Rsvp", resourceId: rsvpId,
       details: active ? `Updated at the door, party of ${partySize}` : `RSVP yes at the door, party of ${partySize}`,
-      changes: { eventId: event.id, householdId: patientId, partySize, ...(active ? { from: active.attendanceType } : {}) },
+      changes: { eventId: event.id, householdId: patientId, partySize, ...(active ? { from: active.attendanceType } : {}), ...via },
     }, tx);
     if (!active && !gate.ok) {
       await audit({
         ...who, action: AuditAction.RSVP_APPROVAL_OVERRIDDEN, resourceType: "Rsvp", resourceId: rsvpId,
-        details: `Board entered an RSVP past the review gate (${gate.code})`, changes: { eventId: event.id, householdId: patientId, code: gate.code },
+        details: `Board entered an RSVP past the review gate (${gate.code})`, changes: { eventId: event.id, householdId: patientId, code: gate.code, ...via },
       }, tx);
     }
     await params.beforeCommit?.();

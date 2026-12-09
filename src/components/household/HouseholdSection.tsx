@@ -58,7 +58,7 @@ export function membersPayload(members: MemberDraft[], includeDx = true) {
 }
 
 const input =
-  "w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary";
+  "w-full px-3 py-2 border border-neutral-300 rounded-lg text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary";
 
 /**
  * Household size select + member slots, kept in sync: choosing N renders N-1

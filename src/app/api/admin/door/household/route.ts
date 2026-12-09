@@ -1,19 +1,13 @@
-import { NextRequest, NextResponse } from "next/server";
-import { requirePermission } from "@/lib/permissions";
-import { doorId } from "@/lib/door/register";
-import { doorFamily } from "@/lib/door/search";
+import { NextRequest } from "next/server";
+import { reply, requireDoorUser } from "@/lib/door/route";
+import { household } from "@/lib/door/api";
 
 export const dynamic = "force-dynamic";
 
-/** One family for "who is here?" (ids in the query, nothing personal): names, relationship and age group only. */
+/** One family for "who is here?" (ids in the query, nothing personal). Access and fields: lib/door/api.ts. */
 export async function GET(req: NextRequest) {
-  // door registration creates households AND enters RSVPs: both permissions (President and VP by default)
-  const events = await requirePermission("canTargetEvents");
-  if (events.error) return events.error;
-  const { error } = await requirePermission("canManageUsers");
+  const { admin, error } = await requireDoorUser();
   if (error) return error;
-  const params = new URL(req.url).searchParams;
-  const family = await doorFamily(doorId(params.get("eventId")), doorId(params.get("householdId")));
-  if (!family) return NextResponse.json({ error: "not_found" }, { status: 404 });
-  return NextResponse.json({ family });
+  const sp = new URL(req.url).searchParams;
+  return reply(await household(admin, { eventId: sp.get("eventId"), householdId: sp.get("householdId") }));
 }

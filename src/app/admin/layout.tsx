@@ -1,3 +1,4 @@
+import { isDoorStaff } from "@/lib/door/access";
 import { getSession } from "@/lib/auth0";
 import { getBoardLocale } from "@/lib/board/locale";
 import BoardLocaleProvider from "@/components/admin/BoardLocaleProvider";
@@ -51,6 +52,7 @@ export default async function AdminLayout({
             locale={locale}
             permissions={Array.from(admin.permissions)}
             boardMember={isBoardMember(admin)}
+            doorStaff={await isDoorStaff(admin)}
           />
           {/* Admin chrome only: the sidebar (lg+) or the fixed admin bar (below lg, hence pt-14). Never the public Navbar/Footer. */}
           <main className="flex-1 min-w-0 pt-14 lg:pt-0 lg:ml-64 overflow-x-clip">

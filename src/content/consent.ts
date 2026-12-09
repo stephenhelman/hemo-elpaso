@@ -25,12 +25,14 @@
  * v4: v3 plus one new text: member_guardian_attestation, shown to a confirmed adult the primary designated as a child's
  *   parent or legal guardian, before they can see or change that child's information on the family page. DRAFT wording
  *   pending Stephen's and the attorney's review (docs/overhaul/ES_REVIEW.md, "Consent v4"). Nothing else changed.
+ * v5: v4 with one factual correction in sms: sign-in codes are sent by email, not by text, so they are no longer listed
+ *   among the texts. Nothing else changed.
  * Display order on every form: 1) 18+ attestation, 2) data_and_contact, 3) media, 4) sms, 5) newsletter.
  *
  * Strings may carry the inline markup of components/legal/RichText.tsx ([label](/path)); only the VERSION is stored
  * in ConsentRecord, never the markup.
  */
-export const CONSENT_TEXT_VERSION = "v4";
+export const CONSENT_TEXT_VERSION = "v5";
 
 const draft1 = {
   data_and_contact: {
@@ -156,6 +158,14 @@ const v4 = {
   },
 } as const;
 
+const v5 = {
+  ...v4,
+  sms: {
+    en: "I agree that HOEP may text me at this number about events, reminders and announcements, once HOEP starts sending texts. Message and data rates may apply. Message frequency varies. Reply STOP to stop, HELP for help. Consent is not required to take part in HOEP.",
+    es: "Acepto que HOEP me envíe mensajes de texto a este número sobre eventos, recordatorios y avisos, cuando HOEP empiece a enviar mensajes de texto. Pueden aplicar tarifas de mensajes y datos. La frecuencia de los mensajes varía. Responda STOP para dejar de recibirlos y HELP para obtener ayuda. No es obligatorio dar este consentimiento para participar en HOEP.",
+  },
+} as const;
+
 /** Event notices (not checkboxes). Shown on the RSVP page. */
 export const eventNotices = {
   // Quotes: always shown on the RSVP page.
@@ -176,10 +186,10 @@ export const eventNotices = {
 } as const;
 
 /** Every published version, for traceability. */
-export const consentTextVersions = { "draft-1": draft1, "draft-2": draft2, v1, v2, v3, v4 } as const;
+export const consentTextVersions = { "draft-1": draft1, "draft-2": draft2, v1, v2, v3, v4, v5 } as const;
 
 /** The wording currently shown (CONSENT_TEXT_VERSION). */
-export const consentText = v4;
+export const consentText = v5;
 
 /** Primary person's consent types (ConsentRecord.type). */
 export type ConsentType = "data_and_contact" | "media" | "age_guardian_attestation" | "sms" | "newsletter" | "verification";

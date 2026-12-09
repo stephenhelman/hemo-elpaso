@@ -4,7 +4,7 @@
  */
 export type SheetPerson = { name: string; relationship: string | null; noPhotos: boolean };
 /** One household: the primary's name, each listed person (first name, relationship, NO PHOTOS), and a guest count. */
-export type SheetAttendee = { lastName: string; firstName: string; partySize: number; people: SheetPerson[]; guests: number };
+export type SheetAttendee = { lastName: string; firstName: string; partySize: number; people: SheetPerson[]; guests: number; /** already masked */ phone?: string | null };
 export type SheetItem =
   | { kind: "attendee"; row: SheetAttendee }
   | { kind: "walkinHeading" }

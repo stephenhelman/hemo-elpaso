@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { CheckCircle, Loader2, Search, Undo2 } from "lucide-react";
 import { doorTranslation } from "@/translation/door";
+import { checkinText } from "@/translation/doorStaff";
 import CheckInPeople, { checkInHeadcount, defaultCheckInSelection, type CheckInPerson, type CheckInSelection } from "@/components/admin/CheckInPeople";
 
 interface Guest {
@@ -21,6 +22,7 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
   /** The family just saved at the door: listed first and marked. */
   highlightRsvpId?: string | null; locale?: "en" | "es";
 }) {
+  const t = checkinText[locale];
   const [q, setQ] = useState("");
   const [guests, setGuests] = useState<Guest[]>([]);
   const [sels, setSels] = useState<Record<string, CheckInSelection>>({});
@@ -42,8 +44,10 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
     try {
       const res = await req();
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) toast.error(data.error ?? "Failed"); else toast.success(ok);
+      if (!res.ok) toast.error(t.errors[String(data.error)] ?? t.errors.generic); else toast.success(ok);
       await load(q); onChange();
+    } catch {
+      toast.error(t.errors.network);
     } finally { setBusy(null); }
   };
 
@@ -51,23 +55,23 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
     run(g.rsvpId, () => fetch("/api/admin/checkin/confirm", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eventId, rsvpId: g.rsvpId, attendeeIds: sels[g.rsvpId]?.attendeeIds, guests: sels[g.rsvpId]?.guests, manual: true }),
-    }), `Checked in ${g.name}`);
-  const undoAll = (g: Guest) => run(g.rsvpId, () => fetch(`/api/admin/checkin/confirm?checkInId=${g.checkInId}`, { method: "DELETE" }), "Check-in undone");
-  const undoOne = (g: Guest, attendeeId: string) => run(g.rsvpId, () => fetch(`/api/admin/checkin/confirm?attendeeId=${attendeeId}`, { method: "DELETE" }), "Undone");
+    }), t.checkedToast(g.name));
+  const undoAll = (g: Guest) => run(g.rsvpId, () => fetch(`/api/admin/checkin/confirm?checkInId=${g.checkInId}`, { method: "DELETE" }), t.undone);
+  const undoOne = (g: Guest, attendeeId: string) => run(g.rsvpId, () => fetch(`/api/admin/checkin/confirm?attendeeId=${attendeeId}`, { method: "DELETE" }), t.undone);
 
   return (
     <div className="space-y-3">
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-neutral-400" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or phone"
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} aria-label={t.search}
           className="w-full pl-9 pr-3 py-3 border border-neutral-300 rounded-xl text-base" />
       </div>
-      <label className="flex items-center gap-2 text-sm text-neutral-700 cursor-pointer w-fit">
+      <label className="flex items-center gap-2 min-h-11 text-sm text-neutral-700 cursor-pointer w-fit">
         <input type="checkbox" checked={noPhotosOnly} onChange={(e) => setNoPhotosOnly(e.target.checked)} className="w-4 h-4 rounded border-neutral-300 text-primary focus:ring-primary" />
-        Only households with someone marked NO PHOTOS
+        {t.noPhotosOnly}
       </label>
-      <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 max-h-[560px] overflow-y-auto">
-        {guests.length === 0 && <p className="p-6 text-center text-neutral-400 text-sm">No RSVPs match.</p>}
+      <div className="bg-white rounded-xl border border-neutral-200 divide-y divide-neutral-100 lg:max-h-[560px] lg:overflow-y-auto">
+        {guests.length === 0 && <p className="p-6 text-center text-neutral-400 text-sm">{t.noMatch}</p>}
         {guests.map((g) => {
           const sel = sels[g.rsvpId] ?? { attendeeIds: [], guests: 0 };
           const pending = g.people.some((p) => !p.checkedIn) || g.guestCount > g.guestsCheckedIn;
@@ -78,14 +82,14 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
                 <div className="min-w-0">
                   <p className="font-semibold text-neutral-900">{g.name}</p>
                   <p className="text-sm text-neutral-500">
-                    Party of {g.partySize}{g.phone ? ` · ${g.phone}` : ""}
-                    {g.checkInId ? ` · ✔ ${g.headcount} here` : ""}
+                    {t.party(g.partySize)}{g.phone ? ` · ${g.phone}` : ""}
+                    {g.checkInId ? ` · ${t.nowHere(g.headcount ?? 0)}` : ""}
                   </p>
                 </div>
                 {g.checkInId && (
                   <button onClick={() => undoAll(g)} disabled={busy === g.rsvpId}
-                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 text-neutral-600 text-sm font-semibold disabled:opacity-60">
-                    <Undo2 className="w-4 h-4" /> Undo all
+                    className="shrink-0 inline-flex items-center gap-1.5 px-3 py-2.5 rounded-lg border border-neutral-300 text-neutral-600 text-sm font-semibold disabled:opacity-60">
+                    <Undo2 className="w-4 h-4" /> {t.undoAll}
                   </button>
                 )}
               </div>
@@ -93,9 +97,9 @@ export default function GuestList({ eventId, onChange, initialNoPhotosOnly = fal
                 onChange={(v) => setSels((s) => ({ ...s, [g.rsvpId]: v }))} onUndo={(id) => undoOne(g, id)} />
               {pending && (
                 <button onClick={() => checkIn(g)} disabled={busy === g.rsvpId || checkInHeadcount(g.people, sel) < 1}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700 disabled:opacity-60">
+                  className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-green-600 text-white text-base font-semibold hover:bg-green-700 disabled:opacity-60">
                   {busy === g.rsvpId ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                  Check in ({checkInHeadcount(g.people, sel)})
+                  {t.checkIn(checkInHeadcount(g.people, sel))}
                 </button>
               )}
             </div>

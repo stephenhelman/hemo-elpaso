@@ -4,12 +4,14 @@ import { Undo2 } from "lucide-react";
 import { MAX_HEADCOUNT } from "@/lib/checkin-constants";
 import { relationshipLabels, ageGroupLabels, type AgeGroup, type Relationship } from "@/lib/households/constants";
 import { useBoardLocale } from "@/components/admin/BoardLocaleProvider";
+import { checkinText } from "@/translation/doorStaff";
 
 export interface CheckInPerson {
   attendeeId: string;
   name: string;
   relationship: string | null;
-  ageGroup: string | null;
+  /** Absent for door staff. */
+  ageGroup?: string | null;
   isPrimary: boolean;
   checkedIn: boolean;
   noPhotos: boolean;
@@ -41,14 +43,15 @@ export default function CheckInPeople({
   busy?: boolean;
 }) {
   const locale = useBoardLocale();
+  const t = checkinText[locale];
   const toggle = (id: string) =>
     onChange({ ...value, attendeeIds: value.attendeeIds.includes(id) ? value.attendeeIds.filter((x) => x !== id) : [...value.attendeeIds, id] });
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-1">
       {people.map((p) => (
-        <li key={p.attendeeId} className="flex items-center gap-2 text-sm">
+        <li key={p.attendeeId} className="flex flex-wrap items-center gap-2 min-h-11 text-base">
           <input
-            type="checkbox" className="w-5 h-5"
+            type="checkbox" className="w-6 h-6"
             checked={p.checkedIn || value.attendeeIds.includes(p.attendeeId)}
             disabled={p.checkedIn}
             onChange={() => toggle(p.attendeeId)}
@@ -61,13 +64,13 @@ export default function CheckInPeople({
               {p.ageGroup ? ` · ${ageGroupLabels[p.ageGroup as AgeGroup]?.[locale] ?? p.ageGroup}` : ""}
             </span>
           )}
-          {p.noPhotos && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">NO PHOTOS</span>}
+          {p.noPhotos && <span className="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-extrabold tracking-wide text-white">{t.noPhotos}</span>}
           {p.checkedIn && (
             <>
-              <span className="text-green-700 text-xs font-semibold">✔ here</span>
+              <span className="text-green-700 text-sm font-semibold">{t.personHere}</span>
               {onUndo && (
-                <button type="button" disabled={busy} onClick={() => onUndo(p.attendeeId)} className="inline-flex items-center gap-1 text-xs text-neutral-500 hover:underline disabled:opacity-50">
-                  <Undo2 className="w-3 h-3" /> Undo
+                <button type="button" disabled={busy} onClick={() => onUndo(p.attendeeId)} className="inline-flex items-center gap-1 min-h-11 px-2 text-sm text-neutral-500 hover:underline disabled:opacity-50">
+                  <Undo2 className="w-3 h-3" /> {t.undo}
                 </button>
               )}
             </>
@@ -76,13 +79,13 @@ export default function CheckInPeople({
       ))}
       {(guestCount > 0 || value.guests > 0) && (
         <li className="flex items-center gap-2 text-sm">
-          <span className="font-medium text-neutral-900">+{guestCount} guests (RSVP)</span>
+          <span className="font-medium text-neutral-900">{t.guests(guestCount)}</span>
           <label className="flex items-center gap-1 text-neutral-600">
-            here:
+            {t.guestsHere}
             <input
               type="number" min={0} max={MAX_HEADCOUNT} value={value.guests}
               onChange={(e) => onChange({ ...value, guests: Math.max(0, Math.floor(Number(e.target.value) || 0)) })}
-              className="w-16 px-2 py-1 border border-neutral-300 rounded text-center"
+              className="w-20 px-2 py-2 border border-neutral-300 rounded text-center text-base"
             />
           </label>
         </li>

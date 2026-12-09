@@ -1,6 +1,8 @@
 import {
   ClipboardCheck,
   Copy,
+  DoorOpen,
+  UserCheck,
   Hourglass,
   KeyRound,
   LayoutDashboard,
@@ -123,6 +125,24 @@ export const adminNavItemsTranslation = [
     icon: Shield,
   },
   {
+    href: "/admin/checkin",
+    en: "Door",
+    es: "Entrada",
+    icon: DoorOpen,
+  },
+  {
+    href: "/admin/door-pending",
+    en: "Finish registration",
+    es: "Terminar registro",
+    icon: ClipboardCheck,
+  },
+  {
+    href: "/admin/door-staff",
+    en: "Door staff",
+    es: "Personal de entrada",
+    icon: UserCheck,
+  },
+  {
     href: "/admin/studio",
     en: "Site content",
     es: "Contenido del sitio",
@@ -144,6 +164,9 @@ export const ADMIN_NAV_PERMISSIONS: Record<string, string | string[]> = {
   "/admin/settings": ["canManageSettings", "canManageEmailTemplates", "canManageEmailRouting", "canAssignBoardRoles", "canManagePhoneRouting", "canSwapPhoneDuty"],
   "/admin/attendance": "canViewEventStats",
   "/admin/call-list": "canUseDialer",
+  "/admin/checkin": "canTargetEvents",
+  "/admin/door-pending": "canViewPHI",
+  "/admin/door-staff": "canManageUsers",
   "/admin/patients": "canManageUsers",
   "/admin/review": ["canManageUsers", "canReviewRegistrations"],
   "/admin/identities": "canManageUsers",
@@ -158,9 +181,10 @@ export const ADMIN_NAV_PERMISSIONS: Record<string, string | string[]> = {
 export const BOARD_MEMBER_NAV: readonly string[] = ["/admin/my-phone", "/admin/callbacks"];
 
 /** The one filter used by BOTH the desktop sidebar and the mobile drawer, so they can never drift apart. */
-export function visibleAdminNavItems(can: (permission: string) => boolean, boardMember = false) {
+export function visibleAdminNavItems(can: (permission: string) => boolean, boardMember = false, doorStaff = false) {
   return adminNavItemsTranslation.filter((item) => {
     if (BOARD_MEMBER_NAV.includes(item.href)) return boardMember;
+    if (item.href === "/admin/checkin" && doorStaff) return true; // granted door staff (lib/door/access.ts)
     const required = ADMIN_NAV_PERMISSIONS[item.href];
     if (!required) return true;
     return Array.isArray(required) ? required.some(can) : can(required);
