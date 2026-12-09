@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs, purgeOldPledges } from "@/lib/retention";
+import { clearEndedEventTokens, purgeBoardCallRecords, purgeEmailChangeRequests, purgeMergedTombstones, purgeOldLogs, purgeOldPledges, purgeSigninRecords } from "@/lib/retention";
 import { purgeUnmatchedIdentities } from "@/lib/identity/admin";
 import { runVoicemailRetention } from "@/lib/phone/voicemail";
 import { purgeCallRecords } from "@/lib/phone/call-records";
+import { checkSigninGateHealth } from "@/lib/signin/health";
 import { runRingLimitRetention } from "@/lib/phone/ring-limits";
 
 // Reads request headers and the database: never prerender at build time.
@@ -51,8 +52,10 @@ async function runRecordRetention() {
     const emailChanges = await purgeEmailChangeRequests(); // used / expired email-change links
     const boardCalls = await purgeBoardCallRecords(); // dialer records and call list entries: 1 year
     const pledges = await purgeOldPledges(); // signed pledges: 7 years after leaving the board
-    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...boardCalls, ...pledges });
-    return { tokens, logs, signIns, merged, emailChanges, boardCalls, pledges };
+    const signinRecords = await purgeSigninRecords(); // sign-in code log 30 days, expired passes
+    const gateAlert = await checkSigninGateHealth(); // one line to president@ and vicepresident@ if no codes went out for a day while some were refused
+    console.info("retention run", { ...tokens, ...logs, ...signIns, ...merged, ...emailChanges, ...boardCalls, ...pledges, ...signinRecords, gateAlert });
+    return { tokens, logs, signIns, merged, emailChanges, boardCalls, pledges, signinRecords, gateAlert };
   } catch {
     console.error("retention: failed");
     return null;

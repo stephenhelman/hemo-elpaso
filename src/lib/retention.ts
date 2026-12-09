@@ -10,6 +10,7 @@ import { CALL_RECORD_DAYS } from "@/lib/phone/definitions";
  *   - email delivery records: 1 year; access (audit) logs: 3 years
  *   - call records (the board dialer's, and every call list entry, logged by hand or by the dialer): 1 year
  *     (dialer calls that never reached the phone provider: 1 day)
+ *   - sign-in code request log: 30 days; expired sign-in passes (15 minutes)
  *   - signed confidentiality pledges: 7 years after the member left the board
  *   - households with no activity for 3 years: LISTED for the board (never deleted automatically)
  * Everything here logs counts only: no names, emails or ids.
@@ -122,6 +123,14 @@ export async function purgeOldPledges(now = new Date()) {
     where: { leftAt: { lt: cutoff }, OR: [{ patientId: null }, { patient: { boardRoles: { none: { active: true } } } }] },
   });
   return { pledgesDated: dated.count, pledges: res.count };
+}
+
+/** Sign-in code request log: 30 days. Expired Turnstile passes (they live 15 minutes; /api/signin/pass also clears them as it goes). Counts only. */
+export const SIGNIN_EVENT_DAYS = 30;
+export async function purgeSigninRecords(now = new Date()) {
+  const events = await prisma.signinCodeEvent.deleteMany({ where: { createdAt: { lt: new Date(now.getTime() - SIGNIN_EVENT_DAYS * DAY) } } });
+  const passes = await prisma.signinPass.deleteMany({ where: { expiresAt: { lt: now } } });
+  return { signinEvents: events.count, signinPasses: passes.count };
 }
 
 /** Marker written by "Mark contacted" (an audit row; no schema change). */
