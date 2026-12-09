@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+import { AuditAction } from "@prisma/client";
+import { audit } from "@/lib/audit";
 import { getAdminWithPermissions } from "@/lib/permissions";
 import { prisma } from "@/lib/db";
 import { eventCallList } from "@/lib/rsvp/call-list";
@@ -24,6 +26,13 @@ export default async function EventInvitationsPage({ params }: { params: { id: s
     include: { patient: { include: { contactProfile: true } } },
     orderBy: { createdAt: "asc" },
   });
+  // Showing invited households with their diagnoses is audit-logged (event id, field names and a count only).
+  if (canPHI && invitations.length > 0) {
+    await audit({
+      actorType: "board", actorPatientId: admin.id, action: AuditAction.PATIENT_VIEWED, resourceType: "Event", resourceId: event.id,
+      details: "Invitation list viewed with diagnoses", changes: { eventId: event.id, fields: ["statedDiagnoses"], count: invitations.length },
+    });
+  }
   const removedCount = await prisma.invitation.count({ where: { eventId: event.id, status: "removed" } });
   const warnLocale = await getBoardLocale(admin);
   const namesCondition = invitationNamesCondition(event);
