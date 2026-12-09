@@ -3,7 +3,7 @@
  * Format: YYYY-MM-DD. Change only the date of the document whose text you are deploying.
  */
 export const LEGAL_EFFECTIVE_DATES = {
-  privacy: "2026-12-03", // ◀◀ SET TO THE DEPLOY DAY before merging: the privacy text changed again (repeat calls, registering in person, sign-in, pledge retention)
+  privacy: "2026-12-09", // ◀◀ STEPHEN: SET TO THE DEPLOY DAY before merging feat/signin-gate: the privacy text changed again (repeat calls, registering in person, sign-in, pledge retention, Turnstile pass + sign-in code request log)
   terms: "2026-11-28",
   children: "2026-11-28",
 } as const;
@@ -27,11 +27,20 @@ type Bilingual = { en: string; es: string };
  */
 export const PLACEHOLDERS = {
   /** How long deleted data can linger in database backups (Neon point-in-time history). Confirmed: 14 days. */
-  BACKUP: { value: { en: "up to 14 days", es: "hasta 14 días" } as Bilingual | null, optional: false },
+  BACKUP: {
+    value: { en: "up to 14 days", es: "hasta 14 días" } as Bilingual | null,
+    optional: false,
+  },
   /** Downloaded Puente Live transcripts (live_captions). Draft default, to confirm. */
-  TRANSCRIPT: { value: { en: "90 days", es: "90 días" } as Bilingual | null, optional: false },
+  TRANSCRIPT: {
+    value: { en: "90 days", es: "90 días" } as Bilingual | null,
+    optional: false,
+  },
   /** How long a voicemail is kept (phone_system). The code deletes by lib/phone/definitions.ts; check:legal keeps them equal. */
-  VOICEMAIL_RETENTION: { value: { en: "30 days", es: "30 días" } as Bilingual | null, optional: false },
+  VOICEMAIL_RETENTION: {
+    value: { en: "30 days", es: "30 días" } as Bilingual | null,
+    optional: false,
+  },
   /** HOEP's mailing address or PO box. Left out of the contact line while null. */
   ADDRESS: { value: null as Bilingual | null, optional: true },
   /** Donation payment processor (donations). Pick before turning donations on. */
