@@ -23,6 +23,7 @@ import { decide, handleSigninEmail, parseGateBody } from "../src/lib/signin/gate
 import { handlePassRequest } from "../src/lib/signin/pass";
 import { checkSigninGateHealth, gateLooksBroken } from "../src/lib/signin/health";
 import { loginAuthParams } from "../src/lib/auth0-login-params";
+import { BOARD_LOGIN_HREF, BOARD_STATE, boardSignInRefused } from "../src/lib/signin/board";
 import { purgeSigninRecords } from "../src/lib/retention";
 import { clearEmailOutbox, emailOutbox } from "../src/lib/email/send";
 import { ESSENTIAL_EMAIL_KINDS } from "../src/lib/email/policy";
@@ -154,6 +155,26 @@ test("login params: the email comes from the hint ONLY; social needs an enabled 
   const src = readFileSync("src/app/api/auth/[auth0]/route.ts", "utf8");
   assert.ok(src.includes("openHint(req.cookies.get(HINT_COOKIE)") && src.includes("maxAge: 0"), "the route reads the cookie and clears it");
   assert.ok(!/searchParams\.get\(["'](login_hint|email)["']\)/.test(src), "no email from the query");
+});
+
+test("board link: straight to Google; a personal account gets no session and is told why; the family button is unchanged", () => {
+  const board = { [BOARD_STATE]: true };
+  const org = { sub: "google-oauth2|1", email: "pres@hemoelpaso.org", email_verified: true };
+  assert.equal(boardSignInRefused(board, org, "hemoelpaso.org"), false);
+  for (const user of [
+    { ...org, email: "someone@gmail.com" }, { ...org, email: "x@mail.hemoelpaso.org" }, { ...org, email_verified: false },
+    { ...org, sub: "email|2" }, {},
+  ]) assert.equal(boardSignInRefused(board, user, "hemoelpaso.org"), true, JSON.stringify(user));
+  for (const state of [{}, undefined, { [BOARD_STATE]: "true" }]) assert.equal(boardSignInRefused(state, { ...org, email: "someone@gmail.com" }, "hemoelpaso.org"), false, "families are untouched");
+  const route = readFileSync("src/app/api/auth/[auth0]/route.ts", "utf8");
+  assert.ok(route.includes('board ? "google-oauth2"') && route.includes("return undefined") && route.includes("boardSignInRefused("));
+  assert.ok(!/\bhd:/.test(route), "hd is not sent: it would have to be fixed on the whole connection");
+  const form = readFileSync("src/app/(public)/sign-in/SignInForm.tsx", "utf8");
+  assert.ok(form.includes("<GoogleSignInButton href={socialHref(c)}") && form.includes("BOARD_LOGIN_HREF"));
+  assert.equal(BOARD_LOGIN_HREF, "/api/auth/login?board=1");
+  const button = readFileSync("src/components/auth/GoogleSignInButton.tsx", "utf8");
+  for (const s of ["Sign in with Google", "Iniciar sesión con Google", "/brand/google-g.svg", "#747775", "#1F1F1F"]) assert.ok(button.includes(s), s);
+  assert.ok(!/https?:\/\//.test(readFileSync("public/brand/google-g.svg", "utf8").replace(/http:\/\/www\.w3\.org\/[^"]*/g, "")), "the logo loads nothing from elsewhere");
 });
 
 // ── the send-time gate ───────────────────────────────────────────────────────────────────────────────

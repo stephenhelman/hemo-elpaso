@@ -3,6 +3,7 @@ import BrandMark from "@/components/brand/BrandMark";
 import { getLocaleCookie } from "@/lib/locale";
 import { socialProviders } from "@/lib/signin/config";
 import { safeReturnTo } from "@/lib/signin/return-to";
+import { emailDomain } from "@/lib/site";
 import SignInForm from "./SignInForm";
 
 export const metadata: Metadata = { title: "Sign in", robots: { index: false, follow: false }, referrer: "no-referrer" };
@@ -23,6 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: { ret
           promptLogin={searchParams.prompt === "login"}
           providers={socialProviders()}
           turnstileSiteKey={process.env.TURNSTILE_SITE_KEY ?? null}
+          boardDomain={emailDomain()}
         />
       </div>
     </div>

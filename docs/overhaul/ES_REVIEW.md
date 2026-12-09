@@ -3089,3 +3089,14 @@ before anyone signs. Sources: `src/translation/doorStaff.ts`, `src/content/door-
 | nav | Finish registration | Terminar registro |
 | nav | Door staff | Personal de entrada |
 | consent v5 sms (only change from v4) | I agree that HOEP may text me at this number about events, reminders and announcements, once HOEP starts sending texts. Message and data rates may apply. Message frequency varies. Reply STOP to stop, HELP for help. Consent is not required to take part in HOEP. | Acepto que HOEP me envíe mensajes de texto a este número sobre eventos, recordatorios y avisos, cuando HOEP empiece a enviar mensajes de texto. Pueden aplicar tarifas de mensajes y datos. La frecuencia de los mensajes varía. Responda STOP para dejar de recibirlos y HELP para obtener ayuda. No es obligatorio dar este consentimiento para participar en HOEP. |
+
+## Sign-in page: Google button and board sign in (feat/signin-buttons)
+
+| Where | EN | ES |
+| --- | --- | --- |
+| Google button (Google's wording) | Sign in with Google | Iniciar sesión con Google |
+| Under the button | Board member? Board sign in | ¿Miembro de la junta? Acceso de la junta |
+| Hint | Use your @hemoelpaso.org account | Use su cuenta @hemoelpaso.org |
+| Refused title | Board access needs your HOEP account | El acceso de la junta requiere su cuenta de HOEP |
+| Refused text | The account you chose is not an @hemoelpaso.org account, so you were not signed in. Sign out and try again with your HOEP account. If Google doesn't let you choose, add your HOEP account to Google first or use a private window. | La cuenta que eligió no es una cuenta @hemoelpaso.org, así que no se inició la sesión. Cierre la sesión e inténtelo de nuevo con su cuenta de HOEP. Si Google no le deja elegir, primero agregue su cuenta de HOEP a Google o use una ventana privada. |
+| Refused button | Sign out and try again | Cerrar sesión e intentar de nuevo |
