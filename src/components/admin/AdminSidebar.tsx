@@ -45,9 +45,10 @@ export default function AdminSidebar({
     <>
       <AdminMobileNav locale={locale} items={visibleItems} />
       <aside className="hidden lg:fixed lg:inset-y-0 lg:flex lg:w-64 lg:flex-col bg-neutral-900 border-r border-neutral-800">
-        <div className="flex flex-col flex-1">
+        {/* Only the links scroll; the header, the user and the bottom actions stay on screen. */}
+        <div className="flex flex-col flex-1 min-h-0">
           {/* Logo */}
-          <div className="flex items-center gap-3 px-6 py-5 border-b border-neutral-800">
+          <div className="shrink-0 flex items-center gap-3 px-6 py-5 border-b border-neutral-800">
             {/* Dark sidebar: reversed (white) icon */}
             <BrandMark tone="dark" iconHeight={44} showText={false} />
             <div>
@@ -58,7 +59,7 @@ export default function AdminSidebar({
           </div>
 
           {/* User info */}
-          <div className="px-6 py-4 border-b border-neutral-800">
+          <div className="shrink-0 px-6 py-4 border-b border-neutral-800">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-primary flex items-center justify-center">
                 <span className="text-white font-bold text-sm">
@@ -77,7 +78,7 @@ export default function AdminSidebar({
           </div>
 
           {/* Navigation */}
-          <nav className="flex-1 px-3 py-4 space-y-1">
+          <nav className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-3 py-4 space-y-1">
             {visibleItems.map((item) => {
               const Icon = item.icon;
               const isActive =
@@ -101,7 +102,7 @@ export default function AdminSidebar({
           </nav>
 
           {/* Bottom actions */}
-          <div className="p-3 border-t border-neutral-800 space-y-1">
+          <div className="shrink-0 p-3 border-t border-neutral-800 space-y-1">
             <div className="px-3 py-2">
               <ServerLanguageSwitcher currentLocale={locale} tone="dark" saveToRecord />
             </div>
