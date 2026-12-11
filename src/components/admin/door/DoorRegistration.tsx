@@ -141,12 +141,16 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
   const [consentMedia, setConsentMedia] = useState(false);
   const [consentSms, setConsentSms] = useState(false);
   const [consentNewsletter, setConsentNewsletter] = useState(false);
-  const [guests, setGuests] = useState(0);
+  const [partyAsked, setPartyAsked] = useState<number | null>(null); // null = the household's size
+  const [source, setSource] = useState<"" | "paper" | "in_person">(staff ? "in_person" : ""); // door staff never enter from paper
   const [matches, setMatches] = useState<DoorDuplicate[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const autoFlyer = defaultFlyerDelivery({ email, address: { addressLine1: address.line1, city: address.city, state: address.state, zipCode: address.zip } });
   const flyerDelivery: FlyerDelivery = flyerChoice && !(flyerChoice === "email" && !email.trim()) ? flyerChoice : autoFlyer;
+  const paper = source === "paper";
+  const householdSize = members.length + 1;
+  const party = partyAsked ?? householdSize;
   const family = doorTranslation[language]; // labels of the statements read to the family
   const ft = flyerText[locale];
 
@@ -172,7 +176,8 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
     consentMedia,
     consentSms: consentSms && !!phone.trim(),
     consentNewsletter: consentNewsletter && !!email.trim(),
-    guests,
+    partySize: party,
+    consentSource: source || undefined,
   });
 
   const showError = (code: string, field?: string) => {
@@ -295,7 +300,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
     );
   }
 
-  const ready = !!firstName.trim() && !!lastName.trim() && !!(email.trim() || phone.trim()) && attestation && consentData && members.every(doorMemberComplete);
+  const ready = !!firstName.trim() && !!lastName.trim() && !!(email.trim() || phone.trim()) && attestation && consentData && !!source && members.every(doorMemberComplete);
 
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); void save(false); }} onChange={() => setMatches(null)}>
@@ -357,7 +362,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
               </label>
               <label className="flex items-center gap-2 text-base font-medium text-neutral-800">
                 <input type="checkbox" className="h-5 w-5" checked={!!m.presentHere} onChange={(e) => patch({ presentHere: e.target.checked, consentData: false, consentMedia: false, adultAttestation: false, diagnoses: [] })} />
-                {t.presentHere}
+                {paper ? t.paperPresentHere : t.presentHere}
               </label>
               {m.presentHere ? (
                 <div className="space-y-3 rounded-lg bg-neutral-50 p-3">
@@ -368,7 +373,7 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
                   {canViewPHI && <OwnDiagnoses locale={locale} value={m.diagnoses} onChange={(v) => patch({ diagnoses: v })} />}
                 </div>
               ) : (
-                <p className="text-sm text-neutral-600">{t.adultAwayEmail}</p>
+                <p className="text-sm text-neutral-600">{paper ? t.paperAdultAway : t.adultAwayEmail}</p>
               )}
             </div>
           )}
@@ -383,8 +388,20 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
 
       <fieldset className={card}>
         <legend className="sr-only">{t.consentTitle}</legend>
-        <p className="font-semibold text-neutral-900">{t.readAloud}</p>
-        <p className="text-sm text-neutral-600">{t.witness}</p>
+        {!staff && <fieldset className="space-y-1">
+          <legend className="font-semibold text-neutral-900">{t.sourceTitle} *</legend>
+          <p className="text-sm text-neutral-600">{t.sourceHint}</p>
+          <div className="flex flex-wrap gap-4 text-base text-neutral-800">
+            {([["paper", t.sourcePaper], ["in_person", t.sourceInPerson]] as const).map(([v, text]) => (
+              <label key={v} className="inline-flex items-center gap-2">
+                <input type="radio" name="consentSource" className="h-5 w-5" checked={source === v} onChange={() => setSource(v)} />{text}
+              </label>
+            ))}
+          </div>
+          {!source && <p className="text-sm text-amber-800">{t.sourceNeeded}</p>}
+        </fieldset>}
+        <p className="font-semibold text-neutral-900">{paper ? t.paperReadAloud : t.readAloud}</p>
+        <p className="text-sm text-neutral-600">{paper ? t.paperWitness : t.witness}</p>
         <Statement lang={language} heading={family.labels.confirm} text={consentText.age_guardian_attestation[language]} checked={attestation} onChange={setAttestation} />
         <Statement lang={language} heading={family.labels.required} text={consentText.data_and_contact[language]} checked={consentData} onChange={setConsentData} />
         <Statement lang={language} heading={family.labels.optional} text={consentText.media[language]} checked={consentMedia} onChange={setConsentMedia} />
@@ -394,11 +411,11 @@ export default function DoorRegistration({ eventId, locale, canViewPHI, addressA
       </fieldset>
 
       <div className={card}>
-        <label className={label}>{t.guests}
-          <input type="number" inputMode="numeric" min={0} max={10} value={guests} className="block w-24 px-3 py-2.5 border border-neutral-300 rounded-lg text-base"
-            onChange={(e) => setGuests(Math.min(10, Math.max(0, Math.floor(Number(e.target.value) || 0))))} />
+        <label className={label}>{t.partySize}
+          <input type="number" inputMode="numeric" min={1} max={30} value={party} className="block w-24 px-3 py-2.5 border border-neutral-300 rounded-lg text-base"
+            onChange={(e) => setPartyAsked(Math.min(30, Math.max(1, Math.floor(Number(e.target.value) || 1))))} />
         </label>
-        <p className="text-sm text-neutral-700">{t.partyNote(members.length + 1 + guests)}</p>
+        <p className="text-sm text-neutral-700">{t.partySizeNote(party, householdSize)}</p>
       </div>
 
       {error && <p className="text-base text-red-700" role="alert">{error}</p>}

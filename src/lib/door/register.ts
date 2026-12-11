@@ -96,7 +96,7 @@ export type RegisterResult =
 
 export async function registerAtDoor(params: {
   eventId: unknown;
-  input: PatientInput & { guests?: unknown };
+  input: PatientInput & { guests?: unknown; partySize?: unknown; consentSource?: unknown };
   actorId: string;
   canViewPHI: boolean;
   /** A door staff member, not the President or Vice President. */
@@ -112,22 +112,40 @@ export async function registerAtDoor(params: {
   const canViewPHI = params.canViewPHI && !params.staff;
   const via: Record<string, string> = params.staff ? { via: VIA_DOOR_STAFF } : {};
 
+  // How the consents were given: "paper" (an officer entering a signed form) or "in_person" (the default). Only officers may
+  // enter from paper; door staff are always in_person. Patient.source stays "in_person" either way (the household was registered at the event).
+  const rawSource = params.input.consentSource;
+  if (rawSource != null && rawSource !== "" && rawSource !== "paper" && rawSource !== "in_person") return fail("INVALID", "consentSource");
+  if (rawSource === "paper" && params.staff) return fail("INVALID", "consentSource");
+  const consentMethod: "paper" | "in_person" = rawSource === "paper" ? "paper" : "in_person";
+
   const adults = readAdults(params.input.members);
   if (!adults.ok) return fail("INVALID", adults.field);
   const v = validatePatientInput({ ...params.input, members: adults.members }, { requireConsent: true });
   if (!v.ok) return fail("INVALID", v.field);
   const value = canViewPHI ? v.value : { ...v.value, diagnoses: [], members: v.value.members.map((m) => ({ ...m, statedDiagnoses: [] })) };
 
-  const guests = Number(params.input.guests ?? 0);
+  // Party size (who came, from the sign-in sheet) is separate from household size. When it is given: at least the household
+  // fits, the rest are guests; fewer than the household means the first people listed are the ones who came.
+  const householdSize = 1 + value.members.length;
+  let guests = Number(params.input.guests ?? 0);
+  let attending = value.members.length;
+  if (params.input.partySize != null && params.input.partySize !== "") {
+    const asked = Number(params.input.partySize);
+    if (!Number.isInteger(asked) || asked < 1) return fail("INVALID", "partySize");
+    if (asked > MAX_PARTY) return fail("PARTY");
+    attending = Math.min(value.members.length, asked - 1);
+    guests = asked - 1 - attending;
+  }
   if (!Number.isInteger(guests) || guests < 0 || guests > MAX_GUESTS) return fail("INVALID", "guests");
-  const partySize = 1 + value.members.length + guests;
-  if (partySize > MAX_PARTY) return fail("PARTY");
+  const partySize = 1 + attending + guests;
+  if (partySize > MAX_PARTY || householdSize > MAX_PARTY) return fail("PARTY");
 
   // only people who may see health information may enter it
   if (!canViewPHI) adults.present.forEach((a) => (a.diagnoses = []));
 
   const household = prepareHousehold(value, {
-    source: "in_person", method: "in_person", recordedByBoardUserId: params.actorId, registeredAtEventId: event.id, presentAdults: adults.present,
+    source: "in_person", method: consentMethod, recordedByBoardUserId: params.actorId, registeredAtEventId: event.id, presentAdults: adults.present,
   });
   const duplicateOfId = await findDuplicateRootId(value.email, value.phone);
 
@@ -146,7 +164,7 @@ export async function registerAtDoor(params: {
     const code = params.staff ? await ticketCode(tx, event.id) : null;
     if (code) await tx.patient.update({ where: { id: householdId }, data: { healthPendingAt: new Date(), doorTicketCode: code } });
 
-    const sel: AttendeeSelection = { primary: true, memberIds: household.memberIds, guests };
+    const sel: AttendeeSelection = { primary: true, memberIds: household.memberIds.slice(0, attending), guests };
     const { data } = newRsvpData({ partySize, source: "manual", attendanceType: "in_person" });
     const rsvp = await writeRsvp(tx, { existingId: null, eventId: event.id, patientId: householdId, data: { ...data, reminderSent: true }, sel });
     const invitation = await tx.invitation.create({
@@ -157,7 +175,7 @@ export async function registerAtDoor(params: {
     await audit({
       ...who, action: AuditAction.PATIENT_CREATED, resourceType: "Patient", resourceId: householdId,
       details: `Registered in person with ${value.members.length} household member(s)${duplicateOfId ? " (possible duplicate flagged)" : ""}`,
-      changes: { householdId, eventId: event.id, source: "in_person", confirmedInPerson: adults.present.size, ...via },
+      changes: { householdId, eventId: event.id, source: "in_person", confirmedInPerson: adults.present.size, consentMethod, partySize, ...via },
     }, tx);
     await audit({
       ...who, action: AuditAction.REVIEW_STATUS_CHANGED, resourceType: "Patient", resourceId: householdId,
