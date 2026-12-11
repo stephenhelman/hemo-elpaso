@@ -453,7 +453,7 @@ model ConsentRecord {
   type                  String // data_and_contact | media | age_guardian_attestation
   granted               Boolean
   textVersion           String
-  method                String // web | phone | portal | board | merge | system | in_person
+  method                String // web | phone | portal | board | merge | system | in_person | paper (a signed paper form entered by an officer; code-only, no CHECK)
   recordedByBoardUserId String?
   recordedBy            Patient?         @relation("ConsentRecorder", fields: [recordedByBoardUserId], references: [id], onDelete: SetNull)
   reasonCode            String? // board changes only (method "board"): FAMILY_ASKED_PHONE | FAMILY_ASKED_EMAIL | FAMILY_ASKED_IN_PERSON | OTHER; "MERGE" for merge-appended refusals; "PHONE_CHANGED" (method "system")

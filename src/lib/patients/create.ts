@@ -213,7 +213,8 @@ export type PresentAdult = { email: string | null; media: boolean; diagnoses: st
 
 export interface HouseholdContext {
   source: "web" | "phone" | "in_person";
-  method: "web" | "phone" | "in_person";
+  /** ConsentRecord.method. "paper" = from a signed paper form entered by an officer; "in_person" = given at the door and witnessed. */
+  method: "web" | "phone" | "in_person" | "paper";
   recordedByBoardUserId?: string | null;
   /** Door registration: the event the household was registered at. */
   registeredAtEventId?: string | null;

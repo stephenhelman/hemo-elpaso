@@ -76,7 +76,7 @@ function Line({ patientId, memberId, line, locale }: { patientId: string; member
           <thead className="text-left uppercase text-neutral-500"><tr><th className="py-1">{t.when}</th><th>{t.value}</th><th>{t.method}</th><th>{t.version}</th><th>{t.why}</th></tr></thead>
           <tbody className="divide-y divide-neutral-100">
             {line.history.map((h) => (
-              <tr key={h.id}><td className="py-1">{h.when}</td><td>{h.granted ? t.on : t.off}</td><td>{h.method === "in_person" ? doorTranslation[locale].how.in_person : h.method}</td><td>{h.version}</td><td>{h.reason === "PHONE_CHANGED" ? t.phoneChanged : h.reason ? (t.reasons[h.reason as BoardReason] ?? h.reason) : "—"}</td></tr>
+              <tr key={h.id}><td className="py-1">{h.when}</td><td>{h.granted ? t.on : t.off}</td><td>{h.method === "in_person" || h.method === "paper" ? doorTranslation[locale].how[h.method] : h.method}</td><td>{h.version}</td><td>{h.reason === "PHONE_CHANGED" ? t.phoneChanged : h.reason ? (t.reasons[h.reason as BoardReason] ?? h.reason) : "—"}</td></tr>
             ))}
           </tbody>
         </table>

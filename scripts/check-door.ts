@@ -376,3 +376,48 @@ test("merging two records carries who registered the family and where, and follo
   assert.equal((await prisma.patient.findUniqueOrThrow({ where: { id: keep.id } })).registeredByPatientId, second.id);
   officer = second.id;
 });
+
+test("paper entry: consents are method paper (primary and present adult), witnessed by the officer; party size is separate from household size", async () => {
+  clearEmailOutbox();
+  const r = await register(newFamily("paper", { consentSource: "paper", partySize: 9 }));
+  assert.ok(r.ok, JSON.stringify(r));
+  patients.push(r.householdId);
+  assert.equal(r.partySize, 9, "household of 6 + 3 guests");
+  const p = await prisma.patient.findUniqueOrThrow({
+    where: { id: r.householdId },
+    include: { householdMembers: { include: { consentRecords: true } }, consentRecords: true, rsvps: { include: { attendees: true } } },
+  });
+  assert.equal(p.source, "in_person", "Patient.source stays in_person");
+  assert.equal(p.familySize, 6);
+  assert.ok(p.consentRecords.length === 5 && p.consentRecords.every((c) => c.method === "paper" && c.recordedByBoardUserId === officer && c.textVersion === CONSENT_TEXT_VERSION));
+  const aqui = p.householdMembers.find((m) => m.firstName === "Aqui")!;
+  assert.deepEqual(aqui.consentRecords.map((c) => `${c.type}:${c.method}:${c.recordedByBoardUserId === officer}`).sort(), ["adult_attestation:paper:true", "data_and_contact:paper:true", "media:paper:true"]);
+  const away = p.householdMembers.filter((m) => m.status === "pending");
+  assert.ok(away.every((m) => m.consentRecords.length === 0), "adults without a signed sheet stay on the email / phone path");
+  assert.deepEqual(emailOutbox().map((e) => e.kind), ["MEMBER_CONFIRMATION"]);
+  assert.deepEqual([p.rsvps[0].attendeeCount, p.rsvps[0].guestCount, p.rsvps[0].attendees.length], [9, 3, 6]);
+});
+
+test("paper entry: a party smaller than the household marks only the first people listed; bad values are refused", async () => {
+  const r = await register(newFamily("small", { consentSource: "paper", partySize: 2 }));
+  assert.ok(r.ok, JSON.stringify(r));
+  patients.push(r.householdId);
+  assert.equal(r.partySize, 2);
+  const p = await prisma.patient.findUniqueOrThrow({ where: { id: r.householdId }, include: { rsvps: true } });
+  assert.deepEqual([p.familySize, p.rsvps[0].attendeeCount, p.rsvps[0].guestCount], [6, 2, 0]);
+  for (const [over, field] of [[{ partySize: 0 }, "partySize"], [{ partySize: "x" }, "partySize"], [{ consentSource: "fax" }, "consentSource"], [{ partySize: 40 }, undefined]] as const) {
+    const bad = await register(newFamily(`bad${String(field)}${JSON.stringify(over).length}`, over));
+    assert.equal(bad.ok, false);
+  }
+  const noGuestsOver = await register(newFamily("toomany", { members: [], familySize: 1, partySize: 12 }));
+  assert.deepEqual([noGuestsOver.ok, !noGuestsOver.ok && noGuestsOver.field], [false, "guests"], "more than 10 guests");
+});
+
+test("paper entry: an officer may enter after the door window closed; door staff cannot use paper", async () => {
+  const past = await event("paperpast", { start: new Date(stamp - 30 * DAY) });
+  const ok = await register(newFamily("pastpaper", { consentSource: "paper", diagnoses: [], members: [], familySize: 1 }), { eventId: past, staff: false });
+  assert.ok(ok.ok, "officers are not held to the door's hours");
+  if (ok.ok) patients.push(ok.householdId);
+  const staff = await register(newFamily("staffpaper", { consentSource: "paper", diagnoses: [], members: [], familySize: 1 }), { staff: true });
+  assert.deepEqual([staff.ok, !staff.ok && staff.field], [false, "consentSource"]);
+});
